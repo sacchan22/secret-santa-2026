@@ -297,6 +297,8 @@ class CozyAudioEngine {
     // YouTube playlist state
     this.ytPlayer = null;
     this.ytPromise = null;
+    this.ytReady = false;
+    this.cuedVideoId = null;
     this.activeTrackId = null;
   }
 
@@ -382,6 +384,8 @@ class CozyAudioEngine {
           events: {
             onReady: () => {
               clearTimeout(timeout);
+              this.ytReady = true;
+              this.cuedVideoId = initialVideoId;
               resolve(this.ytPlayer);
             },
             onStateChange: (event) => {
@@ -444,17 +448,37 @@ class CozyAudioEngine {
 
     if (onStateChange) onStateChange(track.id);
 
+    // Trigger playback SYNCHRONOUSLY inside the user's tap when player is already preloaded
+    // (critical for instant playback & iOS Safari / Android Chrome autoplay policies!)
+    if (this.ytReady && this.ytPlayer && typeof this.ytPlayer.playVideo === "function") {
+      this.ytPlayer.setVolume(track.volume ?? 45);
+      if (this.cuedVideoId === track.youtubeId && !track.startSeconds) {
+        this.ytPlayer.playVideo();
+      } else {
+        this.cuedVideoId = track.youtubeId;
+        this.ytPlayer.loadVideoById({
+          videoId: track.youtubeId,
+          startSeconds: track.startSeconds || 0
+        });
+      }
+      return;
+    }
+
+    const status = document.getElementById("dock-status");
+    if (status) status.textContent = "loading ♪";
+
     this.ensureYouTubePlayer(track.youtubeId)
       .then((player) => {
         if (this.activeTrackId !== track.id) return;
         player.setVolume(track.volume ?? 45);
+        this.cuedVideoId = track.youtubeId;
         player.loadVideoById({
           videoId: track.youtubeId,
           startSeconds: track.startSeconds || 0
         });
+        if (status) status.textContent = "playing ♪";
       })
       .catch(() => {
-        const status = document.getElementById("dock-status");
         if (status) status.textContent = "couldn't load YouTube";
       });
   }
@@ -1092,6 +1116,12 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   renderPlaylist();
+
+  // Pre-warm the YouTube player quietly on load so mobile & desktop taps play immediately with zero gesture delay!
+  const firstPlayable = getPlayableTracks()[0];
+  if (firstPlayable && firstPlayable.youtubeId) {
+    audio.ensureYouTubePlayer(firstPlayable.youtubeId).catch(() => {});
+  }
 
   if (playlistAddForm) {
     playlistAddForm.addEventListener("submit", (e) => {

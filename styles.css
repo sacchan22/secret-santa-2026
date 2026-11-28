@@ -335,7 +335,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 26px 18px 24px;
+  padding: 64px 18px 28px;
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
@@ -343,17 +343,18 @@ body {
   display: none;
 }
 
-/* Keep main-screen mounted behind Start Screen so YouTube playlist music plays seamlessly from Start -> Main! */
+/* Keep main-screen mounted off-screen at real dimensions so mobile Safari/Chrome allow YouTube playback from Start Screen! */
 #main-screen[hidden] {
   display: flex;
   position: fixed;
   top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
+  left: -9999px;
+  width: 340px;
+  height: 260px;
+  min-height: 0;
   padding: 0;
   overflow: hidden;
-  opacity: 0;
+  opacity: 0.001;
   pointer-events: none;
 }
 
@@ -882,14 +883,16 @@ body {
   display: none;
 }
 
-/* Keep the playlist iframe alive while browsing other tabs so songs don't cut out */
+/* Keep the playlist iframe alive off-screen at real dimensions so mobile browsers keep playing across tabs */
 .tab-panel--keepalive[hidden] {
   display: block;
-  position: absolute;
-  width: 0;
-  height: 0;
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 320px;
+  height: 220px;
   overflow: hidden;
-  opacity: 0;
+  opacity: 0.001;
   pointer-events: none;
 }
 
@@ -2369,28 +2372,76 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .window-topbar {
-    flex-wrap: wrap;
-  }
-
-  .window-content {
-    padding: 18px 14px;
-  }
-
-  .folder-tab {
-    font-size: 15px;
-    padding: 8px 13px 9px;
-  }
-
+  /* Put start-screen pills in normal flow above the card so they NEVER overlap on narrow phones */
   .floating-controls {
-    top: 10px;
-    right: 10px;
-    left: 10px;
+    position: relative;
+    top: auto;
+    right: auto;
+    left: auto;
+    padding: 14px 12px 4px;
     justify-content: center;
+    gap: 6px;
+  }
+
+  .icon-pill {
+    padding: 5px 10px;
+    font-size: 13px;
   }
 
   #start-screen {
-    padding-top: 66px;
+    min-height: auto;
+    padding: 10px 14px 28px;
+    align-items: flex-start;
+  }
+
+  #main-screen {
+    min-height: auto;
+    padding: 12px 10px 26px;
+    align-items: flex-start;
+  }
+
+  .window-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 12px;
+  }
+
+  .window-actions {
+    justify-content: center;
+  }
+
+  .tabs-strip {
+    padding: 0 10px;
+  }
+
+  .tabs-strip .scallop-divider {
+    margin: 0 -10px 6px;
+  }
+
+  /* Keep folder tabs in one neat swipeable row instead of awkwardly double-stacking */
+  .folder-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 0;
+  }
+
+  .folder-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .folder-tab {
+    flex-shrink: 0;
+    font-size: 14px;
+    padding: 8px 12px 9px;
+    gap: 6px;
+  }
+
+  .window-content {
+    padding: 16px 12px;
   }
 
   .sticker-sheet {
