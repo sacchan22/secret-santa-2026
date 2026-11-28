@@ -402,10 +402,19 @@
             <p class="subgame-blurb">guide laios through the pastel dungeon to rescue falin &amp; save your downloadable prize drawing!</p>
             <div class="maze-layout">
               <div class="maze-board-wrap">
-                <canvas id="maze-canvas" width="440" height="440" aria-label="Laios and Falin dungeon maze game"></canvas>
+                <canvas id="maze-canvas" width="525" height="525" aria-label="Laios and Falin dungeon maze game"></canvas>
               </div>
 
               <aside class="maze-sidebar">
+                <label class="maze-diff-row">
+                  <span class="wp-label">difficulty</span>
+                  <select id="maze-diff" class="wp-select maze-diff-select" aria-label="Maze difficulty">
+                    <option value="medium">Medium (17 × 17)</option>
+                    <option value="hard" selected>Hard (21 × 21) ★</option>
+                    <option value="expert">Expert (25 × 25)</option>
+                  </select>
+                </label>
+
                 <div class="maze-hud">
                   <div class="stat-row">
                     <span class="stat-key">steps</span>
@@ -425,7 +434,7 @@
                   <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
                 </div>
 
-                <p class="maze-hint">use arrow keys, WASD, swipe, or the D-pad!</p>
+                <p class="maze-hint">arrow keys, WASD, hold D-pad, or swipe to glide!</p>
 
                 <div class="maze-actions">
                   <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>

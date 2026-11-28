@@ -3158,14 +3158,17 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // ---------- GAME 1: LAIOS FINDS FALIN! DUNGEON MAZE ----------
+  const mazeDiffEl = document.getElementById("maze-diff");
+
   if (mazeCanvas) {
     const mCtx = mazeCanvas.getContext("2d");
-    const GRID = 11;
-    const CELL = mazeCanvas.width / GRID;
+    const MAZE_SIZES = { medium: 17, hard: 21, expert: 25 };
 
+    let GRID = 21;
+    let CELL = mazeCanvas.width / GRID;
     let mazeGrid = [];
     let player = { x: 1, y: 1, facingLeft: false };
-    const goal = { x: GRID - 2, y: GRID - 2 };
+    let goal = { x: GRID - 2, y: GRID - 2 };
     let visitedTrail = new Set();
     let steps = 0;
     let wonCurrent = false;
@@ -3184,48 +3187,75 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    const generateMaze = () => {
-      const grid = Array.from({ length: GRID }, () => Array(GRID).fill(1));
-      const carve = (x, y) => {
-        grid[y][x] = 0;
-        const dirs = [
-          [0, -2], [2, 0], [0, 2], [-2, 0]
-        ].sort(() => Math.random() - 0.5);
-        for (const [dx, dy] of dirs) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx > 0 && ny > 0 && nx < GRID - 1 && ny < GRID - 1 && grid[ny][nx] === 1) {
-            grid[y + dy / 2][x + dx / 2] = 0;
-            carve(nx, ny);
+    // Challenging Growing-Tree Perfect Maze (0 shortcut loops + deceptive branches + BFS farthest goal!)
+    const generateMaze = (gridSize) => {
+      const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(1));
+      const active = [[1, 1]];
+      grid[1][1] = 0;
+
+      const dirs = [
+        [0, -2], [2, 0], [0, 2], [-2, 0]
+      ];
+
+      while (active.length > 0) {
+        // 72% newest cell (long twisty corridors) + 28% random cell (tricky branching dead-ends!)
+        const pickIdx =
+          Math.random() < 0.72
+            ? active.length - 1
+            : Math.floor(Math.random() * active.length);
+        const [cx, cy] = active[pickIdx];
+
+        const shuffled = dirs.slice().sort(() => Math.random() - 0.5);
+        let carved = false;
+        for (const [dx, dy] of shuffled) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx > 0 && ny > 0 && nx < gridSize - 1 && ny < gridSize - 1 && grid[ny][nx] === 1) {
+            grid[cy + dy / 2][cx + dx / 2] = 0;
+            grid[ny][nx] = 0;
+            active.push([nx, ny]);
+            carved = true;
+            break;
           }
         }
-      };
-      carve(1, 1);
-      grid[goal.y][goal.x] = 0;
+        if (!carved) {
+          active.splice(pickIdx, 1);
+        }
+      }
 
-      let extra = 0;
-      for (let tries = 0; tries < 40 && extra < 2; tries++) {
-        const rx = 2 + Math.floor(Math.random() * (GRID - 4));
-        const ry = 2 + Math.floor(Math.random() * (GRID - 4));
-        if (grid[ry][rx] === 1) {
-          const horiz = grid[ry][rx - 1] === 0 && grid[ry][rx + 1] === 0;
-          const vert = grid[ry - 1][rx] === 0 && grid[ry + 1][rx] === 0;
-          if (horiz || vert) {
-            grid[ry][rx] = 0;
-            extra++;
+      // BFS from (1, 1) to place Falin at the strictly farthest reachable cell in the whole labyrinth!
+      const dist = Array.from({ length: gridSize }, () => Array(gridSize).fill(-1));
+      const queue = [[1, 1]];
+      dist[1][1] = 0;
+      let farthest = { x: gridSize - 2, y: gridSize - 2, d: 0 };
+
+      for (let head = 0; head < queue.length; head++) {
+        const [qx, qy] = queue[head];
+        const d = dist[qy][qx];
+        if (d > farthest.d) {
+          farthest = { x: qx, y: qy, d };
+        }
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          const nx = qx + dx;
+          const ny = qy + dy;
+          if (nx > 0 && ny > 0 && nx < gridSize - 1 && ny < gridSize - 1 && grid[ny][nx] === 0 && dist[ny][nx] === -1) {
+            dist[ny][nx] = d + 1;
+            queue.push([nx, ny]);
           }
         }
       }
-      return grid;
+
+      return { grid, goal: { x: farthest.x, y: farthest.y } };
     };
 
     const drawMazeRoundedRect = (x, y, w, h, r) => {
+      const cr = Math.min(r, w / 2, h / 2);
       mCtx.beginPath();
-      mCtx.moveTo(x + r, y);
-      mCtx.arcTo(x + w, y, x + w, y + h, r);
-      mCtx.arcTo(x + w, y + h, x, y + h, r);
-      mCtx.arcTo(x, y + h, x, y, r);
-      mCtx.arcTo(x, y, x + w, y, r);
+      mCtx.moveTo(x + cr, y);
+      mCtx.arcTo(x + w, y, x + w, y + h, cr);
+      mCtx.arcTo(x + w, y + h, x, y + h, cr);
+      mCtx.arcTo(x, y + h, x, y, cr);
+      mCtx.arcTo(x, y, x + w, y, cr);
       mCtx.closePath();
     };
 
@@ -3246,49 +3276,55 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.fillStyle = pal.cream;
       mCtx.fillRect(0, 0, mazeCanvas.width, mazeCanvas.height);
 
+      const wallPad = Math.max(1, CELL * 0.055);
+      const wallRad = Math.max(3, CELL * 0.22);
+      const strokeW = Math.max(1.25, CELL * 0.065);
+
       for (let y = 0; y < GRID; y++) {
         for (let x = 0; x < GRID; x++) {
           const px = x * CELL;
           const py = y * CELL;
 
           if (mazeGrid[y][x] === 1) {
-            const pad = 2;
-            drawMazeRoundedRect(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, 8);
+            drawMazeRoundedRect(px + wallPad, py + wallPad, CELL - wallPad * 2, CELL - wallPad * 2, wallRad);
             mCtx.fillStyle = pal.lime;
             mCtx.fill();
-            mCtx.lineWidth = 2;
+            mCtx.lineWidth = strokeW;
             mCtx.strokeStyle = pal.cocoa;
             mCtx.stroke();
 
-            drawMazeRoundedRect(px + 6, py + 5, CELL - 12, 6, 3);
-            mCtx.fillStyle = "rgba(255, 255, 255, 0.48)";
-            mCtx.fill();
+            if (CELL >= 20) {
+              drawMazeRoundedRect(px + wallPad + 2.5, py + wallPad + 2, CELL - wallPad * 2 - 5, Math.max(3, CELL * 0.16), 2);
+              mCtx.fillStyle = "rgba(255, 255, 255, 0.45)";
+              mCtx.fill();
+            }
           } else {
             mCtx.fillStyle = pal.limeSoft;
             mCtx.beginPath();
-            mCtx.arc(px + CELL / 2, py + CELL / 2, 2.5, 0, Math.PI * 2);
+            mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(1.4, CELL * 0.075), 0, Math.PI * 2);
             mCtx.fill();
 
             if (visitedTrail.has(`${x},${y}`) && !(x === player.x && y === player.y) && !(x === goal.x && y === goal.y)) {
               mCtx.fillStyle = pal.pinkSoft;
               mCtx.beginPath();
-              mCtx.arc(px + CELL / 2, py + CELL / 2, 5.5, 0, Math.PI * 2);
+              mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(3, CELL * 0.18), 0, Math.PI * 2);
               mCtx.fill();
               mCtx.fillStyle = pal.pink;
               mCtx.beginPath();
-              mCtx.arc(px + CELL / 2, py + CELL / 2, 2.8, 0, Math.PI * 2);
+              mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(1.6, CELL * 0.09), 0, Math.PI * 2);
               mCtx.fill();
             }
           }
         }
       }
 
+      // Goal: Falin (slightly larger than cell so she's super clear & easy to spot!)
       const gx = goal.x * CELL + CELL / 2;
       const gy = goal.y * CELL + CELL / 2;
       mCtx.save();
       mCtx.fillStyle = pal.pinkSoft;
       mCtx.beginPath();
-      mCtx.arc(gx, gy, CELL * 0.46, 0, Math.PI * 2);
+      mCtx.arc(gx, gy, CELL * 0.56, 0, Math.PI * 2);
       mCtx.fill();
       mCtx.lineWidth = 2;
       mCtx.setLineDash([4, 3]);
@@ -3298,26 +3334,27 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.restore();
 
       if (falinSprite.complete && falinSprite.naturalWidth > 0) {
-        const s = CELL * 0.94;
+        const s = CELL * 1.18;
         const sc = Math.min(s / falinSprite.width, s / falinSprite.height);
         const dw = falinSprite.width * sc;
         const dh = falinSprite.height * sc;
         mCtx.drawImage(falinSprite, gx - dw / 2, gy - dh / 2, dw, dh);
       }
 
+      // Player: Laios
       const lx = player.x * CELL + CELL / 2;
       const ly = player.y * CELL + CELL / 2;
       mCtx.save();
       mCtx.fillStyle = pal.bg;
       mCtx.beginPath();
-      mCtx.arc(lx, ly, CELL * 0.44, 0, Math.PI * 2);
+      mCtx.arc(lx, ly, CELL * 0.54, 0, Math.PI * 2);
       mCtx.fill();
       mCtx.lineWidth = 2.2;
       mCtx.strokeStyle = pal.accent;
       mCtx.stroke();
 
       if (laiosSprite.complete && laiosSprite.naturalWidth > 0) {
-        const s = CELL * 0.94;
+        const s = CELL * 1.18;
         const sc = Math.min(s / laiosSprite.width, s / laiosSprite.height);
         const dw = laiosSprite.width * sc;
         const dh = laiosSprite.height * sc;
@@ -3331,7 +3368,12 @@ document.addEventListener("DOMContentLoaded", () => {
     renderMazeCallback = drawMaze;
 
     const resetMaze = () => {
-      mazeGrid = generateMaze();
+      const diffKey = (mazeDiffEl && mazeDiffEl.value) || "hard";
+      GRID = MAZE_SIZES[diffKey] || 21;
+      CELL = mazeCanvas.width / GRID;
+      const built = generateMaze(GRID);
+      mazeGrid = built.grid;
+      goal = built.goal;
       player = { x: 1, y: 1, facingLeft: false };
       visitedTrail = new Set(["1,1"]);
       steps = 0;
@@ -3341,16 +3383,20 @@ document.addEventListener("DOMContentLoaded", () => {
       drawMaze();
     };
 
-    const movePlayer = (dir) => {
-      if (wonCurrent) return;
-      const deltas = {
-        up: [0, -1],
-        down: [0, 1],
-        left: [-1, 0],
-        right: [1, 0]
-      };
-      const delta = deltas[dir];
-      if (!delta) return;
+    const MAZE_DELTAS = {
+      up: [0, -1],
+      down: [0, 1],
+      left: [-1, 0],
+      right: [1, 0]
+    };
+
+    const canWalk = (x, y) =>
+      x >= 0 && y >= 0 && x < GRID && y < GRID && mazeGrid[y][x] === 0;
+
+    const movePlayer = (dir, silentWall = false) => {
+      if (wonCurrent) return false;
+      const delta = MAZE_DELTAS[dir];
+      if (!delta) return false;
 
       if (dir === "left") player.facingLeft = true;
       if (dir === "right") player.facingLeft = false;
@@ -3358,10 +3404,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const nx = player.x + delta[0];
       const ny = player.y + delta[1];
 
-      if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID || mazeGrid[ny][nx] === 1) {
-        audio.playClick();
+      if (!canWalk(nx, ny)) {
+        if (!silentWall) audio.playClick();
         drawMaze();
-        return;
+        return false;
       }
 
       player.x = nx;
@@ -3378,10 +3424,47 @@ document.addEventListener("DOMContentLoaded", () => {
         audio.playGiftChime();
         setTimeout(() => unlockPrize("maze"), 240);
       }
+      return true;
     };
 
+    // Swipe-to-glide: glides down straight corridors until hitting a wall, junction, or Falin!
+    const glidePlayer = (dir) => {
+      const delta = MAZE_DELTAS[dir];
+      if (!delta) return;
+      if (!movePlayer(dir)) return;
+
+      const perp = delta[0] !== 0 ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
+      const stepGlide = () => {
+        if (wonCurrent) return;
+        const hasSideBranch = perp.some(([px, py]) => canWalk(player.x + px, player.y + py));
+        if (hasSideBranch) return;
+        if (!canWalk(player.x + delta[0], player.y + delta[1])) return;
+        movePlayer(dir, true);
+        if (!wonCurrent) setTimeout(stepGlide, 55);
+      };
+      setTimeout(stepGlide, 55);
+    };
+
+    // Hold-to-repeat on D-pad buttons (smooth for 17x17, 21x21, and 25x25 mazes!)
     document.querySelectorAll(".dpad-btn[data-dir]").forEach((btn) => {
-      btn.addEventListener("click", () => movePlayer(btn.dataset.dir));
+      let holdTimer = null;
+      const stopHold = () => {
+        if (holdTimer) {
+          clearInterval(holdTimer);
+          holdTimer = null;
+        }
+      };
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        stopHold();
+        movePlayer(btn.dataset.dir);
+        holdTimer = setInterval(() => {
+          if (!movePlayer(btn.dataset.dir, true) || wonCurrent) stopHold();
+        }, 115);
+      });
+      btn.addEventListener("pointerup", stopHold);
+      btn.addEventListener("pointerleave", stopHold);
+      btn.addEventListener("pointercancel", stopHold);
     });
 
     document.addEventListener("keydown", (e) => {
@@ -3414,11 +3497,18 @@ document.addEventListener("DOMContentLoaded", () => {
       swipeStart = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
       if (Math.abs(dx) > Math.abs(dy)) {
-        movePlayer(dx > 0 ? "right" : "left");
+        glidePlayer(dx > 0 ? "right" : "left");
       } else {
-        movePlayer(dy > 0 ? "down" : "up");
+        glidePlayer(dy > 0 ? "down" : "up");
       }
     });
+
+    if (mazeDiffEl) {
+      mazeDiffEl.addEventListener("change", () => {
+        audio.playClick();
+        resetMaze();
+      });
+    }
 
     if (mazeResetBtn) {
       mazeResetBtn.addEventListener("click", () => {
