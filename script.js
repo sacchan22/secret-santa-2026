@@ -47,7 +47,7 @@ const GIFT_CONFIG = {
   letterParagraphs: [
     "Merry Christmas, Jackjack! (Write your first paragraph here in script.js!)",
     "Hope you have a super cozy, restful holiday season filled with good food and good times.",
-    "Feel free to check out the mini gifts, stickers, and playlist tabs too!"
+    "Feel free to check out the mini games, stickers, wallpaper, and playlist tabs too!"
   ],
 
   // Optional local MP3 override for the default music button (leave "" for built-in cozy holiday carol!)
@@ -227,12 +227,32 @@ const GIFT_CONFIG = {
     }
   ],
 
-  // Tab 6: Laios & Falin Maze Prize (Swap image & downloadName to your own finished drawing anytime!)
+  // Tab 2: Mini Games Prizes!
+  // Swap mazePrize.image to your finished drawing anytime — and you can optionally set
+  // customImage on memory/puzzle too (leave "" to use the built-in collectible die-cut stickers!).
   mazePrize: {
-    title: "Secret Prize Unlocked ♡",
+    title: "Secret Prize Drawing ♡",
     image: "assets/characters/chibi-falin.png",
     downloadName: "jackjack-secret-prize.png",
-    message: "You helped Laios find Falin! Here's your special downloadable prize drawing ♡"
+    message: "You helped Laios rescue Falin! Your secret drawing is now saved in the Prize Gallery ♡"
+  },
+  gamePrizes: {
+    memory: {
+      ribbon: "★ MEMORY MATCH CLEAR! ★",
+      title: "Bonus Sticker: Cozy Duo ★",
+      stickerName: "Cozy Duo ★",
+      customImage: "",
+      downloadName: "jackjack-cozy-duo-sticker.png",
+      message: "You matched every pair! This secret bonus sticker has been added to ★ stickers, 📅 wallpaper, & your Prize Gallery!"
+    },
+    puzzle: {
+      ribbon: "★ SLIDING PUZZLE CLEAR! ★",
+      title: "Bonus Sticker: Dungeon Chef ♡",
+      stickerName: "Dungeon Chef ♡",
+      customImage: "",
+      downloadName: "jackjack-dungeon-chef-sticker.png",
+      message: "You unscrambled the picture! This secret bonus sticker has been added to ★ stickers, 📅 wallpaper, & your Prize Gallery!"
+    }
   }
 };
 
@@ -815,71 +835,12 @@ document.addEventListener("DOMContentLoaded", () => {
     letterBody.appendChild(p);
   });
 
-  // Render Mini Gifts
-  const giftsGrid = document.getElementById("gifts-grid");
-  const modal = document.getElementById("gift-modal");
-  const modalBadge = document.getElementById("modal-badge");
-  const modalImg = document.getElementById("modal-img");
-  const modalTitle = document.getElementById("modal-title");
-  const modalBody = document.getElementById("modal-body");
-
-  const openGiftModal = (gift, cardEl) => {
-    audio.playGiftChime();
-    openedGifts.add(gift.id);
-    cardEl.classList.add("is-opened");
-    cardEl.querySelector(".gift-envelope__status").textContent = "opened! ✓";
-
-    modalBadge.textContent = `★ ${gift.tag} ★`;
-    applyImageStyle(modalImg, gift.image, {
-      isWhitePaper: gift.isWhitePaperSketch,
-      isPolaroid: gift.isPolaroid
-    });
-    modalImg.alt = gift.title;
-    modalTitle.textContent = gift.title;
-    modalBody.textContent = gift.message;
-    modal.hidden = false;
-  };
-
-  const closeGiftModal = () => {
-    audio.playClick();
-    modal.hidden = true;
-  };
-
-  GIFT_CONFIG.gifts.forEach((gift) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "gift-envelope";
-    btn.dataset.theme = gift.theme || "strawberry";
-    const imgClass = gift.isPolaroid
-      ? "gift-envelope__img polaroid-photo"
-      : gift.isWhitePaperSketch
-        ? "gift-envelope__img sketch-paper"
-        : "gift-envelope__img sticker-cutout";
-
-    btn.innerHTML = `
-      <span class="gift-envelope__tag">${gift.tag}</span>
-      <img src="${gift.image}" alt="${gift.label}" class="${imgClass}" />
-      <span class="gift-envelope__label">${gift.label}</span>
-      <span class="gift-envelope__status">tap to open!</span>
-    `;
-    btn.addEventListener("click", () => openGiftModal(gift, btn));
-    giftsGrid.appendChild(btn);
-  });
-
-  document.getElementById("modal-close-btn").addEventListener("click", closeGiftModal);
-  document.getElementById("modal-ok-btn").addEventListener("click", closeGiftModal);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeGiftModal();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !modal.hidden) closeGiftModal();
-  });
-
-  // Render Sticker Sheet (9 permanent defaults + user-uploaded custom stickers!)
+  // Render Sticker Sheet (9 permanent defaults + unlocked mini-game reward stickers + user-uploaded custom stickers!)
   const stickerSheet = document.getElementById("sticker-sheet");
   const captionText = document.getElementById("sticker-caption-text");
   const stickerUploadInput = document.getElementById("sticker-upload-input");
   let onStickersUpdated = null;
+  let unlockedRewardStickers = [];
 
   let customStickers = [];
   try {
@@ -896,8 +857,9 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getAllStickers = () => [
-    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: `default-stk-${idx}`, isDefault: true })),
-    ...customStickers.map((s) => ({ ...s, isDefault: false }))
+    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: `default-stk-${idx}`, isDefault: true, isReward: false })),
+    ...unlockedRewardStickers.map((s) => ({ ...s, isDefault: true, isReward: true })),
+    ...customStickers.map((s) => ({ ...s, isDefault: false, isReward: false }))
   ];
 
   const renderStickerSheet = () => {
@@ -906,6 +868,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sticker-item";
+      btn.style.position = "relative";
       btn.style.setProperty("--tilt", item.tilt || "0deg");
       const imgClass = item.isPolaroid
         ? "polaroid-photo"
@@ -923,6 +886,13 @@ document.addEventListener("DOMContentLoaded", () => {
       label.textContent = item.name || "Custom";
 
       btn.append(img, label);
+      if (item.isReward) {
+        const badge = document.createElement("span");
+        badge.className = "sticker-reward-tag";
+        badge.textContent = "★ won!";
+        btn.appendChild(badge);
+      }
+
       btn.addEventListener("click", () => {
         audio.playBoop();
         btn.classList.remove("is-booping");
@@ -2795,24 +2765,402 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =========================================================
-     MINI GAME: LAIOS FINDS FALIN! DUNGEON MAZE + PRIZE MODAL
+     TAB 2: MINI GAMES ARCADE (MAZE + MEMORY + PUZZLE + PRIZE GALLERY)
      ========================================================= */
-  const mazeCanvas = document.getElementById("maze-canvas");
-  const panelGame = document.getElementById("panel-game");
-  const mazeStepsEl = document.getElementById("maze-steps");
-  const mazeStatusEl = document.getElementById("maze-status-text");
-  const mazeResetBtn = document.getElementById("maze-reset-btn");
-  const mazePrizeBtn = document.getElementById("maze-prize-btn");
+  const panelGames = document.getElementById("panel-games");
+  const subgameViews = {
+    maze: document.getElementById("subgame-maze"),
+    memory: document.getElementById("subgame-memory"),
+    puzzle: document.getElementById("subgame-puzzle"),
+    gallery: document.getElementById("subgame-gallery")
+  };
+  const gamePills = document.querySelectorAll(".game-pill[data-subgame]");
+  const galleryCountBadge = document.getElementById("gallery-count-badge");
+  const prizeGalleryGrid = document.getElementById("prize-gallery-grid");
+
   const prizeModal = document.getElementById("prize-modal");
   const prizeModalClose = document.getElementById("prize-modal-close");
+  const prizeRibbonEl = document.getElementById("prize-ribbon");
   const prizeTitleEl = document.getElementById("prize-modal-title");
   const prizeImgEl = document.getElementById("prize-img");
   const prizeMsgEl = document.getElementById("prize-msg");
   const prizeDownloadBtn = document.getElementById("prize-download-btn");
+  const prizeGalleryJumpBtn = document.getElementById("prize-gallery-jump-btn");
 
+  const mazeCanvas = document.getElementById("maze-canvas");
+  const mazeStepsEl = document.getElementById("maze-steps");
+  const mazeStatusEl = document.getElementById("maze-status-text");
+  const mazeResetBtn = document.getElementById("maze-reset-btn");
+  const mazePrizeBtn = document.getElementById("maze-prize-btn");
+
+  const switchSubgame = (key) => {
+    gamePills.forEach((pill) => {
+      const match = pill.dataset.subgame === key;
+      pill.classList.toggle("is-active", match);
+      pill.setAttribute("aria-selected", String(match));
+    });
+    Object.entries(subgameViews).forEach(([k, el]) => {
+      if (el) el.hidden = k !== key;
+    });
+  };
+
+  gamePills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      audio.playClick();
+      switchSubgame(pill.dataset.subgame);
+    });
+  });
+
+  // Persistent Unlocked Prizes (Maze Drawing + 2 Bonus Die-Cut Stickers!)
+  let unlockedPrizes = { maze: false, memory: false, puzzle: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem("gift-unlocked-prizes") || "null");
+    if (saved && typeof saved === "object") {
+      unlockedPrizes = {
+        maze: Boolean(saved.maze),
+        memory: Boolean(saved.memory),
+        puzzle: Boolean(saved.puzzle)
+      };
+    }
+    if (localStorage.getItem("gift-maze-won") === "1") {
+      unlockedPrizes.maze = true;
+    }
+  } catch (e) {}
+
+  const saveUnlockedPrizes = () => {
+    try {
+      localStorage.setItem("gift-unlocked-prizes", JSON.stringify(unlockedPrizes));
+      if (unlockedPrizes.maze) localStorage.setItem("gift-maze-won", "1");
+    } catch (e) {}
+  };
+
+  const loadSimpleImg = (src) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+
+  // Generate cute high-res die-cut collectible reward stickers on an offscreen canvas!
+  const rewardStickerCache = {};
+  const buildRewardStickerUrl = async (key) => {
+    const cfg = GIFT_CONFIG.gamePrizes && GIFT_CONFIG.gamePrizes[key];
+    if (cfg && cfg.customImage) return cfg.customImage;
+    if (rewardStickerCache[key]) return rewardStickerCache[key];
+
+    const c = document.createElement("canvas");
+    c.width = 360;
+    c.height = 360;
+    const ctx = c.getContext("2d");
+
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+
+    const drawRibbonBanner = (text, fillColor, strokeColor) => {
+      const bw = 270;
+      const bh = 46;
+      const bx = (360 - bw) / 2;
+      const by = 286;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 23);
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = strokeColor;
+      ctx.stroke();
+
+      ctx.fillStyle = "#fffdf6";
+      ctx.font = '700 22px "Pixelify Sans", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, 180, by + bh / 2 + 1);
+      ctx.restore();
+    };
+
+    const drawSparkle = (x, y, size, color) => {
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.quadraticCurveTo(x, y, x + size, y);
+      ctx.quadraticCurveTo(x, y, x, y + size);
+      ctx.quadraticCurveTo(x, y, x - size, y);
+      ctx.quadraticCurveTo(x, y, x, y - size);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (key === "memory") {
+      // Scalloped Pastel Strawberry × Cream Die-Cut Sticker featuring Falin & Miku!
+      const cx = 180;
+      const cy = 166;
+      const r = 136;
+      ctx.save();
+      ctx.fillStyle = "#fffdf6";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffdce6";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeStyle = "#eb7896";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const [falinImg, mikuImg] = await Promise.all([
+        loadSimpleImg("assets/characters/chibi-falin.png"),
+        loadSimpleImg("assets/characters/chibi-miku.png")
+      ]);
+      if (falinImg) {
+        const sc = Math.min(165 / falinImg.width, 195 / falinImg.height);
+        ctx.drawImage(falinImg, cx - 54 - (falinImg.width * sc) / 2, cy - 10 - (falinImg.height * sc) / 2, falinImg.width * sc, falinImg.height * sc);
+      }
+      if (mikuImg) {
+        const sc = Math.min(165 / mikuImg.width, 195 / mikuImg.height);
+        ctx.drawImage(mikuImg, cx + 54 - (mikuImg.width * sc) / 2, cy - 8 - (mikuImg.height * sc) / 2, mikuImg.width * sc, mikuImg.height * sc);
+      }
+      drawSparkle(68, 66, 16, "#ff9eb5");
+      drawSparkle(296, 74, 14, "#a8d848");
+      drawSparkle(282, 244, 12, "#f06d88");
+      drawRibbonBanner("COZY DUO ★", "#eb7896", "#6b4232");
+    } else {
+      // Pastel Sherbet × Matcha Die-Cut Sticker featuring Laios with Frying Pan!
+      const cx = 180;
+      const cy = 166;
+      const r = 136;
+      ctx.save();
+      ctx.fillStyle = "#fffdf6";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#eef9cc";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.setLineDash([12, 8]);
+      ctx.strokeStyle = "#e87234";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      const laiosImg = await loadSimpleImg("assets/characters/laios-pan.png");
+      if (laiosImg) {
+        const sc = Math.min(230 / laiosImg.width, 230 / laiosImg.height);
+        ctx.drawImage(laiosImg, cx - (laiosImg.width * sc) / 2, cy - 10 - (laiosImg.height * sc) / 2, laiosImg.width * sc, laiosImg.height * sc);
+      }
+      drawSparkle(74, 68, 16, "#e87234");
+      drawSparkle(290, 74, 15, "#f06d88");
+      drawSparkle(80, 240, 12, "#7eb01e");
+      drawRibbonBanner("DUNGEON CHEF ♡", "#e87234", "#6b4232");
+    }
+
+    const url = c.toDataURL("image/png");
+    rewardStickerCache[key] = url;
+    return url;
+  };
+
+  let currentModalPrize = null;
+
+  const getPrizeMeta = async (key) => {
+    if (key === "maze") {
+      const m = GIFT_CONFIG.mazePrize || {};
+      return {
+        key: "maze",
+        ribbon: "★ YOU FOUND FALIN! ★",
+        badge: "🗺 Maze Prize",
+        title: m.title || "Secret Prize Drawing ♡",
+        image: m.image || "assets/characters/chibi-falin.png",
+        downloadName: m.downloadName || "jackjack-secret-prize.png",
+        message: m.message || "You rescued Falin! Saved to your Prize Gallery ♡",
+        lockedHint: "Beat the Dungeon Maze to unlock your secret downloadable drawing!"
+      };
+    }
+    const cfg = (GIFT_CONFIG.gamePrizes && GIFT_CONFIG.gamePrizes[key]) || {};
+    const imgUrl = await buildRewardStickerUrl(key);
+    return {
+      key,
+      ribbon: cfg.ribbon || "★ BONUS STICKER UNLOCKED! ★",
+      badge: key === "memory" ? "🃏 Memory Sticker" : "🧩 Puzzle Sticker",
+      title: cfg.title || "Secret Bonus Sticker ★",
+      stickerName: cfg.stickerName || "Bonus Sticker",
+      image: imgUrl,
+      downloadName: cfg.downloadName || `jackjack-${key}-sticker.png`,
+      message: cfg.message || "Added to ★ stickers, 📅 wallpaper, & your Prize Gallery!",
+      lockedHint:
+        key === "memory"
+          ? "Match all 6 pairs in Memory Match to unlock this bonus sticker!"
+          : "Solve the 3×3 Sliding Puzzle to unlock this bonus sticker!"
+    };
+  };
+
+  const triggerDownloadUrl = (href, filename) => {
+    audio.playGiftChime();
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  };
+
+  const openPrizeModalFor = async (key) => {
+    if (!prizeModal) return;
+    const meta = await getPrizeMeta(key);
+    currentModalPrize = meta;
+    if (prizeRibbonEl) prizeRibbonEl.textContent = meta.ribbon;
+    if (prizeTitleEl) prizeTitleEl.textContent = meta.title;
+    if (prizeImgEl) prizeImgEl.src = meta.image;
+    if (prizeMsgEl) prizeMsgEl.textContent = meta.message;
+    prizeModal.hidden = false;
+  };
+
+  const closePrizeModal = () => {
+    if (!prizeModal) return;
+    audio.playClick();
+    prizeModal.hidden = true;
+  };
+
+  if (prizeModalClose) prizeModalClose.addEventListener("click", closePrizeModal);
+  if (prizeModal) {
+    prizeModal.addEventListener("click", (e) => {
+      if (e.target === prizeModal) closePrizeModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && prizeModal && !prizeModal.hidden) closePrizeModal();
+  });
+
+  if (prizeDownloadBtn) {
+    prizeDownloadBtn.addEventListener("click", () => {
+      if (!currentModalPrize) return;
+      triggerDownloadUrl(currentModalPrize.image, currentModalPrize.downloadName);
+    });
+  }
+
+  if (prizeGalleryJumpBtn) {
+    prizeGalleryJumpBtn.addEventListener("click", () => {
+      closePrizeModal();
+      switchSubgame("gallery");
+    });
+  }
+
+  const syncUnlockedRewardStickersAndGallery = async () => {
+    // 1. Update badge count
+    const unlockedCount = ["maze", "memory", "puzzle"].filter((k) => unlockedPrizes[k]).length;
+    if (galleryCountBadge) {
+      galleryCountBadge.textContent = `${unlockedCount}/3`;
+    }
+    if (mazePrizeBtn) {
+      mazePrizeBtn.hidden = !unlockedPrizes.maze;
+    }
+
+    // 2. Sync bonus stickers into ★ stickers + 📅 wallpaper sticker tray!
+    const nextRewards = [];
+    for (const key of ["memory", "puzzle"]) {
+      if (unlockedPrizes[key]) {
+        const meta = await getPrizeMeta(key);
+        nextRewards.push({
+          id: `reward-stk-${key}`,
+          name: meta.stickerName,
+          image: meta.image,
+          isWhitePaperSketch: false,
+          isPolaroid: false,
+          tilt: key === "memory" ? "-2deg" : "2deg",
+          caption: `${meta.stickerName} — unlocked in Mini Games ★`
+        });
+      }
+    }
+    unlockedRewardStickers = nextRewards;
+    renderStickerSheet();
+    if (typeof onStickersUpdated === "function") onStickersUpdated();
+
+    // 3. Render Prize Gallery cards
+    if (!prizeGalleryGrid) return;
+    const metas = await Promise.all(["maze", "memory", "puzzle"].map((k) => getPrizeMeta(k)));
+    prizeGalleryGrid.innerHTML = "";
+
+    metas.forEach((meta) => {
+      const isUnlocked = Boolean(unlockedPrizes[meta.key]);
+      const card = document.createElement("article");
+      card.className = `gallery-card ${isUnlocked ? "is-unlocked" : "is-locked"}`;
+
+      const badge = document.createElement("span");
+      badge.className = "gallery-badge";
+      badge.textContent = isUnlocked ? `${meta.badge} ✓` : `${meta.badge} • locked`;
+
+      const artBox = document.createElement("div");
+      artBox.className = "gallery-art-box";
+      if (isUnlocked) {
+        const img = document.createElement("img");
+        img.src = meta.image;
+        img.alt = meta.title;
+        artBox.appendChild(img);
+      } else {
+        const lock = document.createElement("span");
+        lock.className = "gallery-lock-icon";
+        lock.textContent = "🔒 ?";
+        artBox.appendChild(lock);
+      }
+
+      const title = document.createElement("h3");
+      title.className = "gallery-title";
+      title.textContent = isUnlocked ? meta.title : "Locked Prize ???";
+
+      const desc = document.createElement("p");
+      desc.className = "gallery-desc";
+      desc.textContent = isUnlocked
+        ? meta.key === "maze"
+          ? "Saved forever in your gallery — download anytime ♡"
+          : "Unlocked & ready to use in ★ stickers and 📅 wallpaper!"
+        : meta.lockedHint;
+
+      const actions = document.createElement("div");
+      actions.className = "gallery-actions";
+      if (isUnlocked) {
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "dock-btn dock-btn--primary";
+        dlBtn.textContent = "⬇ download";
+        dlBtn.addEventListener("click", () => triggerDownloadUrl(meta.image, meta.downloadName));
+        actions.appendChild(dlBtn);
+      } else {
+        const playBtn = document.createElement("button");
+        playBtn.type = "button";
+        playBtn.className = "dock-btn";
+        playBtn.textContent = "▶ play game";
+        playBtn.addEventListener("click", () => {
+          audio.playClick();
+          switchSubgame(meta.key);
+        });
+        actions.appendChild(playBtn);
+      }
+
+      card.append(badge, artBox, title, desc, actions);
+      prizeGalleryGrid.appendChild(card);
+    });
+  };
+
+  const unlockPrize = async (key) => {
+    unlockedPrizes[key] = true;
+    saveUnlockedPrizes();
+    await syncUnlockedRewardStickersAndGallery();
+    await openPrizeModalFor(key);
+  };
+
+  // ---------- GAME 1: LAIOS FINDS FALIN! DUNGEON MAZE ----------
   if (mazeCanvas) {
     const mCtx = mazeCanvas.getContext("2d");
-    const GRID = 11; // Odd grid: start (1,1), goal (9,9)
+    const GRID = 11;
     const CELL = mazeCanvas.width / GRID;
 
     let mazeGrid = [];
@@ -2829,65 +3177,13 @@ document.addEventListener("DOMContentLoaded", () => {
     laiosSprite.src = "assets/characters/laios-pan.png";
     falinSprite.src = "assets/characters/chibi-falin.png";
 
-    // Configure Prize Modal from GIFT_CONFIG.mazePrize
-    const prizeCfg = GIFT_CONFIG.mazePrize || {
-      title: "Secret Prize Unlocked ♡",
-      image: "assets/characters/chibi-falin.png",
-      downloadName: "jackjack-secret-prize.png",
-      message: "You helped Laios find Falin! Here's your special downloadable prize drawing ♡"
-    };
-    if (prizeTitleEl) prizeTitleEl.textContent = prizeCfg.title;
-    if (prizeImgEl) prizeImgEl.src = prizeCfg.image;
-    if (prizeMsgEl) prizeMsgEl.textContent = prizeCfg.message;
-
-    // Remember if player already unlocked the prize
-    try {
-      if (localStorage.getItem("gift-maze-won") === "1" && mazePrizeBtn) {
-        mazePrizeBtn.hidden = false;
-      }
-    } catch (e) {}
-
-    const openPrizeModal = () => {
-      if (!prizeModal) return;
-      prizeModal.hidden = false;
-    };
-
-    const closePrizeModal = () => {
-      if (!prizeModal) return;
-      audio.playClick();
-      prizeModal.hidden = true;
-    };
-
-    if (prizeModalClose) prizeModalClose.addEventListener("click", closePrizeModal);
-    if (prizeModal) {
-      prizeModal.addEventListener("click", (e) => {
-        if (e.target === prizeModal) closePrizeModal();
-      });
-    }
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && prizeModal && !prizeModal.hidden) closePrizeModal();
-    });
-
     if (mazePrizeBtn) {
       mazePrizeBtn.addEventListener("click", () => {
         audio.playGiftChime();
-        openPrizeModal();
+        openPrizeModalFor("maze");
       });
     }
 
-    if (prizeDownloadBtn) {
-      prizeDownloadBtn.addEventListener("click", () => {
-        audio.playGiftChime();
-        const link = document.createElement("a");
-        link.href = prizeCfg.image;
-        link.download = prizeCfg.downloadName || "jackjack-secret-prize.png";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      });
-    }
-
-    // Recursive Backtracker Maze Generator (100% solvable from (1,1) to (9,9)!)
     const generateMaze = () => {
       const grid = Array.from({ length: GRID }, () => Array(GRID).fill(1));
       const carve = (x, y) => {
@@ -2907,7 +3203,6 @@ document.addEventListener("DOMContentLoaded", () => {
       carve(1, 1);
       grid[goal.y][goal.x] = 0;
 
-      // Open 2 extra playful loops so exploring feels fun & breezy
       let extra = 0;
       for (let tries = 0; tries < 40 && extra < 2; tries++) {
         const rx = 2 + Math.floor(Math.random() * (GRID - 4));
@@ -2948,7 +3243,6 @@ document.addEventListener("DOMContentLoaded", () => {
             cocoa: "#6b4232"
           };
 
-      // Pastel cream dungeon floor
       mCtx.fillStyle = pal.cream;
       mCtx.fillRect(0, 0, mazeCanvas.width, mazeCanvas.height);
 
@@ -2958,7 +3252,6 @@ document.addEventListener("DOMContentLoaded", () => {
           const py = y * CELL;
 
           if (mazeGrid[y][x] === 1) {
-            // Cute pastel block wall with cocoa outline
             const pad = 2;
             drawMazeRoundedRect(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, 8);
             mCtx.fillStyle = pal.lime;
@@ -2967,18 +3260,15 @@ document.addEventListener("DOMContentLoaded", () => {
             mCtx.strokeStyle = pal.cocoa;
             mCtx.stroke();
 
-            // Subtle top highlight
             drawMazeRoundedRect(px + 6, py + 5, CELL - 12, 6, 3);
             mCtx.fillStyle = "rgba(255, 255, 255, 0.48)";
             mCtx.fill();
           } else {
-            // Subtle floor tile dot
             mCtx.fillStyle = pal.limeSoft;
             mCtx.beginPath();
             mCtx.arc(px + CELL / 2, py + CELL / 2, 2.5, 0, Math.PI * 2);
             mCtx.fill();
 
-            // Breadcrumb dot where Laios walked
             if (visitedTrail.has(`${x},${y}`) && !(x === player.x && y === player.y) && !(x === goal.x && y === goal.y)) {
               mCtx.fillStyle = pal.pinkSoft;
               mCtx.beginPath();
@@ -2993,7 +3283,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      // Goal: Falin with glowing heart halo!
       const gx = goal.x * CELL + CELL / 2;
       const gy = goal.y * CELL + CELL / 2;
       mCtx.save();
@@ -3016,7 +3305,6 @@ document.addEventListener("DOMContentLoaded", () => {
         mCtx.drawImage(falinSprite, gx - dw / 2, gy - dh / 2, dw, dh);
       }
 
-      // Player: Laios with frying pan!
       const lx = player.x * CELL + CELL / 2;
       const ly = player.y * CELL + CELL / 2;
       mCtx.save();
@@ -3087,23 +3375,18 @@ document.addEventListener("DOMContentLoaded", () => {
       if (nx === goal.x && ny === goal.y) {
         wonCurrent = true;
         if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! ★";
-        if (mazePrizeBtn) mazePrizeBtn.hidden = false;
-        try {
-          localStorage.setItem("gift-maze-won", "1");
-        } catch (e) {}
         audio.playGiftChime();
-        setTimeout(() => openPrizeModal(), 240);
+        setTimeout(() => unlockPrize("maze"), 240);
       }
     };
 
-    // D-pad buttons
     document.querySelectorAll(".dpad-btn[data-dir]").forEach((btn) => {
       btn.addEventListener("click", () => movePlayer(btn.dataset.dir));
     });
 
-    // Keyboard controls (only when Mini Game tab is active & modal closed)
     document.addEventListener("keydown", (e) => {
-      if (!panelGame || panelGame.hidden) return;
+      if (!panelGames || panelGames.hidden) return;
+      if (!subgameViews.maze || subgameViews.maze.hidden) return;
       if (prizeModal && !prizeModal.hidden) return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -3120,7 +3403,6 @@ document.addEventListener("DOMContentLoaded", () => {
       movePlayer(dir);
     });
 
-    // Touch / pointer swipe directly on #maze-canvas
     let swipeStart = null;
     mazeCanvas.addEventListener("pointerdown", (e) => {
       swipeStart = { x: e.clientX, y: e.clientY };
@@ -3147,4 +3429,286 @@ document.addEventListener("DOMContentLoaded", () => {
 
     resetMaze();
   }
+
+  // ---------- GAME 2: CHARACTER MEMORY MATCH ----------
+  const memoryGridEl = document.getElementById("memory-grid");
+  const memMovesEl = document.getElementById("mem-moves");
+  const memPairsEl = document.getElementById("mem-pairs");
+  const memResetBtn = document.getElementById("mem-reset-btn");
+
+  if (memoryGridEl) {
+    const MEMORY_CHARACTERS = [
+      { id: "falin", name: "Falin", img: "assets/characters/chibi-falin.png" },
+      { id: "laios", name: "Laios", img: "assets/characters/laios-pan.png" },
+      { id: "miku", name: "Hatsune Miku", img: "assets/characters/chibi-miku.png" },
+      { id: "fern-stark", name: "Fern & Stark", img: "assets/characters/chibi-fern-stark.png" },
+      { id: "dimitri", name: "Dimitri", img: "assets/characters/dimitri.png" },
+      { id: "fruba", name: "Fruits Basket", img: "assets/characters/fruits-basket.jpg" }
+    ];
+
+    let flippedCards = [];
+    let lockBoard = false;
+    let memMoves = 0;
+    let matchedPairs = 0;
+
+    const resetMemoryGame = () => {
+      const deck = [...MEMORY_CHARACTERS, ...MEMORY_CHARACTERS];
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      flippedCards = [];
+      lockBoard = false;
+      memMoves = 0;
+      matchedPairs = 0;
+      if (memMovesEl) memMovesEl.textContent = "0";
+      if (memPairsEl) memPairsEl.textContent = `0 / ${MEMORY_CHARACTERS.length}`;
+      memoryGridEl.innerHTML = "";
+
+      deck.forEach((char) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "mem-card";
+        btn.dataset.charId = char.id;
+        btn.setAttribute("aria-label", "Flip memory card");
+
+        btn.innerHTML = `
+          <span class="mem-card__inner">
+            <span class="mem-card__face mem-card__back" aria-hidden="true">★</span>
+            <span class="mem-card__face mem-card__front">
+              <img src="${char.img}" alt="${char.name}" />
+            </span>
+          </span>
+        `;
+
+        btn.addEventListener("click", () => {
+          if (lockBoard || btn.classList.contains("is-flipped") || btn.classList.contains("is-matched")) {
+            return;
+          }
+          audio.playClick();
+          btn.classList.add("is-flipped");
+          flippedCards.push(btn);
+
+          if (flippedCards.length < 2) return;
+          memMoves++;
+          if (memMovesEl) memMovesEl.textContent = String(memMoves);
+
+          const [first, second] = flippedCards;
+          if (first.dataset.charId === second.dataset.charId) {
+            first.classList.add("is-matched");
+            second.classList.add("is-matched");
+            flippedCards = [];
+            matchedPairs++;
+            if (memPairsEl) memPairsEl.textContent = `${matchedPairs} / ${MEMORY_CHARACTERS.length}`;
+            audio.playBoop();
+
+            if (matchedPairs === MEMORY_CHARACTERS.length) {
+              audio.playGiftChime();
+              setTimeout(() => unlockPrize("memory"), 320);
+            }
+          } else {
+            lockBoard = true;
+            setTimeout(() => {
+              first.classList.remove("is-flipped");
+              second.classList.remove("is-flipped");
+              flippedCards = [];
+              lockBoard = false;
+            }, 680);
+          }
+        });
+
+        memoryGridEl.appendChild(btn);
+      });
+    };
+
+    if (memResetBtn) {
+      memResetBtn.addEventListener("click", () => {
+        audio.playClick();
+        resetMemoryGame();
+      });
+    }
+    resetMemoryGame();
+  }
+
+  // ---------- GAME 3: 3x3 SLIDING PICTURE PUZZLE ----------
+  const puzzleBoardEl = document.getElementById("puzzle-board");
+  const puzArtSelect = document.getElementById("puz-art-select");
+  const puzMovesEl = document.getElementById("puz-moves");
+  const puzNumsBtn = document.getElementById("puz-nums-btn");
+  const puzResetBtn = document.getElementById("puz-reset-btn");
+  const puzRefImg = document.getElementById("puz-ref-img");
+  const puzStatusText = document.getElementById("puz-status-text");
+
+  if (puzzleBoardEl) {
+    const PUZ_ARTS = {
+      "fruits-basket": { src: "assets/characters/fruits-basket.jpg", fullBg: true },
+      "laios-portrait": { src: "assets/characters/laios-portrait.jpg", fullBg: true },
+      "chibi-fern-stark": { src: "assets/characters/chibi-fern-stark.png", fullBg: false },
+      "chibi-falin": { src: "assets/characters/chibi-falin.png", fullBg: false }
+    };
+
+    let puzTiles = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 = empty
+    let tileImages = []; // 9 crisp data URLs sliced from a 420x420 square canvas
+    let puzMoves = 0;
+    let puzSolved = false;
+    let showTileNums = true;
+
+    const buildPuzzleSlices = async (artKey) => {
+      const art = PUZ_ARTS[artKey] || PUZ_ARTS["fruits-basket"];
+      if (puzRefImg) puzRefImg.src = art.src;
+      const img = await loadSimpleImg(art.src);
+      if (!img) return;
+
+      const size = 420;
+      const fullCanvas = document.createElement("canvas");
+      fullCanvas.width = size;
+      fullCanvas.height = size;
+      const fCtx = fullCanvas.getContext("2d");
+
+      // Cozy cream canvas backdrop so transparent chibis look framed & clear!
+      fCtx.fillStyle = "#fff8ef";
+      fCtx.fillRect(0, 0, size, size);
+
+      if (art.fullBg) {
+        const sc = Math.max(size / img.width, size / img.height);
+        const dw = img.width * sc;
+        const dh = img.height * sc;
+        fCtx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      } else {
+        const pad = 24;
+        const sc = Math.min((size - pad * 2) / img.width, (size - pad * 2) / img.height);
+        const dw = img.width * sc;
+        const dh = img.height * sc;
+        fCtx.drawImage(img, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      }
+
+      const sliceSize = size / 3;
+      tileImages = [];
+      for (let i = 0; i < 9; i++) {
+        const col = i % 3;
+        const row = Math.floor(i / 3);
+        const tc = document.createElement("canvas");
+        tc.width = sliceSize;
+        tc.height = sliceSize;
+        tc.getContext("2d").drawImage(
+          fullCanvas,
+          col * sliceSize, row * sliceSize, sliceSize, sliceSize,
+          0, 0, sliceSize, sliceSize
+        );
+        tileImages.push(tc.toDataURL("image/png"));
+      }
+    };
+
+    const getNeighbors = (idx) => {
+      const row = Math.floor(idx / 3);
+      const col = idx % 3;
+      const res = [];
+      if (row > 0) res.push(idx - 3);
+      if (row < 2) res.push(idx + 3);
+      if (col > 0) res.push(idx - 1);
+      if (col < 2) res.push(idx + 1);
+      return res;
+    };
+
+    const isPuzzleSolved = () => puzTiles.every((val, idx) => val === idx);
+
+    const renderPuzzleBoard = () => {
+      puzzleBoardEl.innerHTML = "";
+      puzTiles.forEach((tileVal, boardIdx) => {
+        const isEmpty = tileVal === 8 && !puzSolved;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isEmpty ? "puz-tile puz-tile--empty" : "puz-tile";
+        btn.disabled = isEmpty || puzSolved;
+
+        if (!isEmpty && tileImages[tileVal]) {
+          const img = document.createElement("img");
+          img.src = tileImages[tileVal];
+          img.alt = `Puzzle tile ${tileVal + 1}`;
+          btn.appendChild(img);
+
+          if (showTileNums && !puzSolved) {
+            const num = document.createElement("span");
+            num.className = "puz-tile__num";
+            num.textContent = String(tileVal + 1);
+            btn.appendChild(num);
+          }
+
+          btn.addEventListener("click", () => {
+            if (puzSolved) return;
+            const emptyIdx = puzTiles.indexOf(8);
+            if (!getNeighbors(emptyIdx).includes(boardIdx)) {
+              audio.playClick();
+              return;
+            }
+            [puzTiles[emptyIdx], puzTiles[boardIdx]] = [puzTiles[boardIdx], puzTiles[emptyIdx]];
+            puzMoves++;
+            if (puzMovesEl) puzMovesEl.textContent = String(puzMoves);
+            audio.playBoop();
+
+            if (isPuzzleSolved()) {
+              puzSolved = true;
+              if (puzStatusText) puzStatusText.textContent = "picture complete! ★";
+              renderPuzzleBoard();
+              audio.playGiftChime();
+              setTimeout(() => unlockPrize("puzzle"), 300);
+            } else {
+              renderPuzzleBoard();
+            }
+          });
+        }
+
+        puzzleBoardEl.appendChild(btn);
+      });
+    };
+
+    const shufflePuzzle = async () => {
+      await buildPuzzleSlices(puzArtSelect ? puzArtSelect.value : "fruits-basket");
+      puzTiles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      let emptyIdx = 8;
+      let prevEmpty = -1;
+      // 45 legal random non-backtracking moves => 100% mathematically solvable!
+      for (let step = 0; step < 45; step++) {
+        const candidates = getNeighbors(emptyIdx).filter((n) => n !== prevEmpty);
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        [puzTiles[emptyIdx], puzTiles[pick]] = [puzTiles[pick], puzTiles[emptyIdx]];
+        prevEmpty = emptyIdx;
+        emptyIdx = pick;
+      }
+      if (isPuzzleSolved()) {
+        [puzTiles[7], puzTiles[8]] = [puzTiles[8], puzTiles[7]];
+      }
+      puzMoves = 0;
+      puzSolved = false;
+      if (puzMovesEl) puzMovesEl.textContent = "0";
+      if (puzStatusText) puzStatusText.textContent = "tap any tile touching the empty square!";
+      renderPuzzleBoard();
+    };
+
+    if (puzArtSelect) {
+      puzArtSelect.addEventListener("change", () => {
+        audio.playClick();
+        shufflePuzzle();
+      });
+    }
+    if (puzResetBtn) {
+      puzResetBtn.addEventListener("click", () => {
+        audio.playClick();
+        shufflePuzzle();
+      });
+    }
+    if (puzNumsBtn) {
+      puzNumsBtn.addEventListener("click", () => {
+        audio.playClick();
+        showTileNums = !showTileNums;
+        puzNumsBtn.textContent = `numbers: ${showTileNums ? "on" : "off"}`;
+        renderPuzzleBoard();
+      });
+    }
+
+    shufflePuzzle();
+  }
+
+  // Hydrate Prize Gallery & any already-unlocked reward stickers on initial load!
+  syncUnlockedRewardStickersAndGallery();
 });

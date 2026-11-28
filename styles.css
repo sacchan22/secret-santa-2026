@@ -2297,8 +2297,400 @@ body {
 }
 
 /* =========================================================
-   TAB 6: DUNGEON MAZE MINI GAME
+   TAB 2: MINI GAMES ARCADE (MAZE, MEMORY, SLIDING PUZZLE, GALLERY)
    ========================================================= */
+
+.games-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.game-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 2.5px solid var(--cocoa);
+  background: var(--cream-warm);
+  color: var(--cocoa);
+  font-family: var(--font-game);
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 rgba(107, 78, 61, 0.14);
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.game-pill:hover {
+  transform: translateY(-2px);
+  background: var(--butter);
+}
+
+.game-pill.is-active {
+  background: var(--matcha-soft);
+  border-style: dashed;
+  box-shadow: 0 2px 0 rgba(107, 78, 61, 0.12);
+}
+
+.game-pill--gallery.is-active {
+  background: var(--accent-pink-soft);
+}
+
+.game-pill-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 1.5px solid var(--cocoa);
+  font-size: 12px;
+  color: var(--strawberry-deep);
+}
+
+.subgame-view[hidden] {
+  display: none;
+}
+
+.subgame-blurb {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 18px;
+  color: var(--cocoa-soft);
+}
+
+.game-hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  border: 2.5px dashed var(--strawberry);
+  background: var(--cream-warm);
+}
+
+.hud-chip {
+  font-family: var(--font-game);
+  font-size: 14px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--cocoa-faint);
+  background: var(--cream);
+  color: var(--cocoa);
+}
+
+.hud-chip strong {
+  color: var(--strawberry-deep);
+}
+
+/* Memory Match Grid */
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 22px;
+  border: 3px dashed var(--matcha-deep);
+  background: var(--sheet-bg);
+}
+
+.mem-card {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  perspective: 800px;
+  cursor: pointer;
+}
+
+.mem-card__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mem-card.is-flipped .mem-card__inner,
+.mem-card.is-matched .mem-card__inner {
+  transform: rotateY(180deg);
+}
+
+.mem-card__face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 16px;
+  border: 3px solid var(--cocoa);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 rgba(107, 78, 61, 0.14);
+}
+
+.mem-card__back {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--strawberry-soft),
+    var(--strawberry-soft) 10px,
+    var(--cream) 10px,
+    var(--cream) 20px
+  );
+  color: var(--strawberry-deep);
+  font-family: var(--font-game);
+  font-size: 26px;
+}
+
+.mem-card__front {
+  transform: rotateY(180deg);
+  background: var(--cream);
+  padding: 8px;
+}
+
+.mem-card__front img {
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.mem-card.is-matched .mem-card__front {
+  background: var(--matcha-soft);
+  border-color: var(--matcha-deep);
+}
+
+.mem-card:hover:not(.is-flipped):not(.is-matched) .mem-card__back {
+  transform: translateY(-2px);
+}
+
+/* Sliding Picture Puzzle */
+.puz-art-select {
+  width: auto;
+  min-width: 175px;
+  padding: 6px 10px;
+  font-size: 16px;
+}
+
+.puzzle-layout {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 18px;
+  align-items: center;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.puzzle-board-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 22px;
+  border: 3px dashed var(--matcha-deep);
+  background: var(--sheet-bg);
+}
+
+.puzzle-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 5px;
+  width: 100%;
+  max-width: 390px;
+  aspect-ratio: 1 / 1;
+  padding: 6px;
+  border-radius: 16px;
+  border: 3.5px solid var(--cocoa);
+  background: var(--cocoa);
+  box-shadow: 0 8px 20px rgba(107, 78, 61, 0.14);
+}
+
+.puz-tile {
+  position: relative;
+  border: none;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--cream);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.puz-tile:hover {
+  transform: scale(0.97);
+}
+
+.puz-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.puz-tile__num {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(255, 253, 246, 0.88);
+  border: 1.5px solid var(--cocoa);
+  font-family: var(--font-game);
+  font-size: 12px;
+  color: var(--cocoa);
+  line-height: 1.2;
+}
+
+.puz-tile--empty {
+  background: rgba(255, 253, 246, 0.14);
+  border: 2px dashed rgba(255, 253, 246, 0.45);
+  cursor: default;
+}
+
+.puz-tile--empty:hover {
+  transform: none;
+}
+
+.puzzle-ref-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 20px;
+  border: 3px dashed var(--strawberry);
+  background: var(--cream-warm);
+}
+
+.puzzle-ref-label {
+  font-family: var(--font-game);
+  font-size: 13px;
+  color: var(--strawberry-deep);
+}
+
+.puzzle-ref-img {
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  padding: 6px;
+  border-radius: 14px;
+  border: 2.5px solid var(--cocoa);
+  background: var(--cream);
+}
+
+/* Prize Gallery */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gallery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border-radius: 22px;
+  border: 3px solid var(--cocoa);
+  background: var(--cream-warm);
+  box-shadow: 0 6px 0 rgba(107, 78, 61, 0.12);
+}
+
+.gallery-card.is-locked {
+  border-style: dashed;
+  background: var(--sheet-bg);
+}
+
+.gallery-badge {
+  font-family: var(--font-game);
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--cocoa);
+  background: var(--matcha-soft);
+  color: var(--cocoa);
+}
+
+.gallery-card.is-locked .gallery-badge {
+  background: var(--cream);
+  color: var(--cocoa-soft);
+}
+
+.gallery-art-box {
+  width: 100%;
+  height: 170px;
+  border-radius: 16px;
+  border: 2.5px dashed var(--cocoa-faint);
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  overflow: hidden;
+}
+
+.gallery-art-box img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.gallery-lock-icon {
+  font-family: var(--font-game);
+  font-size: 36px;
+  color: var(--cocoa-soft);
+}
+
+.gallery-title {
+  margin: 0;
+  font-family: var(--font-game);
+  font-size: 16px;
+  color: var(--cocoa);
+}
+
+.gallery-desc {
+  margin: 0;
+  font-size: 16px;
+  color: var(--cocoa-soft);
+  line-height: 1.25;
+  flex: 1;
+}
+
+.gallery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.prize-modal-btns {
+  flex-wrap: wrap;
+}
+
+.sticker-reward-tag {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1.5px solid var(--cocoa);
+  background: var(--butter);
+  font-family: var(--font-game);
+  font-size: 10px;
+  color: var(--strawberry-deep);
+}
 
 .maze-layout {
   display: grid;
@@ -2667,8 +3059,16 @@ body {
   .letter-layout,
   .playlist-layout,
   .wallpaper-layout,
-  .maze-layout {
+  .maze-layout,
+  .puzzle-layout,
+  .gallery-grid {
     grid-template-columns: 1fr;
+  }
+
+  .memory-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
   }
 
   /* Put start-screen pills in normal flow above the card with generous top breathing room */

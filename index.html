@@ -206,11 +206,11 @@
             class="folder-tab"
             role="tab"
             aria-selected="false"
-            aria-controls="panel-gifts"
-            id="tab-gifts"
-            data-tab="gifts"
+            aria-controls="panel-games"
+            id="tab-games"
+            data-tab="games"
           >
-            <span>🎁 mini gifts</span>
+            <span>🎮 mini games</span>
             <span class="tab-x" aria-hidden="true">×</span>
           </button>
           <button
@@ -247,18 +247,6 @@
             data-tab="wallpaper"
           >
             <span>📅 wallpaper</span>
-            <span class="tab-x" aria-hidden="true">×</span>
-          </button>
-          <button
-            type="button"
-            class="folder-tab"
-            role="tab"
-            aria-selected="false"
-            aria-controls="panel-game"
-            id="tab-game"
-            data-tab="game"
-          >
-            <span>🎮 mini game</span>
             <span class="tab-x" aria-hidden="true">×</span>
           </button>
         </nav>
@@ -366,12 +354,12 @@
           </div>
         </section>
 
-        <!-- ================= TAB 2: MINI GIFTS ================= -->
+        <!-- ================= TAB 2: MINI GAMES ARCADE + PRIZE GALLERY ================= -->
         <section
           class="tab-panel"
-          id="panel-gifts"
+          id="panel-games"
           role="tabpanel"
-          aria-labelledby="tab-gifts"
+          aria-labelledby="tab-games"
           hidden
         >
           <div class="gifts-banner">
@@ -382,8 +370,8 @@
               class="banner-char banner-char--left sticker-cutout"
             />
             <div class="panel-intro">
-              <h2 class="panel-title">★ unwrap your mini gifts ★</h2>
-              <p class="panel-desc">tap each little card to open a holiday note or surprise!</p>
+              <h2 class="panel-title">★ cozy mini games arcade ★</h2>
+              <p class="panel-desc">play mini games to unlock your secret prize drawing &amp; bonus stickers!</p>
             </div>
             <img
               src="assets/characters/chibi-miku.png"
@@ -393,8 +381,107 @@
             />
           </div>
 
-          <div class="gifts-grid" id="gifts-grid">
-            <!-- Populated by script.js CONFIG -->
+          <!-- Arcade Game Switcher Pills -->
+          <div class="games-nav" role="tablist" aria-label="Choose a mini game or prize gallery">
+            <button type="button" class="game-pill is-active" data-subgame="maze" aria-selected="true">
+              🗺 dungeon maze
+            </button>
+            <button type="button" class="game-pill" data-subgame="memory" aria-selected="false">
+              🃏 memory match
+            </button>
+            <button type="button" class="game-pill" data-subgame="puzzle" aria-selected="false">
+              🧩 sliding puzzle
+            </button>
+            <button type="button" class="game-pill game-pill--gallery" data-subgame="gallery" aria-selected="false">
+              🏆 prize gallery <span class="game-pill-badge" id="gallery-count-badge">0/3</span>
+            </button>
+          </div>
+
+          <!-- GAME 1: LAIOS FINDS FALIN! DUNGEON MAZE -->
+          <div class="subgame-view" id="subgame-maze">
+            <p class="subgame-blurb">guide laios through the pastel dungeon to rescue falin &amp; save your downloadable prize drawing!</p>
+            <div class="maze-layout">
+              <div class="maze-board-wrap">
+                <canvas id="maze-canvas" width="440" height="440" aria-label="Laios and Falin dungeon maze game"></canvas>
+              </div>
+
+              <aside class="maze-sidebar">
+                <div class="maze-hud">
+                  <div class="stat-row">
+                    <span class="stat-key">steps</span>
+                    <span class="stat-val" id="maze-steps">0</span>
+                  </div>
+                  <div class="stat-row">
+                    <span class="stat-key">status</span>
+                    <span class="stat-val" id="maze-status-text">exploring...</span>
+                  </div>
+                </div>
+
+                <div class="dpad" aria-label="Maze directional controls">
+                  <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
+                  <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
+                  <div class="dpad-center" aria-hidden="true">★</div>
+                  <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+                  <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
+                </div>
+
+                <p class="maze-hint">use arrow keys, WASD, swipe, or the D-pad!</p>
+
+                <div class="maze-actions">
+                  <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>
+                  <button type="button" class="dock-btn dock-btn--primary" id="maze-prize-btn" hidden>🎁 view prize</button>
+                </div>
+              </aside>
+            </div>
+          </div>
+
+          <!-- GAME 2: CHARACTER MEMORY MATCH -->
+          <div class="subgame-view" id="subgame-memory" hidden>
+            <p class="subgame-blurb">flip pastel cards to match all 6 character pairs &amp; unlock a secret bonus sticker!</p>
+            <div class="game-hud-bar">
+              <span class="hud-chip">moves: <strong id="mem-moves">0</strong></span>
+              <span class="hud-chip">pairs: <strong id="mem-pairs">0 / 6</strong></span>
+              <button type="button" class="dock-btn" id="mem-reset-btn">new deck ↻</button>
+            </div>
+            <div class="memory-grid" id="memory-grid" aria-label="Character memory match cards">
+              <!-- Populated by script.js -->
+            </div>
+          </div>
+
+          <!-- GAME 3: 3x3 SLIDING PICTURE PUZZLE -->
+          <div class="subgame-view" id="subgame-puzzle" hidden>
+            <p class="subgame-blurb">slide tiles next to the open space to unscramble the art &amp; unlock a secret bonus sticker!</p>
+            <div class="game-hud-bar">
+              <select id="puz-art-select" class="wp-select puz-art-select" aria-label="Choose puzzle artwork">
+                <option value="fruits-basket" selected>Fruits Basket ♡</option>
+                <option value="laios-portrait">Laios (Portrait)</option>
+                <option value="chibi-fern-stark">Chibi Fern &amp; Stark ♡</option>
+                <option value="chibi-falin">Chibi Falin ♡</option>
+              </select>
+              <span class="hud-chip">moves: <strong id="puz-moves">0</strong></span>
+              <button type="button" class="dock-btn" id="puz-nums-btn">numbers: on</button>
+              <button type="button" class="dock-btn" id="puz-reset-btn">shuffle ↻</button>
+            </div>
+            <div class="puzzle-layout">
+              <div class="puzzle-board-wrap">
+                <div class="puzzle-board" id="puzzle-board" aria-label="3 by 3 sliding picture puzzle">
+                  <!-- Populated by script.js -->
+                </div>
+              </div>
+              <aside class="puzzle-ref-card">
+                <span class="puzzle-ref-label">★ goal picture ★</span>
+                <img id="puz-ref-img" src="assets/characters/fruits-basket.jpg" alt="Target puzzle picture" class="puzzle-ref-img" />
+                <p class="maze-hint" id="puz-status-text">tap any tile touching the empty square!</p>
+              </aside>
+            </div>
+          </div>
+
+          <!-- PRIZE GALLERY -->
+          <div class="subgame-view" id="subgame-gallery" hidden>
+            <p class="subgame-blurb">your unlocked maze drawing &amp; bonus stickers live here! unlocked stickers are also added to ★ stickers &amp; 📅 wallpaper!</p>
+            <div class="gallery-grid" id="prize-gallery-grid">
+              <!-- Populated by script.js -->
+            </div>
           </div>
         </section>
 
@@ -666,54 +753,6 @@
           </div>
         </section>
 
-        <!-- ================= TAB 6: MINI GAME (LAIOS FINDS FALIN MAZE) ================= -->
-        <section
-          class="tab-panel"
-          id="panel-game"
-          role="tabpanel"
-          aria-labelledby="tab-game"
-          hidden
-        >
-          <div class="panel-intro">
-            <h2 class="panel-title">★ dungeon rescue: find falin! ★</h2>
-            <p class="panel-desc">guide laios through the pastel dungeon maze to reach falin &amp; unlock a secret prize!</p>
-          </div>
-
-          <div class="maze-layout">
-            <div class="maze-board-wrap">
-              <canvas id="maze-canvas" width="440" height="440" aria-label="Laios and Falin dungeon maze game"></canvas>
-            </div>
-
-            <aside class="maze-sidebar">
-              <div class="maze-hud">
-                <div class="stat-row">
-                  <span class="stat-key">steps</span>
-                  <span class="stat-val" id="maze-steps">0</span>
-                </div>
-                <div class="stat-row">
-                  <span class="stat-key">status</span>
-                  <span class="stat-val" id="maze-status-text">exploring...</span>
-                </div>
-              </div>
-
-              <!-- Cute Cozy Game D-Pad (for mobile & mouse clicks!) -->
-              <div class="dpad" aria-label="Maze directional controls">
-                <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
-                <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
-                <div class="dpad-center" aria-hidden="true">★</div>
-                <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
-                <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
-              </div>
-
-              <p class="maze-hint">use arrow keys, WASD, swipe, or the D-pad!</p>
-
-              <div class="maze-actions">
-                <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>
-                <button type="button" class="dock-btn dock-btn--primary" id="maze-prize-btn" hidden>🎁 view prize</button>
-              </div>
-            </aside>
-          </div>
-        </section>
       </div>
 
       <!-- Bottom Polka-Dot Footer -->
@@ -724,20 +763,6 @@
     </div>
     </div>
   </main>
-
-  <!-- Gift Modal Overlay -->
-  <div class="modal-backdrop" id="gift-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
-    <div class="modal-card">
-      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close gift">×</button>
-      <div class="modal-ribbon" id="modal-badge">★ GIFT #1 ★</div>
-      <div class="modal-art-wrap">
-        <img id="modal-img" src="assets/characters/chibi-falin.png" alt="" class="modal-img sticker-cutout" />
-      </div>
-      <h3 class="modal-title" id="modal-title">Gift Title</h3>
-      <p class="modal-body" id="modal-body">Gift message goes here!</p>
-      <button type="button" class="modal-ok-btn" id="modal-ok-btn">keep in pocket ♡</button>
-    </div>
-  </div>
 
   <!-- Theme Switcher & Customizer Modal -->
   <div class="modal-backdrop" id="theme-modal" role="dialog" aria-modal="true" aria-labelledby="theme-modal-title" hidden>
@@ -848,18 +873,19 @@
     </div>
   </div>
 
-  <!-- Maze Prize Modal (Shows & Downloads Your Secret Drawing!) -->
+  <!-- Universal Mini Game Prize Modal (Maze Drawing + Bonus Stickers!) -->
   <div class="modal-backdrop" id="prize-modal" role="dialog" aria-modal="true" aria-labelledby="prize-modal-title" hidden>
     <div class="modal-card prize-modal-card">
       <button type="button" class="modal-close" id="prize-modal-close" aria-label="Close prize">×</button>
-      <div class="modal-ribbon">★ YOU FOUND FALIN! ★</div>
+      <div class="modal-ribbon" id="prize-ribbon">★ PRIZE UNLOCKED! ★</div>
       <h3 class="modal-title" id="prize-modal-title">Secret Prize Unlocked ♡</h3>
       <div class="prize-art-frame">
-        <img id="prize-img" src="assets/characters/chibi-falin.png" alt="Secret prize drawing" class="prize-img" />
+        <img id="prize-img" src="assets/characters/chibi-falin.png" alt="Unlocked mini game prize" class="prize-img" />
       </div>
-      <p class="modal-body" id="prize-msg">You rescued Falin! Here's your special downloadable prize drawing ♡</p>
-      <div class="theme-modal-actions">
-        <button type="button" class="press-start-btn prize-dl-btn" id="prize-download-btn">⬇ DOWNLOAD PRIZE</button>
+      <p class="modal-body" id="prize-msg">You unlocked a special prize! Saved to your Prize Gallery ♡</p>
+      <div class="theme-modal-actions prize-modal-btns">
+        <button type="button" class="press-start-btn prize-dl-btn" id="prize-download-btn">⬇ DOWNLOAD</button>
+        <button type="button" class="dock-btn" id="prize-gallery-jump-btn">🏆 view gallery</button>
       </div>
     </div>
   </div>
