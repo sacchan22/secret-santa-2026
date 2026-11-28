@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merry Christmas Jackjack! ★ Cozy Gift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Falling pixel snow canvas -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating quick controls on Start Screen -->
+  <div class="floating-controls" id="start-controls">
+    <button
+      type="button"
+      class="icon-pill"
+      id="start-theme-btn"
+      title="Switch color theme"
+    >
+      <span class="pill-icon" aria-hidden="true">🎨</span>
+      <span class="pill-label">theme: strawberry matcha</span>
+    </button>
+    <button
+      type="button"
+      class="icon-pill"
+      id="start-music-btn"
+      aria-pressed="false"
+      title="Play or pause playlist music"
+    >
+      <span class="pill-icon" aria-hidden="true">♪</span>
+      <span class="pill-label">music: off</span>
+    </button>
+    <button
+      type="button"
+      class="icon-pill"
+      id="start-sfx-btn"
+      aria-pressed="true"
+      title="Toggle cute sound effects"
+    >
+      <span class="pill-icon" aria-hidden="true">✦</span>
+      <span class="pill-label">sfx: on</span>
+    </button>
+    <button
+      type="button"
+      class="icon-pill"
+      id="start-snow-btn"
+      aria-pressed="true"
+      title="Toggle falling pixel snow"
+    >
+      <span class="pill-icon" aria-hidden="true">❄</span>
+      <span class="pill-label">snow: on</span>
+    </button>
+  </div>
+
+  <!-- =========================================================
+       SCREEN 1: COZY GAME START SCREEN
+       ========================================================= -->
+  <main class="screen screen--active" id="start-screen" aria-label="Christmas Greeting Start Screen">
+    <div class="start-stage">
+      <section class="start-card">
+      <!-- Cute gingham top ribbon -->
+      <div class="start-card__ribbon">
+        <span class="pixel-badge">★ SECRET SANTA SPECIAL ★</span>
+      </div>
+
+      <!-- Scalloped lace divider -->
+      <div class="scallop-divider" aria-hidden="true"></div>
+
+      <div class="start-card__body">
+        <div class="sparkle-row" aria-hidden="true">
+          <span class="sparkle s1">✦</span>
+          <span class="sparkle s2 theme-fruit">🍓</span>
+          <span class="sparkle s3">✧</span>
+        </div>
+
+        <p class="start-card__eyebrow" id="start-eyebrow">a cozy secret santa gift for you</p>
+        <h1 class="start-card__title" id="start-title">MERRY CHRISTMAS!</h1>
+
+        <!-- Hero Character PNG / Sketch Frame -->
+        <div class="hero-stage">
+          <div class="hero-ring">
+            <img
+              id="hero-image"
+              src="assets/characters/chibi-falin.png"
+              alt="Festive holiday character artwork"
+              class="hero-img sticker-cutout"
+            />
+          </div>
+          <span class="hero-tag" id="hero-tag">to: Jackjack ♡</span>
+        </div>
+
+        <p class="start-card__subtitle" id="start-subtitle">
+          press start to unwrap your card, favorite characters &amp; playlist!
+        </p>
+
+        <button type="button" class="press-start-btn" id="press-start-btn">
+          <span class="btn-arrow" aria-hidden="true">▶</span>
+          <span>PRESS START</span>
+          <span class="btn-star" aria-hidden="true">★</span>
+        </button>
+
+        <p class="start-card__hint">tip: try the 🎨 theme switch &amp; ♪ playlist tab inside!</p>
+      </div>
+
+      <!-- Bottom dot trim -->
+      <div class="start-card__footer">
+        <span id="edition-text">strawberry × matcha edition</span>
+        <span aria-hidden="true">♡</span>
+        <span id="start-year">dec 2026</span>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       SCREEN 2: COZY GAME WINDOW (MAIN PAGE)
+       ========================================================= -->
+  <main class="screen" id="main-screen" aria-label="Main Christmas Gift Window" hidden>
+    <div class="window-stage">
+      <div class="game-window">
+      <!-- Top Gingham Browser / Game Bar -->
+      <header class="window-topbar">
+        <div class="address-bar">
+          <span class="address-dot theme-fruit" aria-hidden="true">🍓</span>
+          <span class="address-text" id="address-text">merry-christmas.gift/jackjack</span>
+          <span class="address-heart" aria-hidden="true">♡</span>
+        </div>
+
+        <div class="window-actions">
+          <button
+            type="button"
+            class="window-btn"
+            id="main-theme-btn"
+            title="Switch color theme"
+            aria-label="Switch color theme"
+          >
+            🎨
+          </button>
+          <button
+            type="button"
+            class="window-btn"
+            id="home-btn"
+            title="Back to Start Screen"
+            aria-label="Back to Start Screen"
+          >
+            ⌂
+          </button>
+          <button
+            type="button"
+            class="window-btn"
+            id="main-music-btn"
+            aria-pressed="false"
+            title="Play or pause playlist music"
+            aria-label="Play or pause playlist music"
+          >
+            ♪
+          </button>
+          <button
+            type="button"
+            class="window-btn is-on"
+            id="main-sfx-btn"
+            aria-pressed="true"
+            title="Toggle Sound Effects"
+            aria-label="Toggle Sound Effects"
+          >
+            ✦
+          </button>
+          <button
+            type="button"
+            class="window-btn is-on"
+            id="main-snow-btn"
+            aria-pressed="true"
+            title="Toggle Snow"
+            aria-label="Toggle Snow"
+          >
+            ❄
+          </button>
+        </div>
+      </header>
+
+      <!-- Scalloped Awning + Folder Tabs -->
+      <div class="tabs-strip">
+        <div class="scallop-divider scallop-divider--matcha" aria-hidden="true"></div>
+        <nav class="folder-tabs" role="tablist" aria-label="Gift sections">
+          <button
+            type="button"
+            class="folder-tab is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="panel-letter"
+            id="tab-letter"
+            data-tab="letter"
+          >
+            <span>✉ letter</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
+          <button
+            type="button"
+            class="folder-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-gifts"
+            id="tab-gifts"
+            data-tab="gifts"
+          >
+            <span>🎁 mini gifts</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
+          <button
+            type="button"
+            class="folder-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-stickers"
+            id="tab-stickers"
+            data-tab="stickers"
+          >
+            <span>★ stickers</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
+          <button
+            type="button"
+            class="folder-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-playlist"
+            id="tab-playlist"
+            data-tab="playlist"
+          >
+            <span>♪ playlist</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
+          <button
+            type="button"
+            class="folder-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-wallpaper"
+            id="tab-wallpaper"
+            data-tab="wallpaper"
+          >
+            <span>📅 wallpaper</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Window Main Content Area -->
+      <div class="window-content">
+        <!-- ================= TAB 1: LETTER ================= -->
+        <section
+          class="tab-panel is-active"
+          id="panel-letter"
+          role="tabpanel"
+          aria-labelledby="tab-letter"
+        >
+          <div class="letter-layout">
+            <!-- Left Profile / Switchable Character Column -->
+            <aside class="profile-col">
+              <button
+                type="button"
+                class="profile-edit-btn"
+                id="profile-edit-btn"
+                title="Edit profile card"
+                aria-label="Edit profile card"
+              >
+                ✎
+              </button>
+              <div class="portrait-switcher">
+                <button
+                  type="button"
+                  class="portrait-arrow"
+                  id="portrait-prev"
+                  title="Previous character"
+                  aria-label="Previous character"
+                >
+                  ◀
+                </button>
+                <div class="portrait-frame" id="portrait-frame" title="Tap for a boop!">
+                  <img
+                    id="profile-image"
+                    src="assets/characters/chibi-falin.png"
+                    alt="Favorite character portrait"
+                    class="portrait-img"
+                  />
+                </div>
+                <button
+                  type="button"
+                  class="portrait-arrow"
+                  id="portrait-next"
+                  title="Next character"
+                  aria-label="Next character"
+                >
+                  ▶
+                </button>
+              </div>
+
+              <div class="portrait-caption" id="portrait-caption">Falin Touden</div>
+              <div class="status-tag" id="status-tag">SECRET SANTA VIP ★</div>
+
+              <div class="mini-stats">
+                <div class="stat-row">
+                  <span class="stat-key">player</span>
+                  <span class="stat-val" id="stat-player">Jackjack</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-key">mood</span>
+                  <span class="stat-val" id="stat-fave">cozy &amp; warm ♡</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-key">season</span>
+                  <span class="stat-val" id="stat-mood">winter 2026</span>
+                </div>
+              </div>
+
+              <div class="music-widget">
+                <div class="music-disc theme-fruit" id="music-disc" aria-hidden="true">🍓</div>
+                <div class="music-info">
+                  <span class="music-title" id="widget-music-title">LilaS</span>
+                  <span class="music-status" id="music-status-text">paused</span>
+                </div>
+                <button type="button" class="mini-pill-btn" id="widget-music-btn">play</button>
+              </div>
+            </aside>
+
+            <!-- Right Letter Stationery Column -->
+            <article class="letter-card">
+              <div class="washi-tape washi-tape--left" aria-hidden="true"></div>
+              <div class="washi-tape washi-tape--right" aria-hidden="true"></div>
+
+              <header class="letter-header">
+                <h2 class="letter-greeting" id="letter-greeting">Dear Jackjack,</h2>
+                <span class="letter-date" id="letter-date">dec 25, 2026</span>
+              </header>
+
+              <div class="letter-body" id="letter-body">
+                <!-- Populated by script.js CONFIG -->
+              </div>
+
+              <footer class="letter-signoff">
+                <div class="signoff-text">
+                  <span id="letter-signoff-line">warm holiday wishes,</span>
+                  <strong id="letter-sender">from your secret santa macchan ♡</strong>
+                </div>
+                <img
+                  id="corner-doodle"
+                  src="assets/characters/falin-sketch.png"
+                  alt="Falin ink sketch in letter corner"
+                  class="corner-doodle sketch-paper"
+                />
+              </footer>
+            </article>
+          </div>
+        </section>
+
+        <!-- ================= TAB 2: MINI GIFTS ================= -->
+        <section
+          class="tab-panel"
+          id="panel-gifts"
+          role="tabpanel"
+          aria-labelledby="tab-gifts"
+          hidden
+        >
+          <div class="gifts-banner">
+            <img
+              src="assets/characters/chibi-falin.png"
+              alt=""
+              aria-hidden="true"
+              class="banner-char banner-char--left sticker-cutout"
+            />
+            <div class="panel-intro">
+              <h2 class="panel-title">★ unwrap your mini gifts ★</h2>
+              <p class="panel-desc">tap each little card to open a holiday note or surprise!</p>
+            </div>
+            <img
+              src="assets/characters/chibi-miku.png"
+              alt=""
+              aria-hidden="true"
+              class="banner-char banner-char--right sticker-cutout"
+            />
+          </div>
+
+          <div class="gifts-grid" id="gifts-grid">
+            <!-- Populated by script.js CONFIG -->
+          </div>
+        </section>
+
+        <!-- ================= TAB 3: STICKERS ================= -->
+        <section
+          class="tab-panel"
+          id="panel-stickers"
+          role="tabpanel"
+          aria-labelledby="tab-stickers"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2 class="panel-title">★ jackjack's fave sticker sheet ★</h2>
+            <p class="panel-desc">tap any character to make them bounce &amp; read a little holiday message!</p>
+            <button type="button" class="mini-pill-btn art-filter-btn" id="art-filter-btn" title="Preview how character images blend with the theme">
+              ✨ art look: soft pastel
+            </button>
+          </div>
+
+          <div class="sticker-sheet" id="sticker-sheet">
+            <!-- Populated by script.js CONFIG -->
+          </div>
+
+          <div class="sticker-caption-bar" id="sticker-caption-bar" aria-live="polite">
+            <span class="caption-badge">★ note</span>
+            <span id="sticker-caption-text">click any character above to say hi!</span>
+          </div>
+        </section>
+
+        <!-- ================= TAB 4: CUSTOM PLAYLIST ================= -->
+        <section
+          class="tab-panel tab-panel--keepalive"
+          id="panel-playlist"
+          role="tabpanel"
+          aria-labelledby="tab-playlist"
+          hidden
+        >
+          <div class="playlist-layout">
+            <aside class="playlist-sidebar">
+              <div class="dj-card">
+                <div class="dj-art-wrap">
+                  <img
+                    id="dj-image"
+                    src="assets/characters/chibi-miku.png"
+                    alt="Hatsune Miku DJ mascot"
+                    class="dj-img sticker-cutout"
+                  />
+                </div>
+                <div class="dj-badge">♪ DJ MIKU'S BOOTH ♪</div>
+              </div>
+
+              <!-- Embedded YouTube Player tucked neatly right below DJ Miku! -->
+              <div class="playlist-player-box" id="music-dock" aria-label="Embedded music player">
+                <div class="player-box__head">
+                  <span class="theme-fruit" aria-hidden="true">🍓</span>
+                  <span id="dock-status">ready to play</span>
+                </div>
+
+                <div class="dock-screen">
+                  <div id="yt-player"></div>
+                  <div class="dock-cover" id="dock-cover">
+                    <span class="dock-cover__icon" aria-hidden="true">♪</span>
+                    <span class="dock-cover__text">click a song or press play!</span>
+                  </div>
+                </div>
+
+                <div class="dock-track-title" id="dock-track-title">LilaS</div>
+                <div class="dock-track-sub" id="dock-track-sub">
+                  SawanoHiroyuki[nZk]:Honoka Takahashi
+                </div>
+
+                <div class="dock-btn-row">
+                  <button type="button" class="dock-btn" id="dock-prev-btn" title="Previous song">◀</button>
+                  <button type="button" class="dock-btn dock-btn--primary" id="dock-play-btn">▶ play</button>
+                  <button type="button" class="dock-btn" id="dock-next-btn" title="Next song">▶</button>
+                </div>
+              </div>
+            </aside>
+
+            <div class="playlist-col">
+              <div class="playlist-head">
+                <h2 class="panel-title">★ cozy gift playlist ★</h2>
+                <p class="panel-desc">pick a track, or paste a YouTube link below to add your own!</p>
+              </div>
+              <div class="track-list" id="track-list">
+                <!-- Populated by script.js -->
+              </div>
+
+              <!-- Add custom YouTube link form -->
+              <form class="playlist-add-form" id="playlist-add-form">
+                <input
+                  type="text"
+                  id="pl-url-input"
+                  class="pl-input"
+                  placeholder="paste a YouTube link..."
+                  aria-label="YouTube link"
+                  required
+                />
+                <input
+                  type="text"
+                  id="pl-title-input"
+                  class="pl-input pl-input--title"
+                  placeholder="song title (optional)"
+                  aria-label="Song title"
+                />
+                <button type="submit" class="dock-btn dock-btn--primary pl-add-btn">+ add ♪</button>
+              </form>
+              <div class="playlist-footer-row">
+                <span class="pl-feedback" id="pl-feedback" aria-live="polite"></span>
+                <button type="button" class="pl-reset-link" id="pl-reset-btn" hidden>clear added songs</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 5: CUSTOM CALENDAR WALLPAPER ================= -->
+        <section
+          class="tab-panel"
+          id="panel-wallpaper"
+          role="tabpanel"
+          aria-labelledby="tab-wallpaper"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2 class="panel-title">★ custom calendar wallpaper ★</h2>
+            <p class="panel-desc">pick a month, size, theme &amp; character — then download as a crisp PNG!</p>
+          </div>
+
+          <div class="wallpaper-layout">
+            <aside class="wp-controls">
+              <label class="wp-field">
+                <span class="wp-label">month</span>
+                <select id="wp-month" class="wp-select">
+                  <option value="2026-12">December 2026</option>
+                  <option value="2027-01" selected>January 2027</option>
+                  <option value="2027-02">February 2027</option>
+                  <option value="2027-03">March 2027</option>
+                  <option value="2027-04">April 2027</option>
+                  <option value="2027-05">May 2027</option>
+                  <option value="2027-06">June 2027</option>
+                  <option value="2027-07">July 2027</option>
+                  <option value="2027-08">August 2027</option>
+                  <option value="2027-09">September 2027</option>
+                  <option value="2027-10">October 2027</option>
+                  <option value="2027-11">November 2027</option>
+                  <option value="2027-12">December 2027</option>
+                </select>
+              </label>
+
+              <label class="wp-field">
+                <span class="wp-label">size</span>
+                <select id="wp-size" class="wp-select">
+                  <option value="mobile" selected>Mobile (1170 × 2532)</option>
+                  <option value="desktop">Desktop (1920 × 1080)</option>
+                  <option value="custom">✨ Custom Size (W × H)</option>
+                </select>
+              </label>
+
+              <div class="wp-custom-size" id="wp-custom-size" hidden>
+                <label class="wp-mini-field">
+                  <span>width</span>
+                  <input type="number" id="wp-custom-w" class="wp-num" value="1290" min="480" max="3840" step="10" />
+                </label>
+                <span class="wp-times" aria-hidden="true">×</span>
+                <label class="wp-mini-field">
+                  <span>height</span>
+                  <input type="number" id="wp-custom-h" class="wp-num" value="2796" min="480" max="3840" step="10" />
+                </label>
+              </div>
+
+              <label class="wp-field">
+                <span class="wp-label">palette</span>
+                <select id="wp-theme" class="wp-select">
+                  <option value="citrus-sherbet" selected>Citrus Sherbet (Orange × Lime × Pink)</option>
+                  <option value="strawberry-matcha">Strawberry Matcha (Pink × Matcha)</option>
+                  <option value="custom">✨ My Custom Theme</option>
+                </select>
+              </label>
+
+              <label class="wp-field">
+                <span class="wp-label">frame shape</span>
+                <select id="wp-shape" class="wp-select">
+                  <option value="circle" selected>Circle ○</option>
+                  <option value="heart">Heart ♡</option>
+                  <option value="star">Star ★</option>
+                  <option value="square">Square □</option>
+                </select>
+              </label>
+
+              <label class="wp-field">
+                <span class="wp-label">character(s)</span>
+                <select id="wp-char" class="wp-select">
+                  <option value="chibi-fern-stark" selected>Chibi Fern &amp; Stark ♡</option>
+                  <option value="chibi-falin">Chibi Falin ♡</option>
+                  <option value="chibi-miku">Chibi Hatsune Miku ♪</option>
+                  <option value="laios-pan">Laios (Frying Pan)</option>
+                  <option value="falin-sketch">Falin (Sketch)</option>
+                  <option value="laios-portrait">Laios (Portrait)</option>
+                  <option value="fruits-basket">Fruits Basket ♡</option>
+                  <option value="dimitri">Dimitri</option>
+                  <option value="fern">Fern</option>
+                  <option value="chibi-collage">Chibi Collage ★</option>
+                  <option value="uploaded" id="wp-char-uploaded-opt" hidden>✨ My Uploaded Image</option>
+                </select>
+              </label>
+
+              <div class="wp-upload-row">
+                <label class="wp-upload-btn" for="wp-upload-input">
+                  <span>🖼 upload my image</span>
+                </label>
+                <input type="file" id="wp-upload-input" accept="image/*" hidden />
+                <button
+                  type="button"
+                  class="wp-upload-clear"
+                  id="wp-upload-clear"
+                  title="Remove uploaded image"
+                  aria-label="Remove uploaded image"
+                  hidden
+                >
+                  ×
+                </button>
+              </div>
+
+              <button type="button" class="press-start-btn wp-download-btn" id="wp-download-btn">
+                <span>⬇ DOWNLOAD PNG</span>
+              </button>
+              <p class="wp-tip" id="wp-status">renders at full HD resolution ★</p>
+            </aside>
+
+            <div class="wp-preview-stage">
+              <div class="wp-preview-frame">
+                <canvas id="wp-canvas" width="1920" height="1080" aria-label="Calendar wallpaper preview"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Bottom Polka-Dot Footer -->
+      <footer class="window-footer">
+        <span id="footer-left">made with love, strawberries &amp; matcha ♡</span>
+        <span id="footer-right">merry christmas jackjack!</span>
+      </footer>
+    </div>
+    </div>
+  </main>
+
+  <!-- Gift Modal Overlay -->
+  <div class="modal-backdrop" id="gift-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close gift">×</button>
+      <div class="modal-ribbon" id="modal-badge">★ GIFT #1 ★</div>
+      <div class="modal-art-wrap">
+        <img id="modal-img" src="assets/characters/chibi-falin.png" alt="" class="modal-img sticker-cutout" />
+      </div>
+      <h3 class="modal-title" id="modal-title">Gift Title</h3>
+      <p class="modal-body" id="modal-body">Gift message goes here!</p>
+      <button type="button" class="modal-ok-btn" id="modal-ok-btn">keep in pocket ♡</button>
+    </div>
+  </div>
+
+  <!-- Theme Switcher & Customizer Modal -->
+  <div class="modal-backdrop" id="theme-modal" role="dialog" aria-modal="true" aria-labelledby="theme-modal-title" hidden>
+    <div class="modal-card theme-modal-card">
+      <button type="button" class="modal-close" id="theme-modal-close" aria-label="Close theme customizer">×</button>
+      <div class="modal-ribbon">🎨 THEME STUDIO ★</div>
+      <h3 class="modal-title" id="theme-modal-title">Pick or Mix Your Colors!</h3>
+
+      <div class="theme-presets" id="theme-presets">
+        <!-- Populated by script.js: 2 permanent defaults + any user-saved themes -->
+      </div>
+
+      <div class="custom-pickers">
+        <label class="color-chip">
+          <input type="color" id="pick-main" value="#e87234" />
+          <span class="color-chip__text">
+            <strong>Main</strong>
+            <small>header &amp; titles</small>
+          </span>
+        </label>
+        <label class="color-chip">
+          <input type="color" id="pick-secondary" value="#a8d848" />
+          <span class="color-chip__text">
+            <strong>Secondary</strong>
+            <small>tabs &amp; footer</small>
+          </span>
+        </label>
+        <label class="color-chip">
+          <input type="color" id="pick-accent" value="#f06d88" />
+          <span class="color-chip__text">
+            <strong>Accent</strong>
+            <small>hearts &amp; badges</small>
+          </span>
+        </label>
+      </div>
+
+      <form class="theme-save-row" id="theme-save-form">
+        <input
+          type="text"
+          id="theme-name-input"
+          class="pl-input"
+          placeholder="name your theme (optional)..."
+          maxlength="24"
+          aria-label="Custom theme name"
+        />
+        <button type="submit" class="dock-btn dock-btn--primary">+ save theme</button>
+      </form>
+
+      <p class="theme-modal-note" id="theme-modal-note">
+        saved themes also appear in the 📅 calendar wallpaper!
+      </p>
+
+      <div class="theme-modal-actions">
+        <button type="button" class="modal-ok-btn" id="theme-done-btn">done ♡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Card Editor Modal -->
+  <div class="modal-backdrop" id="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="modal-card profile-modal-card">
+      <button type="button" class="modal-close" id="profile-modal-close" aria-label="Close profile editor">×</button>
+      <div class="modal-ribbon">✎ EDIT PROFILE CARD ★</div>
+      <h3 class="modal-title" id="profile-modal-title">Customize Your Card</h3>
+
+      <form class="profile-edit-form" id="profile-edit-form">
+        <label class="profile-field">
+          <span>player name</span>
+          <input type="text" id="prof-player-input" class="pl-input" maxlength="22" placeholder="Jackjack" />
+        </label>
+        <label class="profile-field">
+          <span>status badge</span>
+          <input type="text" id="prof-badge-input" class="pl-input" maxlength="24" placeholder="SECRET SANTA VIP ★" />
+        </label>
+        <label class="profile-field">
+          <span>mood</span>
+          <input type="text" id="prof-mood-input" class="pl-input" maxlength="24" placeholder="cozy & warm ♡" />
+        </label>
+        <label class="profile-field">
+          <span>season / note</span>
+          <input type="text" id="prof-season-input" class="pl-input" maxlength="24" placeholder="winter 2026" />
+        </label>
+
+        <div class="wp-upload-row">
+          <label class="wp-upload-btn" for="prof-avatar-input">
+            <span>🖼 add custom avatar</span>
+          </label>
+          <input type="file" id="prof-avatar-input" accept="image/*" hidden />
+          <button
+            type="button"
+            class="wp-upload-clear"
+            id="prof-avatar-clear"
+            title="Remove custom avatar"
+            aria-label="Remove custom avatar"
+            hidden
+          >
+            ×
+          </button>
+        </div>
+
+        <p class="theme-modal-note" id="profile-modal-note">saved right in your browser ♡</p>
+
+        <div class="theme-modal-actions">
+          <button type="button" class="dock-btn" id="profile-reset-btn">reset default</button>
+          <button type="submit" class="modal-ok-btn">save ♡</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Optional: drop your own assets/bgm.mp3 and enable customMusicFile in script.js! -->
+  <audio id="custom-bgm" loop preload="none"></audio>
+
+  <script src="script.js"></script>
+</body>
+</html>
