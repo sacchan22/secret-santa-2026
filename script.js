@@ -42,8 +42,7 @@ const GIFT_CONFIG = {
     { name: "Fern", image: "assets/characters/fern.png", crop: true }
   ],
 
-  // Main Letter tab artwork & text (replace these paragraphs with your own message!)
-  cornerDoodle: "assets/characters/falin-sketch.png",
+  // Main Letter tab text (replace these paragraphs with your own message!)
   letterSignoffLine: "warm holiday wishes,",
   letterParagraphs: [
     "Merry Christmas, Jackjack! (Write your first paragraph here in script.js!)",
@@ -587,7 +586,6 @@ document.addEventListener("DOMContentLoaded", () => {
     isWhitePaper: GIFT_CONFIG.heroIsWhitePaperSketch,
     cropFace: GIFT_CONFIG.heroCropFace
   });
-  document.getElementById("corner-doodle").src = GIFT_CONFIG.cornerDoodle;
 
   // Editable Profile Card + Switchable Character Portraits on Letter tab
   const defaultProfile = {
