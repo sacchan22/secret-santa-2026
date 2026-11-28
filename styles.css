@@ -335,7 +335,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 64px 18px 28px;
+  padding: 76px 18px 36px;
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
@@ -609,9 +609,9 @@ body {
    ========================================================= */
 
 #main-screen {
-  padding: 14px 16px 18px;
+  padding: 34px 18px 38px;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 /* =========================================================
@@ -2372,15 +2372,15 @@ body {
     grid-template-columns: 1fr;
   }
 
-  /* Put start-screen pills in normal flow above the card so they NEVER overlap on narrow phones */
+  /* Put start-screen pills in normal flow above the card with generous top breathing room */
   .floating-controls {
     position: relative;
     top: auto;
     right: auto;
     left: auto;
-    padding: 14px 12px 4px;
+    padding: calc(22px + env(safe-area-inset-top, 0px)) 14px 12px;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .icon-pill {
@@ -2390,13 +2390,13 @@ body {
 
   #start-screen {
     min-height: auto;
-    padding: 10px 14px 28px;
+    padding: 16px 14px 36px;
     align-items: flex-start;
   }
 
   #main-screen {
     min-height: auto;
-    padding: 12px 10px 26px;
+    padding: calc(26px + env(safe-area-inset-top, 0px)) 12px 34px;
     align-items: flex-start;
   }
 
