@@ -244,11 +244,53 @@ body {
   filter: sepia(0.55) hue-rotate(-14deg) saturate(1.3) brightness(1.03) contrast(0.94);
 }
 
-.art-filter-btn {
+.sticker-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
   margin-top: 10px;
+}
+
+.art-filter-btn {
   padding: 5px 14px;
   font-size: 14px;
   background: var(--butter);
+}
+
+.sticker-upload-pill {
+  padding: 5px 14px;
+  font-size: 14px;
+  background: var(--matcha-soft);
+  cursor: pointer;
+}
+
+.sticker-card-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sticker-remove-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--cocoa);
+  background: var(--accent-pink-soft);
+  color: var(--cocoa);
+  font-family: var(--font-game);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Use this on sketches drawn on WHITE paper so the white background melts into cream cards! */
@@ -2136,15 +2178,265 @@ body {
   color: var(--cocoa-soft);
 }
 
+.wp-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
 .wp-preview-stage {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   padding: 12px;
   border-radius: 20px;
   border: 3px dashed var(--strawberry);
   background: var(--sheet-bg);
-  min-height: 430px;
+  min-height: 410px;
+}
+
+.wp-drag-hint {
+  margin: 0;
+  font-size: 16px;
+  color: var(--cocoa-soft);
+  text-align: center;
+}
+
+.wp-reset-btn {
+  width: 100%;
+  font-size: 13px;
+}
+
+.wp-sticker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 2.5px dashed var(--strawberry-deep);
+  background: var(--cream-warm);
+}
+
+.wp-sticker-tools[hidden] {
+  display: none;
+}
+
+.wp-tools-label {
+  font-family: var(--font-game);
+  font-size: 13px;
+  color: var(--strawberry-deep);
+  margin-right: 4px;
+}
+
+.wp-stk-del {
+  background: var(--accent-pink-soft);
+}
+
+.wp-deco-tray {
+  padding: 10px 12px;
+  border-radius: 18px;
+  border: 2.5px dashed var(--matcha-deep);
+  background: var(--cream-warm);
+}
+
+.wp-deco-tray__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-family: var(--font-game);
+  font-size: 13px;
+  color: var(--cocoa);
+}
+
+.wp-tray-add-btn {
+  font-size: 12px;
+  padding: 3px 10px;
+  background: var(--matcha-soft);
+}
+
+.wp-sticker-tray {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wp-tray-thumb {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 12px;
+  border: 2px solid var(--cocoa);
+  background: var(--cream);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.wp-tray-thumb:hover {
+  transform: translateY(-2px) scale(1.05);
+  background: var(--butter);
+}
+
+.wp-tray-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+/* =========================================================
+   TAB 6: DUNGEON MAZE MINI GAME
+   ========================================================= */
+
+.maze-layout {
+  display: grid;
+  grid-template-columns: 1fr 245px;
+  gap: 20px;
+  align-items: center;
+}
+
+.maze-board-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: 22px;
+  border: 3px dashed var(--matcha-deep);
+  background: var(--sheet-bg);
+}
+
+#maze-canvas {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  border: 3.5px solid var(--cocoa);
+  background: var(--cream);
+  touch-action: none;
+  box-shadow: 0 8px 20px rgba(107, 78, 61, 0.14);
+}
+
+.maze-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 14px;
+  border-radius: 20px;
+  border: 3px dashed var(--strawberry);
+  background: var(--cream-warm);
+}
+
+.maze-hud {
+  width: 100%;
+  background: var(--cream);
+  border: 2px dashed var(--cocoa-faint);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(3, 52px);
+  gap: 6px;
+  align-items: center;
+  justify-items: center;
+}
+
+.dpad-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 3px solid var(--cocoa);
+  background: var(--cream);
+  color: var(--cocoa);
+  font-family: var(--font-game);
+  font-size: 20px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(107, 78, 61, 0.16);
+  transition: transform 0.1s ease, background-color 0.12s ease;
+  user-select: none;
+}
+
+.dpad-btn:hover {
+  background: var(--butter);
+}
+
+.dpad-btn:active {
+  transform: translateY(2px);
+  background: var(--strawberry-soft);
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  font-family: var(--font-game);
+  font-size: 18px;
+  color: var(--strawberry-deep);
+}
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 3; }
+
+.maze-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  color: var(--cocoa-soft);
+  line-height: 1.25;
+}
+
+.maze-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.prize-modal-card {
+  max-width: 460px;
+}
+
+.prize-art-frame {
+  margin: 10px auto 12px;
+  padding: 10px;
+  border-radius: 18px;
+  border: 3px dashed var(--matcha-deep);
+  background: var(--cream-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.prize-img {
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.prize-dl-btn {
+  font-size: 16px;
+  padding: 10px 22px;
 }
 
 .wp-preview-frame {
@@ -2352,13 +2644,19 @@ body {
 #wp-canvas {
   display: block;
   max-width: 100%;
-  max-height: 465px;
+  max-height: 440px;
   width: auto;
   height: auto;
   border-radius: 14px;
   border: 3px solid var(--cocoa);
   box-shadow: 0 8px 20px rgba(107, 78, 61, 0.16);
   background: var(--cream);
+  cursor: grab;
+  touch-action: none;
+}
+
+#wp-canvas.is-dragging {
+  cursor: grabbing;
 }
 
 /* =========================================================
@@ -2368,7 +2666,8 @@ body {
 @media (max-width: 740px) {
   .letter-layout,
   .playlist-layout,
-  .wallpaper-layout {
+  .wallpaper-layout,
+  .maze-layout {
     grid-template-columns: 1fr;
   }
 

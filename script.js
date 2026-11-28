@@ -225,7 +225,15 @@ const GIFT_CONFIG = {
       tilt: "-3deg",
       caption: "Fern — Frieren ♡"
     }
-  ]
+  ],
+
+  // Tab 6: Laios & Falin Maze Prize (Swap image & downloadName to your own finished drawing anytime!)
+  mazePrize: {
+    title: "Secret Prize Unlocked ♡",
+    image: "assets/characters/chibi-falin.png",
+    downloadName: "jackjack-secret-prize.png",
+    message: "You helped Laios find Falin! Here's your special downloadable prize drawing ♡"
+  }
 };
 
 /* Color themes (presets live in styles.css; custom colors are applied dynamically) */
@@ -867,34 +875,137 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Escape" && !modal.hidden) closeGiftModal();
   });
 
-  // Render Sticker Sheet
+  // Render Sticker Sheet (9 permanent defaults + user-uploaded custom stickers!)
   const stickerSheet = document.getElementById("sticker-sheet");
   const captionText = document.getElementById("sticker-caption-text");
+  const stickerUploadInput = document.getElementById("sticker-upload-input");
+  let onStickersUpdated = null;
 
-  GIFT_CONFIG.stickers.forEach((item) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "sticker-item";
-    btn.style.setProperty("--tilt", item.tilt || "0deg");
-    const imgClass = item.isPolaroid
-      ? "polaroid-photo"
-      : item.isWhitePaperSketch
-        ? "sketch-paper"
-        : "sticker-cutout";
+  let customStickers = [];
+  try {
+    const savedStks = JSON.parse(localStorage.getItem("gift-custom-stickers") || "null");
+    if (Array.isArray(savedStks)) {
+      customStickers = savedStks.filter((s) => s && typeof s.image === "string");
+    }
+  } catch (e) {}
 
-    btn.innerHTML = `
-      <img src="${item.image}" alt="${item.name}" class="${imgClass}" />
-      <span class="sticker-item__name">${item.name}</span>
-    `;
-    btn.addEventListener("click", () => {
-      audio.playBoop();
-      btn.classList.remove("is-booping");
-      void btn.offsetWidth;
-      btn.classList.add("is-booping");
-      captionText.textContent = item.caption;
+  const saveCustomStickers = () => {
+    try {
+      localStorage.setItem("gift-custom-stickers", JSON.stringify(customStickers));
+    } catch (e) {}
+  };
+
+  const getAllStickers = () => [
+    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: `default-stk-${idx}`, isDefault: true })),
+    ...customStickers.map((s) => ({ ...s, isDefault: false }))
+  ];
+
+  const renderStickerSheet = () => {
+    stickerSheet.innerHTML = "";
+    getAllStickers().forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sticker-item";
+      btn.style.setProperty("--tilt", item.tilt || "0deg");
+      const imgClass = item.isPolaroid
+        ? "polaroid-photo"
+        : item.isWhitePaperSketch
+          ? "sketch-paper"
+          : "sticker-cutout";
+
+      const img = document.createElement("img");
+      img.src = item.image;
+      img.alt = item.name || "Sticker";
+      img.className = imgClass;
+
+      const label = document.createElement("span");
+      label.className = "sticker-item__name";
+      label.textContent = item.name || "Custom";
+
+      btn.append(img, label);
+      btn.addEventListener("click", () => {
+        audio.playBoop();
+        btn.classList.remove("is-booping");
+        void btn.offsetWidth;
+        btn.classList.add("is-booping");
+        captionText.textContent = item.caption || `${item.name} ★`;
+      });
+
+      if (item.isDefault) {
+        stickerSheet.appendChild(btn);
+      } else {
+        const wrap = document.createElement("div");
+        wrap.className = "sticker-card-wrap";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "sticker-remove-badge";
+        delBtn.textContent = "×";
+        delBtn.title = `Remove ${item.name}`;
+        delBtn.setAttribute("aria-label", `Remove ${item.name}`);
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          audio.playClick();
+          customStickers = customStickers.filter((s) => s.id !== item.id);
+          saveCustomStickers();
+          renderStickerSheet();
+          if (typeof onStickersUpdated === "function") onStickersUpdated();
+          captionText.textContent = `removed "${item.name}"`;
+        });
+
+        wrap.append(btn, delBtn);
+        stickerSheet.appendChild(wrap);
+      }
     });
-    stickerSheet.appendChild(btn);
-  });
+  };
+
+  renderStickerSheet();
+
+  if (stickerUploadInput) {
+    stickerUploadInput.addEventListener("change", () => {
+      const file = stickerUploadInput.files && stickerUploadInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 300;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const dw = Math.max(1, Math.round(img.width * scale));
+          const dh = Math.max(1, Math.round(img.height * scale));
+          const c = document.createElement("canvas");
+          c.width = dw;
+          c.height = dh;
+          const ctx = c.getContext("2d");
+          ctx.drawImage(img, 0, 0, dw, dh);
+          const dataUrl = c.toDataURL("image/png");
+
+          const rawName = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+          const niceName = (rawName || "my sticker").slice(0, 18);
+          const tilts = ["-3deg", "2deg", "-2deg", "3deg"];
+          const tilt = tilts[customStickers.length % tilts.length];
+
+          customStickers.push({
+            id: `custom-stk-${Date.now()}`,
+            name: niceName,
+            image: dataUrl,
+            isWhitePaperSketch: false,
+            isPolaroid: false,
+            tilt,
+            caption: `${niceName} — custom sticker ★`
+          });
+          saveCustomStickers();
+          renderStickerSheet();
+          if (typeof onStickersUpdated === "function") onStickersUpdated();
+          audio.playGiftChime();
+          captionText.textContent = `added "${niceName}" to your stickers & wallpaper tray ★`;
+          stickerUploadInput.value = "";
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
 
   // Render Editable Custom Playlist Tab + Synced Embedded Mini Player
   const trackListEl = document.getElementById("track-list");
@@ -1656,7 +1767,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =========================================================
-     CUSTOM CALENDAR WALLPAPER GENERATOR (1920x1080 / 1080x1920)
+     INTERACTIVE CALENDAR WALLPAPER STUDIO (DRAG CALENDAR & STICKERS!)
      ========================================================= */
   const wpCanvas = document.getElementById("wp-canvas");
   const wpMonthEl = document.getElementById("wp-month");
@@ -1666,17 +1777,39 @@ document.addEventListener("DOMContentLoaded", () => {
   const wpCustomH = document.getElementById("wp-custom-h");
   const wpThemeEl = document.getElementById("wp-theme");
   const wpShapeEl = document.getElementById("wp-shape");
+  const wpCharField = document.getElementById("wp-char-field");
   const wpCharEl = document.getElementById("wp-char");
   const wpUploadedOpt = document.getElementById("wp-char-uploaded-opt");
   const wpUploadInput = document.getElementById("wp-upload-input");
   const wpUploadClear = document.getElementById("wp-upload-clear");
+  const wpUploadRow = wpUploadInput ? wpUploadInput.closest(".wp-upload-row") : null;
   const wpDownloadBtn = document.getElementById("wp-download-btn");
+  const wpResetLayoutBtn = document.getElementById("wp-reset-layout");
   const wpStatusEl = document.getElementById("wp-status");
+  const wpStickerTray = document.getElementById("wp-sticker-tray");
+  const wpStickerTools = document.getElementById("wp-sticker-tools");
+  const wpStkSmaller = document.getElementById("wp-stk-smaller");
+  const wpStkBigger = document.getElementById("wp-stk-bigger");
+  const wpStkRotL = document.getElementById("wp-stk-rot-l");
+  const wpStkRotR = document.getElementById("wp-stk-rot-r");
+  const wpStkDelete = document.getElementById("wp-stk-delete");
+
+  let getMazePalette = null;
+  let renderMazeCallback = null;
 
   if (wpCanvas) {
     const wpCtx = wpCanvas.getContext("2d");
     const imgCache = new Map();
     let uploadedCharImg = null;
+
+    // Interactive layout state: draggable calendar offset + placed stickers!
+    let calOffset = { dx: 0, dy: 0 };
+    let lastCalRect = { x: 0, y: 0, w: 0, h: 0 };
+    let placedStickers = [];
+    let selectedStickerId = null;
+    let dragState = null;
+    let lastLoadedMainImgs = [];
+    let lastLoadedCharList = [];
 
     const WP_SIZES = {
       mobile: { w: 1170, h: 2532 },
@@ -1804,7 +1937,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.translate(cx, bottomY - dh / 2);
       ctx.rotate(rotation);
 
-      // Soft cream sticker outline + warm drop shadow
       const offsets = [[-5, 0], [5, 0], [0, -5], [0, 5], [-4, -4], [4, 4], [-4, 4], [4, -4]];
       ctx.save();
       ctx.shadowColor = "rgba(107, 78, 61, 0.18)";
@@ -1813,7 +1945,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
 
-      // Subtle sticker glow ring
       ctx.save();
       ctx.globalAlpha = 0.7;
       for (const [ox, oy] of offsets) {
@@ -1829,8 +1960,52 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     };
 
+    const getStickerDrawBox = (stk, w, h) => {
+      const baseBox = stk.size * Math.min(w, h);
+      const img = stk.img;
+      if (!img || !img.width || !img.height) {
+        return { cx: stk.x * w, cy: stk.y * h, dw: baseBox, dh: baseBox };
+      }
+      const scale = Math.min(baseBox / img.width, baseBox / img.height);
+      return {
+        cx: stk.x * w,
+        cy: stk.y * h,
+        dw: img.width * scale,
+        dh: img.height * scale
+      };
+    };
+
+    const drawPlacedSticker = (ctx, stk, w, h, pal, isSelected, forExport) => {
+      if (!stk.img) return;
+      const { cx, cy, dw, dh } = getStickerDrawBox(stk, w, h);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(stk.rot || 0);
+
+      // Soft warm shadow + cream die-cut halo
+      ctx.save();
+      ctx.shadowColor = "rgba(107, 78, 61, 0.22)";
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 8;
+      ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+
+      ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
+
+      if (isSelected && !forExport) {
+        const pad = Math.max(12, Math.round(Math.min(w, h) * 0.012));
+        roundRectPath(ctx, -dw / 2 - pad, -dh / 2 - pad, dw + pad * 2, dh + pad * 2, 18);
+        ctx.lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.0045));
+        ctx.setLineDash([14, 10]);
+        ctx.strokeStyle = pal.accent;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    };
+
     const drawCalendarCard = (ctx, x, y, w, h, year, monthIdx, pal) => {
-      // Soft shadow behind card
       ctx.save();
       ctx.shadowColor = "rgba(107, 66, 50, 0.16)";
       ctx.shadowBlur = 28;
@@ -1840,7 +2015,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.restore();
 
-      // Clip interior for gingham top header
       ctx.save();
       roundRectPath(ctx, x, y, w, h, 38);
       ctx.clip();
@@ -1854,7 +2028,6 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let gx = x; gx < x + w; gx += gStep * 2) ctx.fillRect(gx, y, gStep, headerH);
       for (let gy = y; gy < y + headerH; gy += gStep * 2) ctx.fillRect(x, gy, w, gStep);
 
-      // Scalloped lace edge under gingham
       ctx.fillStyle = pal.ginghamBase;
       for (let sx = x + 18; sx < x + w + 18; sx += 36) {
         ctx.beginPath();
@@ -1862,7 +2035,6 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.fill();
       }
 
-      // Header pill title
       const titleText = `${MONTH_NAMES[monthIdx]} ${year}`;
       ctx.font = `700 ${Math.round(w * 0.056)}px "Pixelify Sans", sans-serif`;
       const pillW = Math.min(w - 80, ctx.measureText(titleText).width + 76);
@@ -1884,13 +2056,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.textBaseline = "middle";
       ctx.fillText(titleText, x + w / 2, pillY + pillH / 2 + 2);
 
-      // Calendar Grid Area
       const padX = Math.round(w * 0.055);
       const gridTop = y + headerH + 40;
       const gridW = w - padX * 2;
       const colW = gridW / 7;
 
-      // Weekday header pills
       const dayPillH = Math.round(h * 0.068);
       DAY_NAMES.forEach((d, i) => {
         const dx = x + padX + i * colW + 6;
@@ -1909,7 +2079,6 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.fillText(d, dx + dw / 2, gridTop + dayPillH / 2 + 1);
       });
 
-      // Dates
       const firstDay = new Date(year, monthIdx, 1).getDay();
       const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
       const rows = Math.ceil((firstDay + daysInMonth) / 7);
@@ -1953,7 +2122,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      // Bottom matcha/lime polka-dot bar inside calendar card
       const footY = y + h - footerH;
       ctx.fillStyle = pal.lime;
       ctx.fillRect(x, footY, w, footerH);
@@ -1973,7 +2141,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       ctx.restore();
 
-      // Crisp cocoa outer border
       roundRectPath(ctx, x, y, w, h, 38);
       ctx.lineWidth = 6;
       ctx.strokeStyle = pal.cocoa;
@@ -2006,6 +2173,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (key === "custom") return buildCustomWallpaperPalette(customColors, "CUSTOM");
       return WP_PALETTES["citrus-sherbet"];
     };
+    getMazePalette = getWallpaperPalette;
 
     const syncWallpaperThemeOptions = (selectValue) => {
       if (!wpThemeEl) return;
@@ -2041,7 +2209,6 @@ document.addEventListener("DOMContentLoaded", () => {
       wpThemeEl.value = validValues.includes(keepVal) ? keepVal : "citrus-sherbet";
     };
 
-    // Draws Circle, Heart, Star, or Square — all calibrated to exact width = 2 * r!
     const traceFrameShapePath = (ctx, shape, cx, cy, r) => {
       if (shape === "square") {
         const cornerR = Math.round(r * 0.14);
@@ -2050,7 +2217,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       ctx.beginPath();
       if (shape === "heart") {
-        // Two true geometric semicircles for perfectly smooth upper lobes + tangent curves to bottom tip!
         const lobeR = r * 0.5;
         const lobeY = cy - r * 0.32;
         ctx.arc(cx - lobeR, lobeY, lobeR, Math.PI, 0, false);
@@ -2061,7 +2227,6 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
       if (shape === "star") {
-        // Big plump kawaii 5-point star with soft tip rounding (0.22) calibrated to exact width = 2*r!
         const pts = [];
         const outerR = r * 1.11;
         const innerR = r * 0.68;
@@ -2090,7 +2255,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
     };
 
-    // Clips cleanly to the bottom semicircle (Circle mode leaves the top open for heads/hair to pop out!)
     const clipToBottomCircle = (ctx, cx, cy, r) => {
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI, false);
@@ -2118,7 +2282,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     };
 
-    const renderWallpaper = async () => {
+    const clampVal = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+    const paintWallpaperSync = (forExport = false) => {
       const [yearStr, monthStr] = wpMonthEl.value.split("-");
       const year = Number(yearStr);
       const monthIdx = Number(monthStr) - 1;
@@ -2126,24 +2292,18 @@ document.addEventListener("DOMContentLoaded", () => {
       const isPortrait = h > w;
       const pal = getWallpaperPalette(wpThemeEl.value);
       const shape = (wpShapeEl && wpShapeEl.value) || "circle";
+      const isBlankTop = shape === "none";
       const useUploaded = wpCharEl.value === "uploaded" && uploadedCharImg;
-      const charList = useUploaded
-        ? [{ isChibi: true }]
-        : WP_CHARACTERS[wpCharEl.value] || WP_CHARACTERS["chibi-fern-stark"];
+      const loadedImgs = lastLoadedMainImgs;
+      const charList = lastLoadedCharList;
 
-      wpCanvas.width = w;
-      wpCanvas.height = h;
-
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
+      if (wpCanvas.width !== w || wpCanvas.height !== h) {
+        wpCanvas.width = w;
+        wpCanvas.height = h;
       }
-      const loadedImgs = useUploaded
-        ? [uploadedCharImg]
-        : await Promise.all(charList.map((c) => loadImg(c.src)));
 
       drawPlaidBackground(wpCtx, w, h, pal);
 
-      // Clean warm cream shape with theme-matched dashed outline (Circle, Heart, Star, or Square!)
       const drawCharsInCircle = (cx, cy, r) => {
         const rimLine = Math.max(5, Math.round(r * 0.018));
         const dash = [Math.round(r * 0.05), Math.round(r * 0.036)];
@@ -2156,7 +2316,7 @@ document.addEventListener("DOMContentLoaded", () => {
         strokeShapeRim(wpCtx, shape, cx, cy, r, rimLine, dash, pal.accent, false);
 
         const clipR = r - rimLine * 0.5;
-        const isFullBgImage = useUploaded || (loadedImgs.length === 1 && Boolean(charList[0].isFullBg));
+        const isFullBgImage = useUploaded || (loadedImgs.length === 1 && charList[0] && Boolean(charList[0].isFullBg));
         const fullClip = isFullBgImage || shape !== "circle";
 
         wpCtx.save();
@@ -2167,7 +2327,6 @@ document.addEventListener("DOMContentLoaded", () => {
           clipToBottomCircle(wpCtx, cx, cy, clipR);
         }
 
-        // Shape-specific visual sweet spot so every character & uploaded image fits naturally inside the silhouette!
         const SHAPE_FIT = {
           circle: { scale: 1.0,  yShift: 0.0,   bottom: 0.98, spread: 0.37, uploadPad: 1.02 },
           heart:  { scale: 0.86, yShift: -0.08, bottom: 0.78, spread: 0.34, uploadPad: 1.02 },
@@ -2187,7 +2346,7 @@ document.addEventListener("DOMContentLoaded", () => {
           wpCtx.drawImage(img, cx - dw / 2, focusY - dh / 2, dw, dh);
         } else {
           if (loadedImgs.length === 1) {
-            const isChibi = Boolean(charList[0].isChibi);
+            const isChibi = charList[0] ? Boolean(charList[0].isChibi) : true;
             const charW = r * (isChibi ? 1.88 : 1.72) * fit.scale;
             const charH = r * (isChibi ? 1.88 : 1.98) * fit.scale;
             const bY = isChibi ? bottomAnchor - r * 0.03 : bottomAnchor + r * 0.06;
@@ -2196,7 +2355,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const dx = r * fit.spread;
             drawStickerImage(wpCtx, loadedImgs[0], cx - dx, bottomAnchor + r * 0.04, r * 1.12 * fit.scale, r * 1.72 * fit.scale, -0.04);
             drawStickerImage(wpCtx, loadedImgs[1], cx + dx, bottomAnchor + r * 0.04, r * 1.12 * fit.scale, r * 1.72 * fit.scale, 0.04);
-          } else {
+          } else if (loadedImgs.length >= 5) {
             drawStickerImage(wpCtx, loadedImgs[3], cx - r * 0.46 * fit.scale, focusY + r * 0.16, r * 0.72 * fit.scale, r * 0.98 * fit.scale, -0.05);
             drawStickerImage(wpCtx, loadedImgs[4], cx + r * 0.46 * fit.scale, focusY + r * 0.16, r * 0.72 * fit.scale, r * 0.98 * fit.scale, 0.05);
             drawStickerImage(wpCtx, loadedImgs[0], cx - r * 0.38 * fit.scale, bottomAnchor + r * 0.02, r * 0.8 * fit.scale, r * 1.2 * fit.scale, -0.04);
@@ -2209,8 +2368,12 @@ document.addEventListener("DOMContentLoaded", () => {
         strokeShapeRim(wpCtx, shape, cx, cy, r, rimLine, dash, pal.accent, !fullClip);
       };
 
+      let baseCardX = 0;
+      let baseCardY = 0;
+      let cardW = 0;
+      let cardH = 0;
+
       if (!isPortrait) {
-        // Desktop / Landscape: Centered cozy desk-setup layout with generous safe zones
         const safeX = Math.round(w * 0.105);
         const safeTop = Math.round(h * 0.11);
         const safeBottom = Math.round(h * 0.125);
@@ -2223,46 +2386,46 @@ document.addEventListener("DOMContentLoaded", () => {
         const pillGap = Math.round(h * 0.022);
 
         const circleCx = safeX + circleR;
-        const cardX = safeX + circleR * 2 + gap;
-        const cardW = safeX + stageW - cardX;
-        const cardH = Math.round(Math.min(stageH * 0.92, cardW * 0.92));
-        const cardY = safeTop + Math.round((stageH - cardH) / 2);
+        const rightCardX = safeX + circleR * 2 + gap;
+        cardW = safeX + stageW - rightCardX;
+        cardH = Math.round(Math.min(stageH * 0.92, cardW * 0.92));
+        baseCardY = safeTop + Math.round((stageH - cardH) / 2);
 
-        const leftGroupH = circleR * 2 + pillGap + pillH;
-        const circleCy = safeTop + Math.round((stageH - leftGroupH) / 2) + circleR;
+        if (isBlankTop) {
+          baseCardX = Math.round((w - cardW) / 2);
+        } else {
+          baseCardX = rightCardX;
+          const leftGroupH = circleR * 2 + pillGap + pillH;
+          const circleCy = safeTop + Math.round((stageH - leftGroupH) / 2) + circleR;
 
-        drawCharsInCircle(circleCx, circleCy, circleR);
+          drawCharsInCircle(circleCx, circleCy, circleR);
 
-        // Cute stitched pill tag beneath the character frame
-        const tagText = `★ ${GIFT_CONFIG.friendName} ♡ ★`;
-        wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
-        const tagW = Math.min(circleR * 1.85, wpCtx.measureText(tagText).width + 54);
-        const tagX = circleCx - tagW / 2;
-        const tagY = circleCy + circleR + pillGap;
+          const tagText = `★ ${GIFT_CONFIG.friendName} ♡ ★`;
+          wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
+          const tagW = Math.min(circleR * 1.85, wpCtx.measureText(tagText).width + 54);
+          const tagX = circleCx - tagW / 2;
+          const tagY = circleCy + circleR + pillGap;
 
-        wpCtx.save();
-        wpCtx.shadowColor = "rgba(107, 66, 50, 0.14)";
-        wpCtx.shadowBlur = 12;
-        wpCtx.shadowOffsetY = 5;
-        roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
-        wpCtx.fillStyle = pal.cream;
-        wpCtx.fill();
-        wpCtx.restore();
+          wpCtx.save();
+          wpCtx.shadowColor = "rgba(107, 66, 50, 0.14)";
+          wpCtx.shadowBlur = 12;
+          wpCtx.shadowOffsetY = 5;
+          roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
+          wpCtx.fillStyle = pal.cream;
+          wpCtx.fill();
+          wpCtx.restore();
 
-        roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
-        wpCtx.lineWidth = 4;
-        wpCtx.strokeStyle = pal.cocoa;
-        wpCtx.stroke();
+          roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
+          wpCtx.lineWidth = 4;
+          wpCtx.strokeStyle = pal.cocoa;
+          wpCtx.stroke();
 
-        wpCtx.fillStyle = pal.accent;
-        wpCtx.textAlign = "center";
-        wpCtx.textBaseline = "middle";
-        wpCtx.fillText(tagText, circleCx, tagY + pillH / 2 + 1);
-
-        // Right: Compact, crisp calendar card aligned proportionally beside the shape
-        drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal);
+          wpCtx.fillStyle = pal.accent;
+          wpCtx.textAlign = "center";
+          wpCtx.textBaseline = "middle";
+          wpCtx.fillText(tagText, circleCx, tagY + pillH / 2 + 1);
+        }
       } else {
-        // Portrait (Mobile or Custom Tall): Shape width matches calendar card width edge-to-edge!
         const aspect = h / w;
         const isTallPhone = aspect >= 1.9;
         const padX = Math.round(w * 0.068);
@@ -2270,35 +2433,288 @@ document.addEventListener("DOMContentLoaded", () => {
         const padBottom = Math.round(h * 0.05);
         const gap = Math.round(h * 0.022);
 
-        const cardW = w - padX * 2;
+        cardW = w - padX * 2;
         const usableH = h - padTop - padBottom - gap;
-        const cardH = Math.round(Math.min(usableH * 0.51, cardW * 0.96));
+        cardH = Math.round(Math.min(usableH * 0.51, cardW * 0.96));
         const topSpaceH = usableH - cardH;
 
         const frameR = Math.round(Math.min(cardW * 0.5, topSpaceH * 0.5));
         const circleCx = Math.round(w / 2);
         const circleCy = Math.round(padTop + topSpaceH - frameR);
-        drawCharsInCircle(circleCx, circleCy, frameR);
 
-        const cardY = Math.round(circleCy + frameR + gap);
-        drawCalendarCard(wpCtx, padX, cardY, cardW, cardH, year, monthIdx, pal);
+        if (!isBlankTop) {
+          drawCharsInCircle(circleCx, circleCy, frameR);
+        }
+
+        baseCardX = padX;
+        baseCardY = Math.round(circleCy + frameR + gap);
       }
+
+      // Apply draggable calendar offset (clamped neatly inside canvas)
+      const margin = 16;
+      const cardX = clampVal(Math.round(baseCardX + calOffset.dx * w), margin, Math.max(margin, w - cardW - margin));
+      const cardY = clampVal(Math.round(baseCardY + calOffset.dy * h), margin, Math.max(margin, h - cardH - margin));
+      lastCalRect = { x: cardX, y: cardY, w: cardW, h: cardH };
+
+      drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal);
+
+      // Draw all draggable stickers on top!
+      placedStickers.forEach((stk) => {
+        drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
+      });
 
       if (wpStatusEl) {
-        wpStatusEl.textContent = `ready at ${w} × ${h} px ★`;
+        const stkCount = placedStickers.length;
+        const suffix = stkCount > 0 ? ` • ${stkCount} sticker${stkCount > 1 ? "s" : ""}` : "";
+        wpStatusEl.textContent = `ready at ${w} × ${h} px${suffix} ★`;
       }
     };
+
+    const renderWallpaper = async (forExport = false) => {
+      const shape = (wpShapeEl && wpShapeEl.value) || "circle";
+      const useUploaded = wpCharEl.value === "uploaded" && uploadedCharImg;
+      lastLoadedCharList = useUploaded
+        ? [{ isChibi: true }]
+        : WP_CHARACTERS[wpCharEl.value] || WP_CHARACTERS["chibi-fern-stark"];
+
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      if (shape === "none") {
+        lastLoadedMainImgs = [];
+      } else {
+        lastLoadedMainImgs = useUploaded
+          ? [uploadedCharImg]
+          : await Promise.all(lastLoadedCharList.map((c) => loadImg(c.src)));
+      }
+
+      paintWallpaperSync(forExport);
+    };
+
+    const syncStickerToolsUI = () => {
+      if (!wpStickerTools) return;
+      wpStickerTools.hidden = !selectedStickerId;
+    };
+
+    const renderWpStickerTray = () => {
+      if (!wpStickerTray) return;
+      wpStickerTray.innerHTML = "";
+      getAllStickers().forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "wp-tray-thumb";
+        btn.title = `Add ${item.name} to wallpaper`;
+        btn.setAttribute("aria-label", `Add ${item.name} to wallpaper`);
+
+        const img = document.createElement("img");
+        img.src = item.image;
+        img.alt = item.name || "Sticker";
+        btn.appendChild(img);
+
+        btn.addEventListener("click", async () => {
+          audio.playBoop();
+          const loaded = await loadImg(item.image);
+          if (!loaded) return;
+          const idx = placedStickers.length;
+          const jitterX = ((idx % 3) - 1) * 0.14;
+          const jitterY = (Math.floor(idx / 3) % 2) * 0.1;
+          const newStk = {
+            id: `wp-stk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            src: item.image,
+            img: loaded,
+            x: clampVal(0.5 + jitterX, 0.18, 0.82),
+            y: clampVal(0.28 + jitterY, 0.16, 0.72),
+            size: 0.25,
+            rot: 0
+          };
+          placedStickers.push(newStk);
+          selectedStickerId = newStk.id;
+          syncStickerToolsUI();
+          paintWallpaperSync(false);
+        });
+
+        wpStickerTray.appendChild(btn);
+      });
+    };
+
+    onStickersUpdated = () => {
+      renderWpStickerTray();
+    };
+    renderWpStickerTray();
+
+    // Drag stickers & calendar directly on #wp-canvas (Mouse + Touch Pointer Events)
+    const getCanvasCoords = (e) => {
+      const rect = wpCanvas.getBoundingClientRect();
+      return {
+        cx: ((e.clientX - rect.left) / rect.width) * wpCanvas.width,
+        cy: ((e.clientY - rect.top) / rect.height) * wpCanvas.height
+      };
+    };
+
+    const hitTestSticker = (cx, cy) => {
+      const w = wpCanvas.width;
+      const h = wpCanvas.height;
+      const pad = Math.max(18, Math.round(Math.min(w, h) * 0.02));
+      for (let i = placedStickers.length - 1; i >= 0; i--) {
+        const stk = placedStickers[i];
+        const box = getStickerDrawBox(stk, w, h);
+        const dx = cx - box.cx;
+        const dy = cy - box.cy;
+        const cos = Math.cos(-(stk.rot || 0));
+        const sin = Math.sin(-(stk.rot || 0));
+        const rx = dx * cos - dy * sin;
+        const ry = dx * sin + dy * cos;
+        if (Math.abs(rx) <= box.dw / 2 + pad && Math.abs(ry) <= box.dh / 2 + pad) {
+          return { stk, index: i, box };
+        }
+      }
+      return null;
+    };
+
+    wpCanvas.addEventListener("pointerdown", (e) => {
+      const { cx, cy } = getCanvasCoords(e);
+      const hit = hitTestSticker(cx, cy);
+      if (hit) {
+        // Bring tapped sticker to the front
+        placedStickers.splice(hit.index, 1);
+        placedStickers.push(hit.stk);
+        selectedStickerId = hit.stk.id;
+        syncStickerToolsUI();
+        dragState = {
+          type: "sticker",
+          id: hit.stk.id,
+          offsetX: cx - hit.box.cx,
+          offsetY: cy - hit.box.cy
+        };
+        wpCanvas.setPointerCapture(e.pointerId);
+        paintWallpaperSync(false);
+        return;
+      }
+
+      if (
+        cx >= lastCalRect.x &&
+        cx <= lastCalRect.x + lastCalRect.w &&
+        cy >= lastCalRect.y &&
+        cy <= lastCalRect.y + lastCalRect.h
+      ) {
+        selectedStickerId = null;
+        syncStickerToolsUI();
+        dragState = {
+          type: "calendar",
+          startX: cx,
+          startY: cy,
+          initDx: calOffset.dx,
+          initDy: calOffset.dy
+        };
+        wpCanvas.setPointerCapture(e.pointerId);
+        paintWallpaperSync(false);
+        return;
+      }
+
+      if (selectedStickerId) {
+        selectedStickerId = null;
+        syncStickerToolsUI();
+        paintWallpaperSync(false);
+      }
+    });
+
+    wpCanvas.addEventListener("pointermove", (e) => {
+      if (!dragState) return;
+      const { cx, cy } = getCanvasCoords(e);
+      const w = wpCanvas.width;
+      const h = wpCanvas.height;
+
+      if (dragState.type === "sticker") {
+        const stk = placedStickers.find((s) => s.id === dragState.id);
+        if (!stk) return;
+        stk.x = clampVal((cx - dragState.offsetX) / w, 0.04, 0.96);
+        stk.y = clampVal((cy - dragState.offsetY) / h, 0.04, 0.96);
+        paintWallpaperSync(false);
+      } else if (dragState.type === "calendar") {
+        calOffset.dx = clampVal(dragState.initDx + (cx - dragState.startX) / w, -0.75, 0.75);
+        calOffset.dy = clampVal(dragState.initDy + (cy - dragState.startY) / h, -0.75, 0.75);
+        paintWallpaperSync(false);
+      }
+    });
+
+    const endWpDrag = (e) => {
+      if (!dragState) return;
+      if (wpCanvas.hasPointerCapture && wpCanvas.hasPointerCapture(e.pointerId)) {
+        wpCanvas.releasePointerCapture(e.pointerId);
+      }
+      dragState = null;
+    };
+    wpCanvas.addEventListener("pointerup", endWpDrag);
+    wpCanvas.addEventListener("pointercancel", endWpDrag);
+
+    // Sticker mini-toolbar actions
+    const modifySelectedSticker = (fn) => {
+      const stk = placedStickers.find((s) => s.id === selectedStickerId);
+      if (!stk) return;
+      audio.playClick();
+      fn(stk);
+      paintWallpaperSync(false);
+    };
+
+    if (wpStkSmaller) {
+      wpStkSmaller.addEventListener("click", () =>
+        modifySelectedSticker((s) => { s.size = Math.max(0.1, s.size - 0.035); })
+      );
+    }
+    if (wpStkBigger) {
+      wpStkBigger.addEventListener("click", () =>
+        modifySelectedSticker((s) => { s.size = Math.min(0.68, s.size + 0.035); })
+      );
+    }
+    if (wpStkRotL) {
+      wpStkRotL.addEventListener("click", () =>
+        modifySelectedSticker((s) => { s.rot = (s.rot || 0) - Math.PI / 12; })
+      );
+    }
+    if (wpStkRotR) {
+      wpStkRotR.addEventListener("click", () =>
+        modifySelectedSticker((s) => { s.rot = (s.rot || 0) + Math.PI / 12; })
+      );
+    }
+    if (wpStkDelete) {
+      wpStkDelete.addEventListener("click", () => {
+        if (!selectedStickerId) return;
+        audio.playClick();
+        placedStickers = placedStickers.filter((s) => s.id !== selectedStickerId);
+        selectedStickerId = null;
+        syncStickerToolsUI();
+        paintWallpaperSync(false);
+      });
+    }
+
+    if (wpResetLayoutBtn) {
+      wpResetLayoutBtn.addEventListener("click", () => {
+        audio.playClick();
+        calOffset = { dx: 0, dy: 0 };
+        placedStickers = [];
+        selectedStickerId = null;
+        syncStickerToolsUI();
+        paintWallpaperSync(false);
+      });
+    }
 
     const syncCustomSizeUI = () => {
       if (wpCustomSizeWrap) {
         wpCustomSizeWrap.hidden = wpSizeEl.value !== "custom";
       }
+      const isBlank = wpShapeEl && wpShapeEl.value === "none";
+      if (wpCharField) wpCharField.hidden = isBlank;
+      if (wpUploadRow) wpUploadRow.hidden = isBlank;
     };
 
     [wpMonthEl, wpSizeEl, wpThemeEl, wpShapeEl, wpCharEl].forEach((sel) => {
       if (!sel) return;
       sel.addEventListener("change", () => {
         audio.playClick();
+        if (sel === wpSizeEl) {
+          calOffset = { dx: 0, dy: 0 };
+        }
         syncCustomSizeUI();
         renderWallpaper();
       });
@@ -2352,26 +2768,383 @@ document.addEventListener("DOMContentLoaded", () => {
 
     syncCustomSizeUI();
 
-    wpDownloadBtn.addEventListener("click", () => {
+    wpDownloadBtn.addEventListener("click", async () => {
       audio.playGiftChime();
+      await renderWallpaper(true);
       const { w, h } = getCanvasDimensions();
       const link = document.createElement("a");
-      const filename = `jackjack-${wpMonthEl.value}-${w}x${h}-${wpCharEl.value}.png`;
+      const tagName = wpShapeEl && wpShapeEl.value === "none" ? "blank" : wpCharEl.value;
+      const filename = `jackjack-${wpMonthEl.value}-${w}x${h}-${tagName}.png`;
       link.download = filename;
       link.href = wpCanvas.toDataURL("image/png");
       link.click();
+      paintWallpaperSync(false);
       if (wpStatusEl) {
         wpStatusEl.textContent = `saved ${filename} ♡`;
       }
     });
 
-    // Sync wallpaper palette options automatically whenever themes are switched, saved, or removed!
     onThemeUpdated = (newActiveKey) => {
       syncWallpaperThemeOptions(newActiveKey);
       renderWallpaper();
+      if (typeof renderMazeCallback === "function") renderMazeCallback();
     };
 
     syncWallpaperThemeOptions(activeThemeKey);
     renderWallpaper();
+  }
+
+  /* =========================================================
+     MINI GAME: LAIOS FINDS FALIN! DUNGEON MAZE + PRIZE MODAL
+     ========================================================= */
+  const mazeCanvas = document.getElementById("maze-canvas");
+  const panelGame = document.getElementById("panel-game");
+  const mazeStepsEl = document.getElementById("maze-steps");
+  const mazeStatusEl = document.getElementById("maze-status-text");
+  const mazeResetBtn = document.getElementById("maze-reset-btn");
+  const mazePrizeBtn = document.getElementById("maze-prize-btn");
+  const prizeModal = document.getElementById("prize-modal");
+  const prizeModalClose = document.getElementById("prize-modal-close");
+  const prizeTitleEl = document.getElementById("prize-modal-title");
+  const prizeImgEl = document.getElementById("prize-img");
+  const prizeMsgEl = document.getElementById("prize-msg");
+  const prizeDownloadBtn = document.getElementById("prize-download-btn");
+
+  if (mazeCanvas) {
+    const mCtx = mazeCanvas.getContext("2d");
+    const GRID = 11; // Odd grid: start (1,1), goal (9,9)
+    const CELL = mazeCanvas.width / GRID;
+
+    let mazeGrid = [];
+    let player = { x: 1, y: 1, facingLeft: false };
+    const goal = { x: GRID - 2, y: GRID - 2 };
+    let visitedTrail = new Set();
+    let steps = 0;
+    let wonCurrent = false;
+
+    const laiosSprite = new Image();
+    const falinSprite = new Image();
+    laiosSprite.onload = () => drawMaze();
+    falinSprite.onload = () => drawMaze();
+    laiosSprite.src = "assets/characters/laios-pan.png";
+    falinSprite.src = "assets/characters/chibi-falin.png";
+
+    // Configure Prize Modal from GIFT_CONFIG.mazePrize
+    const prizeCfg = GIFT_CONFIG.mazePrize || {
+      title: "Secret Prize Unlocked ♡",
+      image: "assets/characters/chibi-falin.png",
+      downloadName: "jackjack-secret-prize.png",
+      message: "You helped Laios find Falin! Here's your special downloadable prize drawing ♡"
+    };
+    if (prizeTitleEl) prizeTitleEl.textContent = prizeCfg.title;
+    if (prizeImgEl) prizeImgEl.src = prizeCfg.image;
+    if (prizeMsgEl) prizeMsgEl.textContent = prizeCfg.message;
+
+    // Remember if player already unlocked the prize
+    try {
+      if (localStorage.getItem("gift-maze-won") === "1" && mazePrizeBtn) {
+        mazePrizeBtn.hidden = false;
+      }
+    } catch (e) {}
+
+    const openPrizeModal = () => {
+      if (!prizeModal) return;
+      prizeModal.hidden = false;
+    };
+
+    const closePrizeModal = () => {
+      if (!prizeModal) return;
+      audio.playClick();
+      prizeModal.hidden = true;
+    };
+
+    if (prizeModalClose) prizeModalClose.addEventListener("click", closePrizeModal);
+    if (prizeModal) {
+      prizeModal.addEventListener("click", (e) => {
+        if (e.target === prizeModal) closePrizeModal();
+      });
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && prizeModal && !prizeModal.hidden) closePrizeModal();
+    });
+
+    if (mazePrizeBtn) {
+      mazePrizeBtn.addEventListener("click", () => {
+        audio.playGiftChime();
+        openPrizeModal();
+      });
+    }
+
+    if (prizeDownloadBtn) {
+      prizeDownloadBtn.addEventListener("click", () => {
+        audio.playGiftChime();
+        const link = document.createElement("a");
+        link.href = prizeCfg.image;
+        link.download = prizeCfg.downloadName || "jackjack-secret-prize.png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      });
+    }
+
+    // Recursive Backtracker Maze Generator (100% solvable from (1,1) to (9,9)!)
+    const generateMaze = () => {
+      const grid = Array.from({ length: GRID }, () => Array(GRID).fill(1));
+      const carve = (x, y) => {
+        grid[y][x] = 0;
+        const dirs = [
+          [0, -2], [2, 0], [0, 2], [-2, 0]
+        ].sort(() => Math.random() - 0.5);
+        for (const [dx, dy] of dirs) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx > 0 && ny > 0 && nx < GRID - 1 && ny < GRID - 1 && grid[ny][nx] === 1) {
+            grid[y + dy / 2][x + dx / 2] = 0;
+            carve(nx, ny);
+          }
+        }
+      };
+      carve(1, 1);
+      grid[goal.y][goal.x] = 0;
+
+      // Open 2 extra playful loops so exploring feels fun & breezy
+      let extra = 0;
+      for (let tries = 0; tries < 40 && extra < 2; tries++) {
+        const rx = 2 + Math.floor(Math.random() * (GRID - 4));
+        const ry = 2 + Math.floor(Math.random() * (GRID - 4));
+        if (grid[ry][rx] === 1) {
+          const horiz = grid[ry][rx - 1] === 0 && grid[ry][rx + 1] === 0;
+          const vert = grid[ry - 1][rx] === 0 && grid[ry + 1][rx] === 0;
+          if (horiz || vert) {
+            grid[ry][rx] = 0;
+            extra++;
+          }
+        }
+      }
+      return grid;
+    };
+
+    const drawMazeRoundedRect = (x, y, w, h, r) => {
+      mCtx.beginPath();
+      mCtx.moveTo(x + r, y);
+      mCtx.arcTo(x + w, y, x + w, y + h, r);
+      mCtx.arcTo(x + w, y + h, x, y + h, r);
+      mCtx.arcTo(x, y + h, x, y, r);
+      mCtx.arcTo(x, y, x + w, y, r);
+      mCtx.closePath();
+    };
+
+    const drawMaze = () => {
+      const pal = typeof getMazePalette === "function"
+        ? getMazePalette(activeThemeKey)
+        : {
+            bg: "#fff7ee",
+            cream: "#fffcf3",
+            lime: "#c6e86a",
+            limeSoft: "#eef9cc",
+            accent: "#e87234",
+            pink: "#f06d88",
+            pinkSoft: "#ffdce3",
+            cocoa: "#6b4232"
+          };
+
+      // Pastel cream dungeon floor
+      mCtx.fillStyle = pal.cream;
+      mCtx.fillRect(0, 0, mazeCanvas.width, mazeCanvas.height);
+
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const px = x * CELL;
+          const py = y * CELL;
+
+          if (mazeGrid[y][x] === 1) {
+            // Cute pastel block wall with cocoa outline
+            const pad = 2;
+            drawMazeRoundedRect(px + pad, py + pad, CELL - pad * 2, CELL - pad * 2, 8);
+            mCtx.fillStyle = pal.lime;
+            mCtx.fill();
+            mCtx.lineWidth = 2;
+            mCtx.strokeStyle = pal.cocoa;
+            mCtx.stroke();
+
+            // Subtle top highlight
+            drawMazeRoundedRect(px + 6, py + 5, CELL - 12, 6, 3);
+            mCtx.fillStyle = "rgba(255, 255, 255, 0.48)";
+            mCtx.fill();
+          } else {
+            // Subtle floor tile dot
+            mCtx.fillStyle = pal.limeSoft;
+            mCtx.beginPath();
+            mCtx.arc(px + CELL / 2, py + CELL / 2, 2.5, 0, Math.PI * 2);
+            mCtx.fill();
+
+            // Breadcrumb dot where Laios walked
+            if (visitedTrail.has(`${x},${y}`) && !(x === player.x && y === player.y) && !(x === goal.x && y === goal.y)) {
+              mCtx.fillStyle = pal.pinkSoft;
+              mCtx.beginPath();
+              mCtx.arc(px + CELL / 2, py + CELL / 2, 5.5, 0, Math.PI * 2);
+              mCtx.fill();
+              mCtx.fillStyle = pal.pink;
+              mCtx.beginPath();
+              mCtx.arc(px + CELL / 2, py + CELL / 2, 2.8, 0, Math.PI * 2);
+              mCtx.fill();
+            }
+          }
+        }
+      }
+
+      // Goal: Falin with glowing heart halo!
+      const gx = goal.x * CELL + CELL / 2;
+      const gy = goal.y * CELL + CELL / 2;
+      mCtx.save();
+      mCtx.fillStyle = pal.pinkSoft;
+      mCtx.beginPath();
+      mCtx.arc(gx, gy, CELL * 0.46, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.lineWidth = 2;
+      mCtx.setLineDash([4, 3]);
+      mCtx.strokeStyle = pal.pink;
+      mCtx.stroke();
+      mCtx.setLineDash([]);
+      mCtx.restore();
+
+      if (falinSprite.complete && falinSprite.naturalWidth > 0) {
+        const s = CELL * 0.94;
+        const sc = Math.min(s / falinSprite.width, s / falinSprite.height);
+        const dw = falinSprite.width * sc;
+        const dh = falinSprite.height * sc;
+        mCtx.drawImage(falinSprite, gx - dw / 2, gy - dh / 2, dw, dh);
+      }
+
+      // Player: Laios with frying pan!
+      const lx = player.x * CELL + CELL / 2;
+      const ly = player.y * CELL + CELL / 2;
+      mCtx.save();
+      mCtx.fillStyle = pal.bg;
+      mCtx.beginPath();
+      mCtx.arc(lx, ly, CELL * 0.44, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.lineWidth = 2.2;
+      mCtx.strokeStyle = pal.accent;
+      mCtx.stroke();
+
+      if (laiosSprite.complete && laiosSprite.naturalWidth > 0) {
+        const s = CELL * 0.94;
+        const sc = Math.min(s / laiosSprite.width, s / laiosSprite.height);
+        const dw = laiosSprite.width * sc;
+        const dh = laiosSprite.height * sc;
+        mCtx.translate(lx, ly);
+        if (player.facingLeft) mCtx.scale(-1, 1);
+        mCtx.drawImage(laiosSprite, -dw / 2, -dh / 2, dw, dh);
+      }
+      mCtx.restore();
+    };
+
+    renderMazeCallback = drawMaze;
+
+    const resetMaze = () => {
+      mazeGrid = generateMaze();
+      player = { x: 1, y: 1, facingLeft: false };
+      visitedTrail = new Set(["1,1"]);
+      steps = 0;
+      wonCurrent = false;
+      if (mazeStepsEl) mazeStepsEl.textContent = "0";
+      if (mazeStatusEl) mazeStatusEl.textContent = "exploring...";
+      drawMaze();
+    };
+
+    const movePlayer = (dir) => {
+      if (wonCurrent) return;
+      const deltas = {
+        up: [0, -1],
+        down: [0, 1],
+        left: [-1, 0],
+        right: [1, 0]
+      };
+      const delta = deltas[dir];
+      if (!delta) return;
+
+      if (dir === "left") player.facingLeft = true;
+      if (dir === "right") player.facingLeft = false;
+
+      const nx = player.x + delta[0];
+      const ny = player.y + delta[1];
+
+      if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID || mazeGrid[ny][nx] === 1) {
+        audio.playClick();
+        drawMaze();
+        return;
+      }
+
+      player.x = nx;
+      player.y = ny;
+      steps++;
+      visitedTrail.add(`${nx},${ny}`);
+      if (mazeStepsEl) mazeStepsEl.textContent = String(steps);
+      audio.playBoop();
+      drawMaze();
+
+      if (nx === goal.x && ny === goal.y) {
+        wonCurrent = true;
+        if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! ★";
+        if (mazePrizeBtn) mazePrizeBtn.hidden = false;
+        try {
+          localStorage.setItem("gift-maze-won", "1");
+        } catch (e) {}
+        audio.playGiftChime();
+        setTimeout(() => openPrizeModal(), 240);
+      }
+    };
+
+    // D-pad buttons
+    document.querySelectorAll(".dpad-btn[data-dir]").forEach((btn) => {
+      btn.addEventListener("click", () => movePlayer(btn.dataset.dir));
+    });
+
+    // Keyboard controls (only when Mini Game tab is active & modal closed)
+    document.addEventListener("keydown", (e) => {
+      if (!panelGame || panelGame.hidden) return;
+      if (prizeModal && !prizeModal.hidden) return;
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const map = {
+        ArrowUp: "up", w: "up", W: "up",
+        ArrowDown: "down", s: "down", S: "down",
+        ArrowLeft: "left", a: "left", A: "left",
+        ArrowRight: "right", d: "right", D: "right"
+      };
+      const dir = map[e.key];
+      if (!dir) return;
+      if (e.key.startsWith("Arrow")) e.preventDefault();
+      movePlayer(dir);
+    });
+
+    // Touch / pointer swipe directly on #maze-canvas
+    let swipeStart = null;
+    mazeCanvas.addEventListener("pointerdown", (e) => {
+      swipeStart = { x: e.clientX, y: e.clientY };
+    });
+    mazeCanvas.addEventListener("pointerup", (e) => {
+      if (!swipeStart) return;
+      const dx = e.clientX - swipeStart.x;
+      const dy = e.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        movePlayer(dx > 0 ? "right" : "left");
+      } else {
+        movePlayer(dy > 0 ? "down" : "up");
+      }
+    });
+
+    if (mazeResetBtn) {
+      mazeResetBtn.addEventListener("click", () => {
+        audio.playClick();
+        resetMaze();
+      });
+    }
+
+    resetMaze();
   }
 });

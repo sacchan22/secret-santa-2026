@@ -249,6 +249,18 @@
             <span>📅 wallpaper</span>
             <span class="tab-x" aria-hidden="true">×</span>
           </button>
+          <button
+            type="button"
+            class="folder-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="panel-game"
+            id="tab-game"
+            data-tab="game"
+          >
+            <span>🎮 mini game</span>
+            <span class="tab-x" aria-hidden="true">×</span>
+          </button>
         </nav>
       </div>
 
@@ -396,10 +408,16 @@
         >
           <div class="panel-intro">
             <h2 class="panel-title">★ jackjack's fave sticker sheet ★</h2>
-            <p class="panel-desc">tap any character to make them bounce &amp; read a little holiday message!</p>
-            <button type="button" class="mini-pill-btn art-filter-btn" id="art-filter-btn" title="Preview how character images blend with the theme">
-              ✨ art look: soft pastel
-            </button>
+            <p class="panel-desc">tap any character to bounce, or upload your own stickers to use here &amp; on wallpapers!</p>
+            <div class="sticker-head-actions">
+              <button type="button" class="mini-pill-btn art-filter-btn" id="art-filter-btn" title="Preview how character images blend with the theme">
+                ✨ art look: soft pastel
+              </button>
+              <label class="mini-pill-btn sticker-upload-pill" for="sticker-upload-input">
+                + upload sticker
+              </label>
+              <input type="file" id="sticker-upload-input" accept="image/*" hidden />
+            </div>
           </div>
 
           <div class="sticker-sheet" id="sticker-sheet">
@@ -569,10 +587,11 @@
                   <option value="heart">Heart ♡</option>
                   <option value="star">Star ★</option>
                   <option value="square">Square □</option>
+                  <option value="none">Blank Top (No Shape)</option>
                 </select>
               </label>
 
-              <label class="wp-field">
+              <label class="wp-field" id="wp-char-field">
                 <span class="wp-label">character(s)</span>
                 <select id="wp-char" class="wp-select">
                   <option value="chibi-fern-stark" selected>Chibi Fern &amp; Stark ♡</option>
@@ -609,14 +628,90 @@
               <button type="button" class="press-start-btn wp-download-btn" id="wp-download-btn">
                 <span>⬇ DOWNLOAD PNG</span>
               </button>
+              <button type="button" class="dock-btn wp-reset-btn" id="wp-reset-layout">
+                ↺ reset calendar &amp; stickers
+              </button>
               <p class="wp-tip" id="wp-status">renders at full HD resolution ★</p>
             </aside>
 
-            <div class="wp-preview-stage">
-              <div class="wp-preview-frame">
-                <canvas id="wp-canvas" width="1920" height="1080" aria-label="Calendar wallpaper preview"></canvas>
+            <div class="wp-right-col">
+              <div class="wp-preview-stage">
+                <div class="wp-preview-frame">
+                  <canvas id="wp-canvas" width="1170" height="2532" aria-label="Interactive calendar wallpaper preview"></canvas>
+                </div>
+                <p class="wp-drag-hint">tip: drag the calendar card or stickers directly on the preview!</p>
+              </div>
+
+              <!-- Selected draggable sticker mini-toolbar -->
+              <div class="wp-sticker-tools" id="wp-sticker-tools" hidden>
+                <span class="wp-tools-label">selected sticker:</span>
+                <button type="button" class="dock-btn" id="wp-stk-smaller" title="Smaller">−</button>
+                <button type="button" class="dock-btn" id="wp-stk-bigger" title="Bigger">+</button>
+                <button type="button" class="dock-btn" id="wp-stk-rot-l" title="Tilt left">↺</button>
+                <button type="button" class="dock-btn" id="wp-stk-rot-r" title="Tilt right">↻</button>
+                <button type="button" class="dock-btn wp-stk-del" id="wp-stk-delete" title="Remove from wallpaper">🗑</button>
+              </div>
+
+              <!-- Clickable Sticker Tray to stamp draggable stickers onto the wallpaper -->
+              <div class="wp-deco-tray">
+                <div class="wp-deco-tray__head">
+                  <span>★ tap a sticker to add to wallpaper</span>
+                  <label class="mini-pill-btn wp-tray-add-btn" for="sticker-upload-input">+ upload</label>
+                </div>
+                <div class="wp-sticker-tray" id="wp-sticker-tray">
+                  <!-- Populated by script.js -->
+                </div>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ================= TAB 6: MINI GAME (LAIOS FINDS FALIN MAZE) ================= -->
+        <section
+          class="tab-panel"
+          id="panel-game"
+          role="tabpanel"
+          aria-labelledby="tab-game"
+          hidden
+        >
+          <div class="panel-intro">
+            <h2 class="panel-title">★ dungeon rescue: find falin! ★</h2>
+            <p class="panel-desc">guide laios through the pastel dungeon maze to reach falin &amp; unlock a secret prize!</p>
+          </div>
+
+          <div class="maze-layout">
+            <div class="maze-board-wrap">
+              <canvas id="maze-canvas" width="440" height="440" aria-label="Laios and Falin dungeon maze game"></canvas>
+            </div>
+
+            <aside class="maze-sidebar">
+              <div class="maze-hud">
+                <div class="stat-row">
+                  <span class="stat-key">steps</span>
+                  <span class="stat-val" id="maze-steps">0</span>
+                </div>
+                <div class="stat-row">
+                  <span class="stat-key">status</span>
+                  <span class="stat-val" id="maze-status-text">exploring...</span>
+                </div>
+              </div>
+
+              <!-- Cute Cozy Game D-Pad (for mobile & mouse clicks!) -->
+              <div class="dpad" aria-label="Maze directional controls">
+                <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move up">▲</button>
+                <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
+                <div class="dpad-center" aria-hidden="true">★</div>
+                <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+                <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
+              </div>
+
+              <p class="maze-hint">use arrow keys, WASD, swipe, or the D-pad!</p>
+
+              <div class="maze-actions">
+                <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>
+                <button type="button" class="dock-btn dock-btn--primary" id="maze-prize-btn" hidden>🎁 view prize</button>
+              </div>
+            </aside>
           </div>
         </section>
       </div>
@@ -750,6 +845,22 @@
           <button type="submit" class="modal-ok-btn">save ♡</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Maze Prize Modal (Shows & Downloads Your Secret Drawing!) -->
+  <div class="modal-backdrop" id="prize-modal" role="dialog" aria-modal="true" aria-labelledby="prize-modal-title" hidden>
+    <div class="modal-card prize-modal-card">
+      <button type="button" class="modal-close" id="prize-modal-close" aria-label="Close prize">×</button>
+      <div class="modal-ribbon">★ YOU FOUND FALIN! ★</div>
+      <h3 class="modal-title" id="prize-modal-title">Secret Prize Unlocked ♡</h3>
+      <div class="prize-art-frame">
+        <img id="prize-img" src="assets/characters/chibi-falin.png" alt="Secret prize drawing" class="prize-img" />
+      </div>
+      <p class="modal-body" id="prize-msg">You rescued Falin! Here's your special downloadable prize drawing ♡</p>
+      <div class="theme-modal-actions">
+        <button type="button" class="press-start-btn prize-dl-btn" id="prize-download-btn">⬇ DOWNLOAD PRIZE</button>
+      </div>
     </div>
   </div>
 
