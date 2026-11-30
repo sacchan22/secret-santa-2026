@@ -43,11 +43,13 @@ const GIFT_CONFIG = {
   ],
 
   // Main Letter tab text (replace these paragraphs with your own message!)
+  // Letter greeting — {name} is swapped for the player name
+  letterGreeting: "Merry Christmas, {name}!",
   letterSignoffLine: "warm holiday wishes,",
   letterParagraphs: [
-    "Merry Christmas, Jackjack! (Write your first paragraph here in script.js!)",
-    "Hope you have a super cozy, restful holiday season filled with good food and good times.",
-    "Feel free to check out the mini games, stickers, wallpaper, and playlist tabs too!"
+    "I hope we get to talk more and become friends! I haven't been very active this year since things have been pretty busy, but I'm really hoping to chat more with you and everyone.",
+    "I hope you have a wonderful Christmas with your friends and loved ones ♡",
+    "Feel free to check out the mini games and the other tabs too — there are a few little surprises waiting for you!"
   ],
 
   // Optional local MP3 override for the default music button (leave "" for built-in cozy holiday carol!)
@@ -683,7 +685,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const el = document.getElementById(id);
       if (el) el.textContent = text;
     };
-    setText("letter-greeting", `Dear ${name},`);
+    setText("letter-greeting", (GIFT_CONFIG.letterGreeting || "Dear {name},").split("{name}").join(name));
     setText("hero-tag", `to: ${name} ♡`);
     setText("address-text", withPlayerSlug(GIFT_CONFIG.addressBarText));
     setText("footer-right", `merry christmas ${name.toLowerCase()}!`);
