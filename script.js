@@ -48,7 +48,7 @@ const GIFT_CONFIG = {
   letterSignoffLine: "Warm holiday wishes,",
   letterParagraphs: [
     "I hope you have a wonderful Christmas with your friends and loved ones ♡",
-    "I haven't been active in the serv this year and haven't had the chance to chat with you. I hope we get to talk more and become friends, and I'm looking forward to chatting more with everyone too!",
+    "I haven't been active in the serv this year and haven't had the chance to chat with you yet, but I hope we get to talk more and become friends, and I'm looking forward to chatting more with everyone too!",
     "Feel free to check out the mini games and the other tabs too. There are a few little surprises waiting for you!"
   ],
 
