@@ -12,7 +12,7 @@ const GIFT_CONFIG = {
   // Names & labels
   friendName: "Jackjack",
   playerDisplay: "Jackjack",
-  senderName: "Your secret santa macchan ♡",
+  senderName: "from your secret santa macchan ♡",
   faveSummary: "cozy & warm ♡",
   statusTag: "SECRET SANTA VIP ★",
   moodText: "winter 2026",
