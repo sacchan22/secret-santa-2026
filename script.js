@@ -12,7 +12,7 @@ const GIFT_CONFIG = {
   // Names & labels
   friendName: "Jackjack",
   playerDisplay: "Jackjack",
-  senderName: "your secret santa macchan ♡",
+  senderName: "Your secret santa macchan ♡",
   faveSummary: "cozy & warm ♡",
   statusTag: "SECRET SANTA VIP ★",
   moodText: "winter 2026",
@@ -45,10 +45,10 @@ const GIFT_CONFIG = {
   // Main Letter tab text (replace these paragraphs with your own message!)
   // Letter greeting — {name} is swapped for the player name
   letterGreeting: "Merry Christmas, {name}!",
-  letterSignoffLine: "warm holiday wishes,",
+  letterSignoffLine: "Warm holiday wishes,",
   letterParagraphs: [
-    "I've been pretty busy and haven't been very active this year, but I'd really love to change that. I hope we get to talk more and become friends, and I'm looking forward to chatting more with everyone too!",
     "I hope you have a wonderful Christmas with your friends and loved ones ♡",
+    "I haven't been very active in the serv this year, so I haven't had the chance to chat with you much. I hope we can talk more and become friends, and I'm looking forward to chatting with everyone too!",
     "Feel free to check out the mini games and the other tabs too. There are a few little surprises waiting for you!"
   ],
 
@@ -634,7 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("letter-greeting").textContent = `Dear ${GIFT_CONFIG.friendName},`;
   document.getElementById("letter-date").textContent = GIFT_CONFIG.dateLabel;
   document.getElementById("letter-signoff-line").textContent = GIFT_CONFIG.letterSignoffLine;
-  document.getElementById("letter-sender").textContent = `from ${GIFT_CONFIG.senderName}`;
+  document.getElementById("letter-sender").textContent = GIFT_CONFIG.senderName;
 
   applyImageStyle(document.getElementById("hero-image"), GIFT_CONFIG.heroImage, {
     isWhitePaper: GIFT_CONFIG.heroIsWhitePaperSketch,
