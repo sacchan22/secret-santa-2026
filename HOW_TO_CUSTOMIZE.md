@@ -20,6 +20,9 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 - **White-paper hand sketches** (`isWhitePaperSketch: true`) → blend right into the cream stationery cards so white backgrounds disappear cleanly (already used on the manga Falin sketch!).
 - **Rectangular screenshots / JPGs** (`isPolaroid: true`) → automatically framed as a cute white Polaroid photo (used on crying Stark!).
 
+### Player Name
+- Changing the **player name** on the Letter tab's profile card (✎ edit) renames everything at once: the letter greeting and text, the start screen tag, the address bar, the footer, the sticker sheet title, the wallpaper calendar, and download filenames.
+
 ## 3. Color Themes
 - Both themes are built in and switchable anytime with the **🎨** button:
   - `citrus-sherbet` (default): Orange × Lime main with tiny warm-pink accents (Jackjack's 3 favorite colors!)

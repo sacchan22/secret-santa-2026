@@ -17,7 +17,7 @@ const GIFT_CONFIG = {
   statusTag: "SECRET SANTA VIP ★",
   moodText: "winter 2026",
   addressBarText: "merry-christmas/jackjack",
-  dateLabel: "dec 25, 2026",
+  dateLabel: "dec 21, 2026",
   yearLabel: "dec 2026",
 
   // Start Screen text & hero artwork
@@ -663,6 +663,45 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) {}
   };
 
+  // The player name from the profile card drives every place the friend's name
+  // appears (greeting, letter text, address bar, footer, wallpaper, filenames...).
+  const getPlayerName = () =>
+    String(profileState.player || defaultProfile.player || GIFT_CONFIG.friendName).trim();
+  const getPlayerSlug = () =>
+    getPlayerName().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "friend";
+  const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const friendNameRe = new RegExp(escapeRegExp(GIFT_CONFIG.friendName), "gi");
+  // Swap the configured friend name for the current player name, keeping lowercase spots lowercase
+  const withPlayerName = (text) =>
+    String(text).replace(friendNameRe, (m) => (m === m.toLowerCase() ? getPlayerName().toLowerCase() : getPlayerName()));
+  const withPlayerSlug = (text) => String(text).replace(friendNameRe, getPlayerSlug());
+  let onPlayerNameUpdated = null;
+
+  const applyPlayerName = () => {
+    const name = getPlayerName();
+    const setText = (id, text) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    };
+    setText("letter-greeting", `Dear ${name},`);
+    setText("hero-tag", `to: ${name} ♡`);
+    setText("address-text", withPlayerSlug(GIFT_CONFIG.addressBarText));
+    setText("footer-right", `merry christmas ${name.toLowerCase()}!`);
+    setText("sticker-sheet-title", `★ ${name.toLowerCase()}'s fave sticker sheet ★`);
+    document.title = `Merry Christmas ${name}! ★ Cozy Gift`;
+
+    const letterBody = document.getElementById("letter-body");
+    if (letterBody) {
+      letterBody.innerHTML = "";
+      GIFT_CONFIG.letterParagraphs.forEach((text) => {
+        const para = document.createElement("p");
+        para.textContent = withPlayerName(text);
+        letterBody.appendChild(para);
+      });
+    }
+    if (typeof onPlayerNameUpdated === "function") onPlayerNameUpdated();
+  };
+
   const getAllPortraits = () => {
     const list = GIFT_CONFIG.portraits.map((p) => ({ ...p }));
     if (profileState.customAvatar) {
@@ -707,6 +746,7 @@ document.addEventListener("DOMContentLoaded", () => {
     statFaveEl.textContent = profileState.mood || defaultProfile.mood;
     statMoodEl.textContent = profileState.season || defaultProfile.season;
     if (heroTagEl) heroTagEl.textContent = `to: ${activePlayer} ♡`;
+    applyPlayerName();
   };
 
   renderProfileCard();
@@ -826,14 +866,7 @@ document.addEventListener("DOMContentLoaded", () => {
     profileModalNote.textContent = "restored default profile ★";
   });
 
-  // Render Letter paragraphs
-  const letterBody = document.getElementById("letter-body");
-  letterBody.innerHTML = "";
-  GIFT_CONFIG.letterParagraphs.forEach((text) => {
-    const p = document.createElement("p");
-    p.textContent = text;
-    letterBody.appendChild(p);
-  });
+  // Letter paragraphs are rendered by applyPlayerName() so the name stays in sync
 
   // Render Sticker Sheet (9 permanent defaults + unlocked mini-game reward stickers + user-uploaded custom stickers!)
   const stickerSheet = document.getElementById("sticker-sheet");
@@ -2722,7 +2755,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.font = `700 ${Math.round(w * 0.022)}px "Pixelify Sans", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`${GIFT_CONFIG.friendName} ♡  •  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
+      ctx.fillText(`${getPlayerName()} ♡  •  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
 
       ctx.restore();
 
@@ -2987,7 +3020,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
           drawCharsInCircle(circleCx, circleCy, circleR);
 
-          const tagText = `★ ${GIFT_CONFIG.friendName} ♡ ★`;
+          const tagText = `★ ${getPlayerName()} ♡ ★`;
           wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
           const tagW = Math.min(circleR * 1.85, wpCtx.measureText(tagText).width + 54);
           const tagX = circleCx - tagW / 2;
@@ -3604,7 +3637,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const { w, h } = getCanvasDimensions();
       const link = document.createElement("a");
       const tagName = wpShapeEl && wpShapeEl.value === "none" ? "blank" : wpCharEl.value;
-      const filename = `jackjack-${wpMonthEl.value}-${w}x${h}-${tagName}.png`;
+      const filename = `${getPlayerSlug()}-${wpMonthEl.value}-${w}x${h}-${tagName}.png`;
       link.download = filename;
       link.href = wpCanvas.toDataURL("image/png");
       link.click();
@@ -3613,6 +3646,8 @@ document.addEventListener("DOMContentLoaded", () => {
         wpStatusEl.textContent = `saved ${filename} ♡`;
       }
     });
+
+    onPlayerNameUpdated = () => renderWallpaper();
 
     onThemeUpdated = (newActiveKey) => {
       syncWallpaperThemeOptions(newActiveKey);
@@ -3840,7 +3875,7 @@ document.addEventListener("DOMContentLoaded", () => {
         badge: "🗺 Maze Prize",
         title: m.title || "Secret Prize Drawing ♡",
         image: m.image || "assets/characters/chibi-falin.png",
-        downloadName: m.downloadName || "jackjack-secret-prize.png",
+        downloadName: withPlayerSlug(m.downloadName || "jackjack-secret-prize.png"),
         message: m.message || "You rescued Falin! Saved to your Prize Gallery ♡",
         lockedHint: "Beat the Dungeon Maze to unlock your secret downloadable drawing!"
       };
@@ -3854,7 +3889,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: cfg.title || "Secret Bonus Sticker ★",
       stickerName: cfg.stickerName || "Bonus Sticker",
       image: imgUrl,
-      downloadName: cfg.downloadName || `jackjack-${key}-sticker.png`,
+      downloadName: withPlayerSlug(cfg.downloadName || `jackjack-${key}-sticker.png`),
       message: cfg.message || "Added to ★ stickers, 📅 wallpaper, & your Prize Gallery!",
       lockedHint:
         key === "memory"
