@@ -16,7 +16,7 @@ const GIFT_CONFIG = {
   faveSummary: "cozy & warm ♡",
   statusTag: "SECRET SANTA VIP ★",
   moodText: "winter 2026",
-  addressBarText: "merry-christmas.gift/jackjack",
+  addressBarText: "merry-christmas/jackjack",
   dateLabel: "dec 25, 2026",
   yearLabel: "dec 2026",
 
@@ -1897,80 +1897,695 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let y = offset; y < h; y += unit) ctx.fillRect(0, y, w, band);
     };
 
-    const drawStickerImage = (ctx, img, cx, bottomY, maxW, maxH, rotation = 0) => {
+    // Rows of fully transparent pixels under the art (e.g. Fern & Stark, Miku) would
+    // float the character above the frame rim, so measure and skip them.
+    const bottomPadCache = new WeakMap();
+    const getBottomPad = (img) => {
+      if (!img) return 0;
+      if (bottomPadCache.has(img)) return bottomPadCache.get(img);
+      let pad = 0;
+      try {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const probe = document.createElement("canvas");
+        probe.width = iw;
+        probe.height = ih;
+        const pctx = probe.getContext("2d", { willReadFrequently: true });
+        pctx.drawImage(img, 0, 0);
+        const data = pctx.getImageData(0, 0, iw, ih).data;
+        outer: for (let y = ih - 1; y >= 0; y--) {
+          const row = y * iw * 4;
+          for (let x = 0; x < iw; x++) {
+            if (data[row + x * 4 + 3] > 12) break outer;
+          }
+          pad++;
+        }
+        if (pad >= ih) pad = 0;
+      } catch (e) {
+        pad = 0; // tainted canvas (file://) — just draw as-is
+      }
+      bottomPadCache.set(img, pad);
+      return pad;
+    };
+
+    const drawStickerImage = (ctx, img, cx, bottomY, maxW, maxH, rotation = 0, flushBottom = false) => {
       if (!img) return;
-      const scale = Math.min(maxW / img.width, maxH / img.height);
-      const dw = img.width * scale;
-      const dh = img.height * scale;
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      const srcH = ih - (flushBottom ? getBottomPad(img) : 0);
+      const scale = Math.min(maxW / iw, maxH / srcH);
+      const dw = iw * scale;
+      const dh = srcH * scale;
 
       ctx.save();
       ctx.translate(cx, bottomY - dh / 2);
       ctx.rotate(rotation);
-
-      const offsets = [[-5, 0], [5, 0], [0, -5], [0, 5], [-4, -4], [4, 4], [-4, 4], [4, -4]];
-      ctx.save();
-      ctx.shadowColor = "rgba(107, 78, 61, 0.18)";
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
-      ctx.restore();
-
-      ctx.save();
-      ctx.globalAlpha = 0.7;
-      for (const [ox, oy] of offsets) {
-        ctx.shadowColor = "#fffdf6";
-        ctx.shadowBlur = 2;
-        ctx.shadowOffsetX = ox;
-        ctx.shadowOffsetY = oy;
+      if (!flushBottom) {
+        ctx.save();
+        ctx.shadowColor = "rgba(107, 78, 61, 0.18)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(img, 0, 0, iw, srcH, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
       }
-      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+      ctx.drawImage(img, 0, 0, iw, srcH, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
+    };
 
-      ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+    /* ---------- Scrapbook vector shapes + alphabet beads ----------
+       Every shape is drawn live from the current wallpaper palette, so shapes
+       already placed on the wallpaper recolor when the theme changes. Shapes are
+       flat paper — no drop shadow. */
+    const seededRandom = (seed) => {
+      let s = seed >>> 0;
+      return () => {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    };
+
+    const toHex = (c, fallback) => (typeof c === "string" && c.startsWith("#") ? c : fallback);
+    const shapeColors = (pal) => {
+      const pink = toHex(pal.pink, "#eb7896");
+      const accent = toHex(pal.accent, "#e87234");
+      const green = toHex(pal.limeDeep, "#8fb86e");
+      return {
+        pink,
+        pinkSoft: toHex(pal.pinkSoft, mixWithWhite(pink, 0.76)),
+        pinkMid: mixWithWhite(pink, 0.42),
+        accent,
+        accentSoft: toHex(pal.accentSoft, mixWithWhite(accent, 0.72)),
+        accentMid: mixWithWhite(accent, 0.4),
+        green,
+        greenSoft: toHex(pal.limeSoft, mixWithWhite(green, 0.78)),
+        greenMid: toHex(pal.lime, mixWithWhite(green, 0.3)),
+        butter: mixWithWhite(accent, 0.8),
+        cream: toHex(pal.cream, "#fffdf6"),
+        cocoa: toHex(pal.cocoa, "#6b4e3d"),
+        cocoaSoft: toHex(pal.cocoaSoft, "#967764")
+      };
+    };
+
+    // Fill the current clip region (box w x h centred on the origin) with a pattern
+    const fillPolka = (ctx, w, h, base, dot, step, rad) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.fillStyle = dot;
+      let row = 0;
+      for (let y = -h; y <= h; y += step, row++) {
+        const off = row % 2 ? step / 2 : 0;
+        for (let x = -w + off; x <= w; x += step) {
+          ctx.beginPath();
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    };
+    const fillGingham = (ctx, w, h, base, stripeA, stripeB, step) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.fillStyle = stripeA;
+      for (let x = -w; x <= w; x += step * 2) ctx.fillRect(x, -h, step, h * 2);
+      ctx.fillStyle = stripeB || stripeA;
+      for (let y = -h; y <= h; y += step * 2) ctx.fillRect(-w, y, w * 2, step);
+    };
+    const fillDiagonal = (ctx, w, h, base, stripe, step, angle = Math.PI / 4) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.fillStyle = stripe;
+      const span = (w + h) * 2;
+      for (let x = -span; x <= span; x += step * 2) ctx.fillRect(x, -span, step, span * 2);
       ctx.restore();
+    };
+    const withClip = (ctx, tracePath, paint, rule = "nonzero") => {
+      ctx.save();
+      tracePath();
+      ctx.clip(rule);
+      paint();
+      ctx.restore();
+    };
+
+    const tracePolygon = (ctx, pts) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+    };
+    const starPoints = (points, outer, inner, rot = -Math.PI / 2, cx = 0, cy = 0) => {
+      const pts = [];
+      for (let i = 0; i < points * 2; i++) {
+        const a = rot + (i * Math.PI) / points;
+        const r = i % 2 === 0 ? outer : inner;
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+      }
+      return pts;
+    };
+    const traceHeart = (ctx, s, cx = 0, cy = 0) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + s * 0.9);
+      ctx.bezierCurveTo(cx - s * 1.3, cy + s * 0.05, cx - s * 0.82, cy - s * 1.05, cx, cy - s * 0.45);
+      ctx.bezierCurveTo(cx + s * 0.82, cy - s * 1.05, cx + s * 1.3, cy + s * 0.05, cx, cy + s * 0.9);
+      ctx.closePath();
+    };
+    const traceSparkle = (ctx, cx, cy, r) => {
+      const k = r * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.quadraticCurveTo(cx + k, cy - k, cx + r, cy);
+      ctx.quadraticCurveTo(cx + k, cy + k, cx, cy + r);
+      ctx.quadraticCurveTo(cx - k, cy + k, cx - r, cy);
+      ctx.quadraticCurveTo(cx - k, cy - k, cx, cy - r);
+      ctx.closePath();
+    };
+    // Jagged torn line between two points (deterministic per seed)
+    const tornLine = (x1, y1, x2, y2, rand, amp, segs, wave = 0, waves = 1) => {
+      const pts = [];
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      const nx = -(y2 - y1) / len;
+      const ny = (x2 - x1) / len;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const edge = i === 0 || i === segs ? 0 : 1;
+        const j = (rand() - 0.5) * 2 * amp * edge + Math.sin(t * Math.PI * waves) * wave;
+        pts.push([x1 + (x2 - x1) * t + nx * j, y1 + (y2 - y1) * t + ny * j]);
+      }
+      return pts;
+    };
+    const drawPixelGrid = (ctx, rows, w, h, colorFor) => {
+      const cols = rows[0].length;
+      const cell = Math.min(w / cols, h / rows.length);
+      const ox = (-cols * cell) / 2;
+      const oy = (-rows.length * cell) / 2;
+      rows.forEach((row, ry) => {
+        for (let rx = 0; rx < cols; rx++) {
+          const col = colorFor(row[rx], rx, ry);
+          if (!col) continue;
+          ctx.fillStyle = col;
+          ctx.fillRect(ox + rx * cell - 0.4, oy + ry * cell - 0.4, cell + 0.8, cell + 0.8);
+        }
+      });
+    };
+    // Grow a pixel mask by one cell so it gets a soft outline ring
+    const outlinePixels = (rows) => {
+      const H = rows.length + 2;
+      const W = rows[0].length + 2;
+      const filled = (x, y) => y >= 1 && y <= rows.length && x >= 1 && x <= rows[0].length && rows[y - 1][x - 1] !== ".";
+      const out = [];
+      for (let y = 0; y < H; y++) {
+        let line = "";
+        for (let x = 0; x < W; x++) {
+          if (filled(x, y)) line += rows[y - 1][x - 1];
+          else if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) line += "o";
+          else line += ".";
+        }
+        out.push(line);
+      }
+      return out;
+    };
+
+    const PIXEL_HEART = outlinePixels([
+      ".##.##.",
+      "#hh####",
+      "#h#####",
+      "#######",
+      ".#####.",
+      "..###..",
+      "...#..."
+    ]);
+    const PIXEL_ARROW = outlinePixels([
+      "......#.....",
+      "......##....",
+      "......###...",
+      "##########..",
+      "###########.",
+      "############",
+      "###########.",
+      "##########..",
+      "......###...",
+      "......##....",
+      "......#....."
+    ]);
+
+    const drawBow = (ctx, w, h, c, style) => {
+      const outline = c.pink;
+      const paint = () => {
+        if (style === "gingham") {
+          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.42), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.055));
+        } else {
+          fillPolka(ctx, w, h, c.pinkSoft, c.cream, Math.max(3, w * 0.085), Math.max(1, w * 0.02));
+        }
+      };
+      const lw = Math.max(1.2, w * 0.022);
+      const part = (trace) => {
+        withClip(ctx, trace, paint);
+        trace();
+        ctx.lineWidth = lw;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = outline;
+        ctx.stroke();
+      };
+      const tail = (sx) => () =>
+        tracePolygon(ctx, [
+          [sx * w * 0.03, h * 0.02],
+          [sx * w * 0.3, h * 0.47],
+          [sx * w * 0.2, h * 0.38],
+          [sx * w * 0.12, h * 0.49],
+          [-sx * w * 0.04, h * 0.08]
+        ]);
+      const loop = (sx) => () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(sx * w * 0.14, -h * 0.5, sx * w * 0.52, -h * 0.44, sx * w * 0.48, -h * 0.04);
+        ctx.bezierCurveTo(sx * w * 0.46, h * 0.3, sx * w * 0.16, h * 0.18, 0, 0);
+        ctx.closePath();
+      };
+      part(tail(-1));
+      part(tail(1));
+      part(loop(-1));
+      part(loop(1));
+      part(() => roundRectPath(ctx, -w * 0.075, -h * 0.13, w * 0.15, h * 0.24, Math.max(2, w * 0.04)));
+    };
+
+    const drawWashi = (ctx, w, h, c, style, seed) => {
+      const rand = seededRandom(seed);
+      const teeth = 7;
+      const left = tornLine(-w / 2, -h / 2, -w / 2, h / 2, rand, w * 0.012, teeth);
+      const right = tornLine(w / 2, h / 2, w / 2, -h / 2, rand, w * 0.012, teeth);
+      const pts = [...left, ...right];
+      const trace = () => tracePolygon(ctx, pts);
+      ctx.save();
+      if (style === "clear-pink" || style === "clear-green") {
+        // Translucent letter-tab tape: see-through stripes + faint dashed edge
+        const tint = style === "clear-pink" ? c.pinkSoft : c.greenSoft;
+        ctx.globalAlpha = 0.62;
+        withClip(ctx, trace, () =>
+          fillDiagonal(ctx, w, h, "rgba(255, 253, 246, 0.55)", tint, Math.max(2, h * 0.36), style === "clear-pink" ? Math.PI / 4 : -Math.PI / 4)
+        );
+        ctx.globalAlpha = 0.5;
+        trace();
+        ctx.setLineDash([Math.max(2, h * 0.14), Math.max(2, h * 0.1)]);
+        ctx.lineWidth = Math.max(1, h * 0.05);
+        ctx.strokeStyle = hexToRgba(c.cocoa, 0.5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.globalAlpha = 0.92;
+        withClip(ctx, trace, () => {
+          if (style === "gingham") {
+            fillGingham(ctx, w, h, c.cream, hexToRgba(c.accent, 0.36), hexToRgba(c.accent, 0.28), Math.max(2, h * 0.2));
+          } else {
+            fillPolka(ctx, w, h, c.pinkSoft, c.cream, Math.max(3, h * 0.3), Math.max(1, h * 0.075));
+          }
+        });
+      }
+      ctx.restore();
+    };
+
+    const drawGlitchArrow = (ctx, w, h, c, dir) => {
+      ctx.save();
+      if (dir === "left") ctx.scale(-1, 1);
+      const aw = w * 0.84;
+      const ah = h * 0.84;
+      const split = w * 0.04;
+      const solid = (col) => (ch) => (ch !== "." ? col : null);
+      const body = (ch) => (ch === "o" ? c.accent : ch === "#" ? c.accentMid : null);
+      // RGB-split ghosts behind the arrow
+      ctx.save();
+      ctx.globalAlpha = 0.8;
+      ctx.translate(-split, -h * 0.015);
+      drawPixelGrid(ctx, PIXEL_ARROW, aw, ah, solid(c.pinkMid));
+      ctx.translate(split * 2, h * 0.03);
+      drawPixelGrid(ctx, PIXEL_ARROW, aw, ah, solid(c.greenMid));
+      ctx.restore();
+      // Main arrow, with two thin slices slipping sideways like a glitch
+      const bands = [[-0.5, -0.12, 0], [-0.12, -0.03, w * 0.07], [-0.03, 0.16, 0], [0.16, 0.24, -w * 0.05], [0.24, 0.5, 0]];
+      bands.forEach(([y0, y1, dx]) => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-w, y0 * h, w * 2, (y1 - y0) * h);
+        ctx.clip();
+        ctx.translate(dx, 0);
+        drawPixelGrid(ctx, PIXEL_ARROW, aw, ah, body);
+        ctx.restore();
+      });
+      ctx.restore();
+    };
+
+    const drawTornPaper = (ctx, w, h, c, kind, seed) => {
+      const rand = seededRandom(seed);
+      let pts;
+      if (kind === "notebook") {
+        const top = tornLine(-w / 2, -h * 0.44, w / 2, -h * 0.47, rand, h * 0.022, 26);
+        pts = [...top, [w / 2, h / 2], [-w / 2, h / 2]];
+      } else if (kind === "polka-page") {
+        const torn = tornLine(w / 2, -h * 0.02, -w / 2, h / 2, rand, w * 0.018, 30, w * 0.02, 2);
+        pts = [[-w / 2, -h / 2], [w / 2, -h / 2], ...torn];
+      } else if (kind === "polka-scrap") {
+        const torn = tornLine(-w / 2, -h / 2, w / 2, h * 0.2, rand, w * 0.012, 34, -w * 0.07, 2);
+        pts = [...torn, [w / 2, h / 2], [-w / 2, h / 2]];
+      } else {
+        pts = [[-w / 2, -h / 2], [w / 2, -h / 2], ...tornLine(w / 2, -h * 0.1, -w / 2, h / 2, rand, w * 0.012, 34, w * 0.07, 2)];
+      }
+      const trace = () => tracePolygon(ctx, pts);
+      const m = Math.min(w, h);
+
+      if (kind === "notebook") {
+        // Punched holes are real holes (even-odd clip), so the wallpaper shows through
+        const holes = [];
+        for (let y = -h * 0.3; y < h * 0.45; y += h * 0.19) holes.push([-w * 0.39, y]);
+        const traceWithHoles = () => {
+          trace();
+          holes.forEach(([hx, hy]) => {
+            ctx.moveTo(hx + m * 0.045, hy);
+            ctx.arc(hx, hy, m * 0.045, 0, Math.PI * 2);
+          });
+        };
+        withClip(ctx, traceWithHoles, () => {
+          ctx.fillStyle = c.cream;
+          ctx.fillRect(-w, -h, w * 2, h * 2);
+          ctx.fillStyle = hexToRgba(c.green, 0.38);
+          for (let y = -h * 0.3; y < h / 2; y += h * 0.085) ctx.fillRect(-w / 2, y, w, Math.max(1, h * 0.008));
+          ctx.fillStyle = hexToRgba(c.pink, 0.6);
+          ctx.fillRect(-w * 0.28, -h, Math.max(1, w * 0.011), h * 2);
+        }, "evenodd");
+        return;
+      }
+
+      withClip(ctx, trace, () => {
+        if (kind === "polka-page") {
+          fillPolka(ctx, w, h, c.pinkSoft, c.cocoaSoft, m * 0.1, Math.max(1, m * 0.016));
+        } else if (kind === "polka-scrap") {
+          fillPolka(ctx, w, h, c.green, c.pinkSoft, m * 0.13, Math.max(1, m * 0.03));
+        } else {
+          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.36), hexToRgba(c.green, 0.32), Math.max(2, m * 0.07));
+        }
+      });
+      // White paper fibres along the torn edge — no dark outline
+      trace();
+      ctx.lineWidth = Math.max(1, m * 0.018);
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.stroke();
+    };
+
+    const drawScallopStrip = (ctx, w, h, c) => {
+      const r = w * 0.12;
+      const trace = () => {
+        ctx.beginPath();
+        const iw = w / 2 - r;
+        const ih = h / 2 - r;
+        const n = Math.max(3, Math.round((ih * 2) / (r * 1.6)));
+        const stepY = (ih * 2) / n;
+        ctx.moveTo(-iw, -ih);
+        ctx.arc(0, -ih, iw, Math.PI, 0, false);
+        for (let i = 0; i < n; i++) ctx.arc(iw, -ih + stepY * (i + 0.5), stepY / 2, -Math.PI / 2, Math.PI / 2, false);
+        ctx.arc(0, ih, iw, 0, Math.PI, false);
+        for (let i = n - 1; i >= 0; i--) ctx.arc(-iw, -ih + stepY * (i + 0.5), stepY / 2, Math.PI / 2, Math.PI * 1.5, false);
+        ctx.closePath();
+      };
+      withClip(ctx, trace, () => fillDiagonal(ctx, w, h, c.butter, "rgba(255, 255, 255, 0.55)", Math.max(2, w * 0.12), -Math.PI / 4));
+      trace();
+      ctx.lineWidth = Math.max(1, w * 0.025);
+      ctx.strokeStyle = hexToRgba(c.accent, 0.4);
+      ctx.stroke();
+    };
+
+    const SCRAP_SHAPES = {
+      "polka-star": {
+        name: "polka star", aspect: 1, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const pts = starPoints(5, w * 0.49, w * 0.21, -Math.PI / 2, 0, h * 0.04);
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.pinkSoft, c.cocoaSoft, w * 0.1, Math.max(1, w * 0.018)));
+          tracePolygon(ctx, starPoints(5, w * 0.2, w * 0.085, -Math.PI / 2, 0, h * 0.04));
+          ctx.fillStyle = c.cocoaSoft;
+          ctx.fill();
+        }
+      },
+      "layered-star": {
+        name: "layered star", aspect: 1, size: 0.21,
+        draw: (ctx, w, h, c) => {
+          tracePolygon(ctx, starPoints(8, w * 0.5, w * 0.3, -Math.PI / 2 + 0.2));
+          ctx.fillStyle = c.cocoa;
+          ctx.fill();
+          const front = starPoints(5, w * 0.42, w * 0.19, -Math.PI / 2, 0, h * 0.03);
+          withClip(ctx, () => tracePolygon(ctx, front), () => fillPolka(ctx, w, h, c.accentSoft, c.accent, w * 0.09, Math.max(1, w * 0.016)));
+          tracePolygon(ctx, front);
+          ctx.lineWidth = Math.max(1, w * 0.025);
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = c.pinkSoft;
+          ctx.stroke();
+        }
+      },
+      "burst-star": {
+        name: "burst star", aspect: 1, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const pts = starPoints(8, w * 0.48, w * 0.26);
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.cream, c.pink, w * 0.09, Math.max(1, w * 0.016)));
+          tracePolygon(ctx, pts);
+          ctx.lineWidth = Math.max(1.2, w * 0.04);
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = c.pinkMid;
+          ctx.stroke();
+        }
+      },
+      sparkles: {
+        name: "sparkles", aspect: 1, size: 0.17,
+        draw: (ctx, w, h, c) => {
+          traceSparkle(ctx, -w * 0.08, h * 0.06, w * 0.4);
+          ctx.fillStyle = c.accent;
+          ctx.fill();
+          traceSparkle(ctx, w * 0.3, -h * 0.28, w * 0.18);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          traceSparkle(ctx, w * 0.32, h * 0.3, w * 0.11);
+          ctx.fillStyle = c.greenMid;
+          ctx.fill();
+          traceSparkle(ctx, -w * 0.08, h * 0.06, w * 0.13);
+          ctx.fillStyle = c.cream;
+          ctx.fill();
+        }
+      },
+      "gingham-heart": {
+        name: "gingham heart", aspect: 1.1, size: 0.18,
+        draw: (ctx, w, h, c) => {
+          const s = h * 0.52;
+          withClip(ctx, () => traceHeart(ctx, s), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.42), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.07)));
+          traceHeart(ctx, s);
+          ctx.lineWidth = Math.max(1.2, w * 0.03);
+          ctx.strokeStyle = c.pink;
+          ctx.stroke();
+        }
+      },
+      "polka-heart": {
+        name: "polka heart", aspect: 1.1, size: 0.18,
+        draw: (ctx, w, h, c) => {
+          const s = h * 0.52;
+          withClip(ctx, () => traceHeart(ctx, s), () => fillPolka(ctx, w, h, c.pinkMid, c.cream, w * 0.11, Math.max(1, w * 0.024)));
+          traceHeart(ctx, s);
+          ctx.lineWidth = Math.max(1.2, w * 0.03);
+          ctx.strokeStyle = c.pink;
+          ctx.stroke();
+        }
+      },
+      "pixel-heart": {
+        name: "pixel heart", aspect: 1, size: 0.15,
+        draw: (ctx, w, h, c) =>
+          drawPixelGrid(ctx, PIXEL_HEART, w, h, (ch) =>
+            ch === "o" ? c.pink : ch === "h" ? "#ffffff" : ch === "#" ? c.pinkMid : null
+          )
+      },
+      "gingham-bow": {
+        name: "gingham bow", aspect: 1.35, size: 0.22,
+        draw: (ctx, w, h, c) => drawBow(ctx, w, h, c, "gingham")
+      },
+      "polka-bow": {
+        name: "polka bow", aspect: 1.35, size: 0.22,
+        draw: (ctx, w, h, c) => drawBow(ctx, w, h, c, "polka")
+      },
+      "ribbon-tag": {
+        name: "gingham ribbon", aspect: 0.3, size: 0.26,
+        draw: (ctx, w, h, c) => {
+          const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [0, h * 0.36], [-w / 2, h / 2]];
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillGingham(ctx, w, h, c.butter, hexToRgba(c.pink, 0.4), hexToRgba(c.pink, 0.3), Math.max(2, w * 0.16)));
+          tracePolygon(ctx, pts);
+          ctx.lineWidth = Math.max(1, w * 0.06);
+          ctx.lineJoin = "round";
+          ctx.strokeStyle = c.pinkMid;
+          ctx.stroke();
+        }
+      },
+      "gingham-washi": {
+        name: "gingham washi", aspect: 4.2, size: 0.34,
+        draw: (ctx, w, h, c) => drawWashi(ctx, w, h, c, "gingham", 11)
+      },
+      "polka-washi": {
+        name: "polka washi", aspect: 4.2, size: 0.34,
+        draw: (ctx, w, h, c) => drawWashi(ctx, w, h, c, "polka", 23)
+      },
+      "clear-washi": {
+        name: "clear washi (letter tab)", aspect: 3.3, size: 0.3,
+        draw: (ctx, w, h, c) => drawWashi(ctx, w, h, c, "clear-pink", 37)
+      },
+      "clear-washi-green": {
+        name: "clear washi (matcha)", aspect: 3.3, size: 0.3,
+        draw: (ctx, w, h, c) => drawWashi(ctx, w, h, c, "clear-green", 41)
+      },
+      "glitch-arrow-left": {
+        name: "glitch arrow (left)", aspect: 1.45, size: 0.18,
+        draw: (ctx, w, h, c) => drawGlitchArrow(ctx, w, h, c, "left")
+      },
+      "glitch-arrow-right": {
+        name: "glitch arrow (right)", aspect: 1.45, size: 0.18,
+        draw: (ctx, w, h, c) => drawGlitchArrow(ctx, w, h, c, "right")
+      },
+      "torn-notebook": {
+        name: "torn notebook page", aspect: 0.8, size: 0.3,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "notebook", 101)
+      },
+      "torn-polka-page": {
+        name: "polka-dot torn page", aspect: 0.95, size: 0.3,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "polka-page", 202)
+      },
+      "torn-polka-scrap": {
+        name: "torn polka scrap", aspect: 1.15, size: 0.26,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "polka-scrap", 303)
+      },
+      "torn-gingham-scrap": {
+        name: "torn gingham scrap", aspect: 1, size: 0.26,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "gingham-scrap", 404)
+      },
+      "scallop-strip": {
+        name: "scalloped paper strip", aspect: 0.3, size: 0.3,
+        draw: (ctx, w, h, c) => drawScallopStrip(ctx, w, h, c)
+      }
+    };
+
+    // Alphabet beads: flat white "marshmallow" bead, one soft rim, letter in theme accent
+    const BEAD_ASPECT = 1.08;
+    const BEAD_FONT = '"Gaegu", "Varela Round", "Arial Rounded MT Bold", "Nunito", sans-serif';
+    const drawBead = (ctx, w, h, c, letter) => {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w * 0.47, h * 0.47, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#fffefb";
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, h * 0.05);
+      ctx.strokeStyle = "rgba(150, 119, 100, 0.28)";
+      ctx.stroke();
+      ctx.fillStyle = c.accent;
+      ctx.font = `700 ${Math.round(h * 0.66)}px ${BEAD_FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letter, 0, h * 0.04);
+    };
+
+    const getItemAspect = (stk) => {
+      if (stk.kind === "shape") return (SCRAP_SHAPES[stk.shape] || { aspect: 1 }).aspect;
+      if (stk.kind === "bead") return BEAD_ASPECT;
+      return stk.img && stk.img.width && stk.img.height ? stk.img.width / stk.img.height : 1;
     };
 
     const getStickerDrawBox = (stk, w, h) => {
       const baseBox = stk.size * Math.min(w, h);
-      const img = stk.img;
-      if (!img || !img.width || !img.height) {
-        return { cx: stk.x * w, cy: stk.y * h, dw: baseBox, dh: baseBox };
-      }
-      const scale = Math.min(baseBox / img.width, baseBox / img.height);
+      const aspect = getItemAspect(stk);
       return {
         cx: stk.x * w,
         cy: stk.y * h,
-        dw: img.width * scale,
-        dh: img.height * scale
+        dw: aspect >= 1 ? baseBox : baseBox * aspect,
+        dh: aspect >= 1 ? baseBox / aspect : baseBox
       };
     };
 
+    // On-canvas handle geometry (sized in CSS pixels so they stay finger-friendly)
+    const getCssScale = () => wpCanvas.width / (wpCanvas.clientWidth || wpCanvas.width);
+    const getHandleGeom = (box, w, h) => {
+      const k = getCssScale();
+      const pad = Math.max(12, Math.round(Math.min(w, h) * 0.012));
+      const r = Math.max(10, 7 * k);
+      return {
+        pad,
+        r,
+        hitR: Math.max(r * 1.6, 18 * k),
+        corner: { x: box.dw / 2 + pad, y: box.dh / 2 + pad },
+        rotate: { x: 0, y: -(box.dh / 2 + pad + 24 * k) }
+      };
+    };
+
+    const drawItemArt = (ctx, stk, dw, dh, pal) => {
+      if (stk.kind === "shape") {
+        const def = SCRAP_SHAPES[stk.shape];
+        if (def) def.draw(ctx, dw, dh, shapeColors(pal));
+        return;
+      }
+      if (stk.kind === "bead") {
+        drawBead(ctx, dw, dh, shapeColors(pal), stk.letter);
+      }
+    };
+
     const drawPlacedSticker = (ctx, stk, w, h, pal, isSelected, forExport) => {
-      if (!stk.img) return;
-      const { cx, cy, dw, dh } = getStickerDrawBox(stk, w, h);
+      const isVector = stk.kind === "shape" || stk.kind === "bead";
+      if (!isVector && !stk.img) return;
+      const box = getStickerDrawBox(stk, w, h);
+      const { cx, cy, dw, dh } = box;
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(stk.rot || 0);
 
-      // Soft warm shadow + cream die-cut halo
-      ctx.save();
-      ctx.shadowColor = "rgba(107, 78, 61, 0.22)";
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-      ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
-      ctx.restore();
-
-      ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
+      if (isVector) {
+        // Flat scrapbook paper: no drop shadow
+        ctx.save();
+        drawItemArt(ctx, stk, dw, dh, pal);
+        ctx.restore();
+      } else {
+        // Soft warm shadow under photo/character stickers
+        ctx.save();
+        ctx.shadowColor = "rgba(107, 78, 61, 0.22)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+        ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
+      }
 
       if (isSelected && !forExport) {
-        const pad = Math.max(12, Math.round(Math.min(w, h) * 0.012));
-        roundRectPath(ctx, -dw / 2 - pad, -dh / 2 - pad, dw + pad * 2, dh + pad * 2, 18);
-        ctx.lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.0045));
-        ctx.setLineDash([14, 10]);
+        const g = getHandleGeom(box, w, h);
+        const k = getCssScale();
+        roundRectPath(ctx, -dw / 2 - g.pad, -dh / 2 - g.pad, dw + g.pad * 2, dh + g.pad * 2, 18);
+        ctx.lineWidth = Math.max(3, 1.6 * k);
+        ctx.setLineDash([5 * k, 4 * k]);
         ctx.strokeStyle = pal.accent;
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Rotate handle stem + knob
+        ctx.beginPath();
+        ctx.moveTo(0, -dh / 2 - g.pad);
+        ctx.lineTo(g.rotate.x, g.rotate.y + g.r);
+        ctx.lineWidth = Math.max(2, 1.4 * k);
+        ctx.strokeStyle = pal.accent;
+        ctx.stroke();
+
+        const knob = (x, y) => {
+          ctx.beginPath();
+          ctx.arc(x, y, g.r, 0, Math.PI * 2);
+          ctx.fillStyle = pal.accent;
+          ctx.fill();
+          ctx.lineWidth = Math.max(2, 1.5 * k);
+          ctx.strokeStyle = "#fffdf6";
+          ctx.stroke();
+        };
+        knob(g.rotate.x, g.rotate.y);
+        ctx.beginPath();
+        ctx.arc(g.rotate.x, g.rotate.y, g.r * 0.5, -Math.PI * 0.9, Math.PI * 0.55);
+        ctx.lineWidth = Math.max(1.5, 1.1 * k);
+        ctx.strokeStyle = "#fffdf6";
+        ctx.stroke();
+
+        knob(g.corner.x, g.corner.y);
       }
       ctx.restore();
     };
@@ -2297,15 +2912,18 @@ document.addEventListener("DOMContentLoaded", () => {
           clipToBottomCircle(wpCtx, cx, cy, clipR);
         }
 
+        // `bottom` is the lowest point of each frame (as a fraction of r). The art's
+        // bottom edge is pushed slightly past it so the frame clips the art and it
+        // sits flush on the rim — no cream gap under Dimitri / Laios.
         const SHAPE_FIT = {
-          circle: { scale: 1.0,  yShift: 0.0,   bottom: 0.98, spread: 0.37, uploadPad: 1.02 },
-          heart:  { scale: 0.86, yShift: -0.08, bottom: 0.78, spread: 0.34, uploadPad: 1.02 },
-          star:   { scale: 0.84, yShift: 0.03,  bottom: 0.86, spread: 0.32, uploadPad: 1.1  },
-          square: { scale: 1.0,  yShift: 0.0,   bottom: 0.98, spread: 0.4,  uploadPad: 1.02 }
+          circle: { scale: 1.0,  yShift: 0.0,   bottom: 1.0,  spread: 0.37, uploadPad: 1.02 },
+          heart:  { scale: 0.86, yShift: -0.08, bottom: 0.92, spread: 0.34, uploadPad: 1.02 },
+          star:   { scale: 0.84, yShift: 0.03,  bottom: 0.95, spread: 0.32, uploadPad: 1.1  },
+          square: { scale: 1.0,  yShift: 0.0,   bottom: 1.0,  spread: 0.4,  uploadPad: 1.02 }
         };
         const fit = SHAPE_FIT[shape] || SHAPE_FIT.circle;
         const focusY = cy + r * fit.yShift;
-        const bottomAnchor = cy + r * fit.bottom;
+        const bottomAnchor = cy + r * fit.bottom + rimLine;
 
         if (isFullBgImage && loadedImgs[0]) {
           const img = loadedImgs[0];
@@ -2319,18 +2937,17 @@ document.addEventListener("DOMContentLoaded", () => {
             const isChibi = charList[0] ? Boolean(charList[0].isChibi) : true;
             const charW = r * (isChibi ? 1.88 : 1.72) * fit.scale;
             const charH = r * (isChibi ? 1.88 : 1.98) * fit.scale;
-            const bY = isChibi ? bottomAnchor - r * 0.03 : bottomAnchor + r * 0.06;
-            drawStickerImage(wpCtx, loadedImgs[0], cx, bY, charW, charH, 0);
+            drawStickerImage(wpCtx, loadedImgs[0], cx, bottomAnchor, charW, charH, 0, true);
           } else if (loadedImgs.length === 2) {
             const dx = r * fit.spread;
-            drawStickerImage(wpCtx, loadedImgs[0], cx - dx, bottomAnchor + r * 0.04, r * 1.12 * fit.scale, r * 1.72 * fit.scale, -0.04);
-            drawStickerImage(wpCtx, loadedImgs[1], cx + dx, bottomAnchor + r * 0.04, r * 1.12 * fit.scale, r * 1.72 * fit.scale, 0.04);
+            drawStickerImage(wpCtx, loadedImgs[0], cx - dx, bottomAnchor, r * 1.12 * fit.scale, r * 1.72 * fit.scale, -0.04, true);
+            drawStickerImage(wpCtx, loadedImgs[1], cx + dx, bottomAnchor, r * 1.12 * fit.scale, r * 1.72 * fit.scale, 0.04, true);
           } else if (loadedImgs.length >= 5) {
             drawStickerImage(wpCtx, loadedImgs[3], cx - r * 0.46 * fit.scale, focusY + r * 0.16, r * 0.72 * fit.scale, r * 0.98 * fit.scale, -0.05);
             drawStickerImage(wpCtx, loadedImgs[4], cx + r * 0.46 * fit.scale, focusY + r * 0.16, r * 0.72 * fit.scale, r * 0.98 * fit.scale, 0.05);
-            drawStickerImage(wpCtx, loadedImgs[0], cx - r * 0.38 * fit.scale, bottomAnchor + r * 0.02, r * 0.8 * fit.scale, r * 1.2 * fit.scale, -0.04);
-            drawStickerImage(wpCtx, loadedImgs[2], cx + r * 0.38 * fit.scale, bottomAnchor + r * 0.02, r * 0.8 * fit.scale, r * 1.2 * fit.scale, 0.04);
-            drawStickerImage(wpCtx, loadedImgs[1], cx, bottomAnchor + r * 0.04, r * 0.88 * fit.scale, r * 1.28 * fit.scale, 0);
+            drawStickerImage(wpCtx, loadedImgs[0], cx - r * 0.38 * fit.scale, bottomAnchor, r * 0.8 * fit.scale, r * 1.2 * fit.scale, -0.04, true);
+            drawStickerImage(wpCtx, loadedImgs[2], cx + r * 0.38 * fit.scale, bottomAnchor, r * 0.8 * fit.scale, r * 1.2 * fit.scale, 0.04, true);
+            drawStickerImage(wpCtx, loadedImgs[1], cx, bottomAnchor, r * 0.88 * fit.scale, r * 1.28 * fit.scale, 0, true);
           }
         }
         wpCtx.restore();
@@ -2460,11 +3077,51 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       paintWallpaperSync(forExport);
+      repaintTrayThumbs();
     };
 
     const syncStickerToolsUI = () => {
       if (!wpStickerTools) return;
       wpStickerTools.hidden = !selectedStickerId;
+    };
+
+    const STK_MIN = 0.04;
+    const STK_MAX = 0.95;
+
+    const addPlacedItem = (item) => {
+      const idx = placedStickers.length;
+      const jitterX = ((idx % 3) - 1) * 0.14;
+      const jitterY = (Math.floor(idx / 3) % 2) * 0.1;
+      const newStk = {
+        id: `wp-stk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        x: clampVal(0.5 + jitterX, 0.18, 0.82),
+        y: clampVal(0.28 + jitterY, 0.16, 0.72),
+        size: 0.25,
+        rot: 0,
+        ...item
+      };
+      // Beads tapped one after another line up left-to-right so words are easy to spell
+      const last = placedStickers[placedStickers.length - 1];
+      if (newStk.kind === "bead" && last && last.kind === "bead") {
+        const w = wpCanvas.width;
+        const h = wpCanvas.height;
+        const stepX = (last.size * Math.min(w, h) * 1.02) / w;
+        const stepY = (last.size * Math.min(w, h) * 1.1) / h;
+        newStk.size = last.size;
+        newStk.x = last.x + stepX;
+        newStk.y = last.y;
+        if (newStk.x > 0.94) {
+          newStk.x = 0.12;
+          newStk.y = clampVal(last.y + stepY, 0.05, 0.95);
+        }
+      } else if (newStk.kind === "bead") {
+        newStk.x = 0.3;
+        newStk.y = 0.12;
+      }
+      placedStickers.push(newStk);
+      selectedStickerId = newStk.id;
+      syncStickerToolsUI();
+      paintWallpaperSync(false);
     };
 
     const renderWpStickerTray = () => {
@@ -2486,22 +3143,7 @@ document.addEventListener("DOMContentLoaded", () => {
           audio.playBoop();
           const loaded = await loadImg(item.image);
           if (!loaded) return;
-          const idx = placedStickers.length;
-          const jitterX = ((idx % 3) - 1) * 0.14;
-          const jitterY = (Math.floor(idx / 3) % 2) * 0.1;
-          const newStk = {
-            id: `wp-stk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-            src: item.image,
-            img: loaded,
-            x: clampVal(0.5 + jitterX, 0.18, 0.82),
-            y: clampVal(0.28 + jitterY, 0.16, 0.72),
-            size: 0.25,
-            rot: 0
-          };
-          placedStickers.push(newStk);
-          selectedStickerId = newStk.id;
-          syncStickerToolsUI();
-          paintWallpaperSync(false);
+          addPlacedItem({ kind: "image", src: item.image, img: loaded });
         });
 
         wpStickerTray.appendChild(btn);
@@ -2513,13 +3155,97 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     renderWpStickerTray();
 
-    // Drag stickers & calendar directly on #wp-canvas (Mouse + Touch Pointer Events)
+    // Shape + bead trays: thumbnails are drawn with the same code as the wallpaper,
+    // so they always match the current palette.
+    const wpShapeTray = document.getElementById("wp-shape-tray");
+    const wpBeadTray = document.getElementById("wp-bead-tray");
+    const thumbCanvases = [];
+
+    const paintThumb = (canvas, stk) => {
+      const pal = getWallpaperPalette(wpThemeEl.value);
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const aspect = getItemAspect(stk);
+      const box = W * (stk.kind === "bead" ? 0.86 : 0.8);
+      const dw = aspect >= 1 ? box : box * aspect;
+      const dh = aspect >= 1 ? box / aspect : box;
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      drawItemArt(ctx, stk, dw, dh, pal);
+      ctx.restore();
+    };
+
+    const repaintTrayThumbs = () => {
+      thumbCanvases.forEach(({ canvas, stk }) => paintThumb(canvas, stk));
+    };
+
+    const makeTrayButton = (stk, label, className, px) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = className;
+      btn.title = `Add ${label} to wallpaper`;
+      btn.setAttribute("aria-label", `Add ${label} to wallpaper`);
+      const canvas = document.createElement("canvas");
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(px * dpr);
+      canvas.height = Math.round(px * dpr);
+      btn.appendChild(canvas);
+      thumbCanvases.push({ canvas, stk });
+      paintThumb(canvas, stk);
+      btn.addEventListener("click", () => {
+        audio.playBoop();
+        addPlacedItem({ ...stk });
+      });
+      return btn;
+    };
+
+    if (wpShapeTray) {
+      Object.entries(SCRAP_SHAPES).forEach(([key, def]) => {
+        wpShapeTray.appendChild(
+          makeTrayButton({ kind: "shape", shape: key, size: def.size }, def.name, "wp-tray-thumb wp-shape-thumb", 48)
+        );
+      });
+    }
+    if (wpBeadTray) {
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((letter) => {
+        const stk = { kind: "bead", letter, size: 0.085 };
+        const btn = makeTrayButton(stk, `letter ${letter} bead`, "wp-bead-thumb", 34);
+        wpBeadTray.appendChild(btn);
+      });
+    }
+    // Repaint once the cute bead font has loaded
+    if (document.fonts && document.fonts.load) {
+      Promise.all([
+        document.fonts.load('700 32px "Gaegu"'),
+        document.fonts.load('32px "Varela Round"')
+      ])
+        .catch(() => {})
+        .then(() => {
+          repaintTrayThumbs();
+          paintWallpaperSync(false);
+        });
+    }
+
+    // Drag / resize / rotate stickers & drag the calendar directly on #wp-canvas
     const getCanvasCoords = (e) => {
+      // Measure against the content box (the canvas has a CSS border) so taps land exactly
       const rect = wpCanvas.getBoundingClientRect();
+      const innerW = wpCanvas.clientWidth || rect.width;
+      const innerH = wpCanvas.clientHeight || rect.height;
       return {
-        cx: ((e.clientX - rect.left) / rect.width) * wpCanvas.width,
-        cy: ((e.clientY - rect.top) / rect.height) * wpCanvas.height
+        cx: ((e.clientX - rect.left - wpCanvas.clientLeft) / innerW) * wpCanvas.width,
+        cy: ((e.clientY - rect.top - wpCanvas.clientTop) / innerH) * wpCanvas.height
       };
+    };
+
+    const toLocal = (stk, box, cx, cy) => {
+      const dx = cx - box.cx;
+      const dy = cy - box.cy;
+      const cos = Math.cos(-(stk.rot || 0));
+      const sin = Math.sin(-(stk.rot || 0));
+      return { rx: dx * cos - dy * sin, ry: dx * sin + dy * cos };
     };
 
     const hitTestSticker = (cx, cy) => {
@@ -2529,12 +3255,7 @@ document.addEventListener("DOMContentLoaded", () => {
       for (let i = placedStickers.length - 1; i >= 0; i--) {
         const stk = placedStickers[i];
         const box = getStickerDrawBox(stk, w, h);
-        const dx = cx - box.cx;
-        const dy = cy - box.cy;
-        const cos = Math.cos(-(stk.rot || 0));
-        const sin = Math.sin(-(stk.rot || 0));
-        const rx = dx * cos - dy * sin;
-        const ry = dx * sin + dy * cos;
+        const { rx, ry } = toLocal(stk, box, cx, cy);
         if (Math.abs(rx) <= box.dw / 2 + pad && Math.abs(ry) <= box.dh / 2 + pad) {
           return { stk, index: i, box };
         }
@@ -2542,8 +3263,90 @@ document.addEventListener("DOMContentLoaded", () => {
       return null;
     };
 
+    const hitTestHandle = (cx, cy) => {
+      const stk = placedStickers.find((s) => s.id === selectedStickerId);
+      if (!stk) return null;
+      const w = wpCanvas.width;
+      const h = wpCanvas.height;
+      const box = getStickerDrawBox(stk, w, h);
+      const g = getHandleGeom(box, w, h);
+      const { rx, ry } = toLocal(stk, box, cx, cy);
+      if (Math.hypot(rx - g.rotate.x, ry - g.rotate.y) <= g.hitR) return { type: "rotate", stk, box };
+      if (Math.hypot(rx - g.corner.x, ry - g.corner.y) <= g.hitR) return { type: "resize", stk, box };
+      return null;
+    };
+
+    const snapAngle = (a) => {
+      const quarter = Math.PI / 2;
+      const nearest = Math.round(a / quarter) * quarter;
+      return Math.abs(a - nearest) < 0.06 ? nearest : a;
+    };
+
+    const activePointers = new Map();
+    let pinchState = null;
+
+    const beginPinch = () => {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return false;
+      const [a, b] = pts;
+      if (!selectedStickerId) {
+        const hit =
+          hitTestSticker((a.cx + b.cx) / 2, (a.cy + b.cy) / 2) || hitTestSticker(a.cx, a.cy) || hitTestSticker(b.cx, b.cy);
+        if (hit) {
+          selectedStickerId = hit.stk.id;
+          syncStickerToolsUI();
+        }
+      }
+      const stk = placedStickers.find((s) => s.id === selectedStickerId);
+      if (!stk) return false;
+      pinchState = {
+        id: stk.id,
+        startDist: Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy)),
+        startAngle: Math.atan2(b.cy - a.cy, b.cx - a.cx),
+        initSize: stk.size,
+        initRot: stk.rot || 0
+      };
+      dragState = null;
+      return true;
+    };
+
     wpCanvas.addEventListener("pointerdown", (e) => {
-      const { cx, cy } = getCanvasCoords(e);
+      const pt = getCanvasCoords(e);
+      activePointers.set(e.pointerId, pt);
+      try {
+        wpCanvas.setPointerCapture(e.pointerId);
+      } catch (err) {}
+
+      if (activePointers.size >= 2) {
+        if (activePointers.size === 2 && beginPinch()) {
+          wpCanvas.classList.add("is-dragging");
+          paintWallpaperSync(false);
+        }
+        return;
+      }
+
+      const { cx, cy } = pt;
+      const handle = hitTestHandle(cx, cy);
+      if (handle) {
+        if (handle.type === "rotate") {
+          dragState = {
+            type: "rotate",
+            id: handle.stk.id,
+            startAngle: Math.atan2(cy - handle.box.cy, cx - handle.box.cx),
+            initRot: handle.stk.rot || 0
+          };
+        } else {
+          dragState = {
+            type: "resize",
+            id: handle.stk.id,
+            startDist: Math.max(1, Math.hypot(cx - handle.box.cx, cy - handle.box.cy)),
+            initSize: handle.stk.size
+          };
+        }
+        wpCanvas.classList.add("is-dragging");
+        return;
+      }
+
       const hit = hitTestSticker(cx, cy);
       if (hit) {
         // Bring tapped sticker to the front
@@ -2557,7 +3360,7 @@ document.addEventListener("DOMContentLoaded", () => {
           offsetX: cx - hit.box.cx,
           offsetY: cy - hit.box.cy
         };
-        wpCanvas.setPointerCapture(e.pointerId);
+        wpCanvas.classList.add("is-dragging");
         paintWallpaperSync(false);
         return;
       }
@@ -2577,7 +3380,7 @@ document.addEventListener("DOMContentLoaded", () => {
           initDx: calOffset.dx,
           initDy: calOffset.dy
         };
-        wpCanvas.setPointerCapture(e.pointerId);
+        wpCanvas.classList.add("is-dragging");
         paintWallpaperSync(false);
         return;
       }
@@ -2590,33 +3393,90 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     wpCanvas.addEventListener("pointermove", (e) => {
-      if (!dragState) return;
-      const { cx, cy } = getCanvasCoords(e);
+      if (!activePointers.has(e.pointerId)) return;
+      const pt = getCanvasCoords(e);
+      activePointers.set(e.pointerId, pt);
       const w = wpCanvas.width;
       const h = wpCanvas.height;
 
-      if (dragState.type === "sticker") {
-        const stk = placedStickers.find((s) => s.id === dragState.id);
-        if (!stk) return;
+      if (pinchState) {
+        const stk = placedStickers.find((s) => s.id === pinchState.id);
+        const pts = Array.from(activePointers.values());
+        if (!stk || pts.length < 2) return;
+        const [a, b] = pts;
+        const dist = Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy));
+        const angle = Math.atan2(b.cy - a.cy, b.cx - a.cx);
+        stk.size = clampVal(pinchState.initSize * (dist / pinchState.startDist), STK_MIN, STK_MAX);
+        stk.rot = snapAngle(pinchState.initRot + (angle - pinchState.startAngle));
+        paintWallpaperSync(false);
+        return;
+      }
+
+      if (!dragState) return;
+      const { cx, cy } = pt;
+      const stk = dragState.id ? placedStickers.find((s) => s.id === dragState.id) : null;
+
+      if (dragState.type === "sticker" && stk) {
         stk.x = clampVal((cx - dragState.offsetX) / w, 0.04, 0.96);
         stk.y = clampVal((cy - dragState.offsetY) / h, 0.04, 0.96);
-        paintWallpaperSync(false);
+      } else if (dragState.type === "resize" && stk) {
+        const box = getStickerDrawBox(stk, w, h);
+        const dist = Math.max(1, Math.hypot(cx - box.cx, cy - box.cy));
+        stk.size = clampVal(dragState.initSize * (dist / dragState.startDist), STK_MIN, STK_MAX);
+      } else if (dragState.type === "rotate" && stk) {
+        const box = getStickerDrawBox(stk, w, h);
+        const angle = Math.atan2(cy - box.cy, cx - box.cx);
+        stk.rot = snapAngle(dragState.initRot + (angle - dragState.startAngle));
       } else if (dragState.type === "calendar") {
         calOffset.dx = clampVal(dragState.initDx + (cx - dragState.startX) / w, -0.75, 0.75);
         calOffset.dy = clampVal(dragState.initDy + (cy - dragState.startY) / h, -0.75, 0.75);
-        paintWallpaperSync(false);
+      } else {
+        return;
       }
+      paintWallpaperSync(false);
     });
 
     const endWpDrag = (e) => {
-      if (!dragState) return;
+      activePointers.delete(e.pointerId);
       if (wpCanvas.hasPointerCapture && wpCanvas.hasPointerCapture(e.pointerId)) {
         wpCanvas.releasePointerCapture(e.pointerId);
       }
-      dragState = null;
+      if (pinchState && activePointers.size < 2) {
+        pinchState = null;
+        dragState = null;
+      }
+      if (activePointers.size === 0) {
+        dragState = null;
+        wpCanvas.classList.remove("is-dragging");
+      }
     };
     wpCanvas.addEventListener("pointerup", endWpDrag);
     wpCanvas.addEventListener("pointercancel", endWpDrag);
+
+    // Mouse wheel / trackpad pinch over a sticker resizes it (Shift + wheel rotates)
+    wpCanvas.addEventListener(
+      "wheel",
+      (e) => {
+        const { cx, cy } = getCanvasCoords(e);
+        const hit = hitTestSticker(cx, cy);
+        if (!hit) return;
+        e.preventDefault();
+        const stk = hit.stk;
+        if (selectedStickerId !== stk.id) {
+          selectedStickerId = stk.id;
+          syncStickerToolsUI();
+        }
+        const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+        const delta = (e.deltaY || e.deltaX) * unit;
+        if (e.shiftKey) {
+          stk.rot = snapAngle((stk.rot || 0) + delta * 0.004);
+        } else {
+          stk.size = clampVal(stk.size * Math.exp(-delta * 0.0018), STK_MIN, STK_MAX);
+        }
+        paintWallpaperSync(false);
+      },
+      { passive: false }
+    );
 
     // Sticker mini-toolbar actions
     const modifySelectedSticker = (fn) => {
@@ -2629,12 +3489,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (wpStkSmaller) {
       wpStkSmaller.addEventListener("click", () =>
-        modifySelectedSticker((s) => { s.size = Math.max(0.1, s.size - 0.035); })
+        modifySelectedSticker((s) => { s.size = Math.max(STK_MIN, s.size / 1.15); })
       );
     }
     if (wpStkBigger) {
       wpStkBigger.addEventListener("click", () =>
-        modifySelectedSticker((s) => { s.size = Math.min(0.68, s.size + 0.035); })
+        modifySelectedSticker((s) => { s.size = Math.min(STK_MAX, s.size * 1.15); })
       );
     }
     if (wpStkRotL) {
@@ -3157,21 +4017,46 @@ document.addEventListener("DOMContentLoaded", () => {
     await openPrizeModalFor(key);
   };
 
-  // ---------- GAME 1: LAIOS FINDS FALIN! DUNGEON MAZE ----------
+  // ---------- GAME 1: LAIOS FINDS FALIN! 3-FLOOR DARK DUNGEON MAZE ----------
   const mazeDiffEl = document.getElementById("maze-diff");
+  const mazeLevelEl = document.getElementById("maze-level-text");
 
   if (mazeCanvas) {
     const mCtx = mazeCanvas.getContext("2d");
-    const MAZE_SIZES = { medium: 17, hard: 21, expert: 25 };
+    const VIEW = 15; // Scrolling camera shows only 15x15 cells at a time
+    const CELL = mazeCanvas.width / VIEW;
+    const MAZE_LEVELS = {
+      1: { grid: 31, light: 4.5, bias: 0.6, compass: true, name: "Floor 1 — Dim Corridors" },
+      2: { grid: 41, light: 3.4, bias: 0.5, compass: true, name: "Floor 2 — Lantern Light" },
+      3: { grid: 51, light: 2.5, bias: 0.4, compass: false, name: "Floor 3 — Pitch Dark" }
+    };
 
-    let GRID = 21;
-    let CELL = mazeCanvas.width / GRID;
+    let floorsCleared = 0;
+    try {
+      floorsCleared = Math.max(0, Math.min(3, Number(localStorage.getItem("gift-maze-floors")) || 0));
+    } catch (e) {}
+    if (unlockedPrizes.maze) floorsCleared = 3;
+
+    let mazeLevel = Math.min(3, floorsCleared + 1);
+    let GRID = MAZE_LEVELS[mazeLevel].grid;
     let mazeGrid = [];
     let player = { x: 1, y: 1, facingLeft: false };
     let goal = { x: GRID - 2, y: GRID - 2 };
     let visitedTrail = new Set();
+    let activePath = [{ x: 1, y: 1 }];
+    let seenCells = new Set();
     let steps = 0;
     let wonCurrent = false;
+    let advanceTimer = null;
+    let autoWalkTimer = null;
+    let glideTimer = null;
+    let tapTarget = null;
+
+    const saveFloors = () => {
+      try {
+        localStorage.setItem("gift-maze-floors", String(floorsCleared));
+      } catch (e) {}
+    };
 
     const laiosSprite = new Image();
     const falinSprite = new Image();
@@ -3187,24 +4072,31 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Challenging Growing-Tree Perfect Maze (0 shortcut loops + deceptive branches + BFS farthest goal!)
-    const generateMaze = (gridSize) => {
+    const syncLevelSelect = () => {
+      if (mazeDiffEl) {
+        Array.from(mazeDiffEl.options).forEach((opt) => {
+          const lv = Number(opt.value);
+          const base = MAZE_LEVELS[lv].name;
+          opt.disabled = lv > floorsCleared + 1;
+          opt.textContent =
+            lv <= floorsCleared ? `${base} ✓` : lv > floorsCleared + 1 ? `🔒 ${base}` : base;
+        });
+        mazeDiffEl.value = String(mazeLevel);
+      }
+      if (mazeLevelEl) mazeLevelEl.textContent = `${mazeLevel} / 3`;
+    };
+
+    // Growing-Tree perfect maze (no shortcut loops) + BFS farthest goal
+    const generateMaze = (gridSize, bias) => {
       const grid = Array.from({ length: gridSize }, () => Array(gridSize).fill(1));
       const active = [[1, 1]];
       grid[1][1] = 0;
-
-      const dirs = [
-        [0, -2], [2, 0], [0, 2], [-2, 0]
-      ];
+      const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
 
       while (active.length > 0) {
-        // 72% newest cell (long twisty corridors) + 28% random cell (tricky branching dead-ends!)
         const pickIdx =
-          Math.random() < 0.72
-            ? active.length - 1
-            : Math.floor(Math.random() * active.length);
+          Math.random() < bias ? active.length - 1 : Math.floor(Math.random() * active.length);
         const [cx, cy] = active[pickIdx];
-
         const shuffled = dirs.slice().sort(() => Math.random() - 0.5);
         let carved = false;
         for (const [dx, dy] of shuffled) {
@@ -3218,34 +4110,40 @@ document.addEventListener("DOMContentLoaded", () => {
             break;
           }
         }
-        if (!carved) {
-          active.splice(pickIdx, 1);
-        }
+        if (!carved) active.splice(pickIdx, 1);
       }
 
-      // BFS from (1, 1) to place Falin at the strictly farthest reachable cell in the whole labyrinth!
       const dist = Array.from({ length: gridSize }, () => Array(gridSize).fill(-1));
       const queue = [[1, 1]];
       dist[1][1] = 0;
       let farthest = { x: gridSize - 2, y: gridSize - 2, d: 0 };
-
       for (let head = 0; head < queue.length; head++) {
         const [qx, qy] = queue[head];
         const d = dist[qy][qx];
-        if (d > farthest.d) {
-          farthest = { x: qx, y: qy, d };
-        }
+        if (d > farthest.d) farthest = { x: qx, y: qy, d };
         for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
           const nx = qx + dx;
           const ny = qy + dy;
-          if (nx > 0 && ny > 0 && nx < gridSize - 1 && ny < gridSize - 1 && grid[ny][nx] === 0 && dist[ny][nx] === -1) {
+          if (grid[ny] && grid[ny][nx] === 0 && dist[ny][nx] === -1) {
             dist[ny][nx] = d + 1;
             queue.push([nx, ny]);
           }
         }
       }
-
       return { grid, goal: { x: farthest.x, y: farthest.y } };
+    };
+
+    const revealAround = () => {
+      const r = MAZE_LEVELS[mazeLevel].light;
+      const ri = Math.ceil(r);
+      for (let dy = -ri; dy <= ri; dy++) {
+        for (let dx = -ri; dx <= ri; dx++) {
+          if (Math.hypot(dx, dy) > r) continue;
+          const x = player.x + dx;
+          const y = player.y + dy;
+          if (x >= 0 && y >= 0 && x < GRID && y < GRID) seenCells.add(`${x},${y}`);
+        }
+      }
     };
 
     const drawMazeRoundedRect = (x, y, w, h, r) => {
@@ -3259,32 +4157,43 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.closePath();
     };
 
+    const getCamera = () => {
+      const half = Math.floor(VIEW / 2);
+      return {
+        camX: Math.max(0, Math.min(GRID - VIEW, player.x - half)),
+        camY: Math.max(0, Math.min(GRID - VIEW, player.y - half))
+      };
+    };
+
+    const mazePrompt = () => (mazeLevel < 3 ? "find the stairs..." : "find falin...");
+
     const drawMaze = () => {
+      if (!mazeGrid.length) return;
       const pal = typeof getMazePalette === "function"
         ? getMazePalette(activeThemeKey)
         : {
-            bg: "#fff7ee",
-            cream: "#fffcf3",
-            lime: "#c6e86a",
-            limeSoft: "#eef9cc",
-            accent: "#e87234",
-            pink: "#f06d88",
-            pinkSoft: "#ffdce3",
-            cocoa: "#6b4232"
+            bg: "#fff7ee", cream: "#fffcf3", lime: "#c6e86a", limeSoft: "#eef9cc",
+            accent: "#e87234", pink: "#f06d88", pinkSoft: "#ffdce3", cocoa: "#6b4232"
           };
+      const cfg = MAZE_LEVELS[mazeLevel];
+      const W = mazeCanvas.width;
+      const { camX, camY } = getCamera();
+      const activePathSet = new Set(activePath.map((p) => `${p.x},${p.y}`));
 
       mCtx.fillStyle = pal.cream;
-      mCtx.fillRect(0, 0, mazeCanvas.width, mazeCanvas.height);
+      mCtx.fillRect(0, 0, W, W);
 
-      const wallPad = Math.max(1, CELL * 0.055);
-      const wallRad = Math.max(3, CELL * 0.22);
-      const strokeW = Math.max(1.25, CELL * 0.065);
+      const wallPad = CELL * 0.06;
+      const wallRad = CELL * 0.22;
+      const strokeW = Math.max(1.5, CELL * 0.06);
 
-      for (let y = 0; y < GRID; y++) {
-        for (let x = 0; x < GRID; x++) {
-          const px = x * CELL;
-          const py = y * CELL;
-
+      // 1. Tiles
+      for (let vy = 0; vy < VIEW; vy++) {
+        for (let vx = 0; vx < VIEW; vx++) {
+          const x = camX + vx;
+          const y = camY + vy;
+          const px = vx * CELL;
+          const py = vy * CELL;
           if (mazeGrid[y][x] === 1) {
             drawMazeRoundedRect(px + wallPad, py + wallPad, CELL - wallPad * 2, CELL - wallPad * 2, wallRad);
             mCtx.fillStyle = pal.lime;
@@ -3292,58 +4201,122 @@ document.addEventListener("DOMContentLoaded", () => {
             mCtx.lineWidth = strokeW;
             mCtx.strokeStyle = pal.cocoa;
             mCtx.stroke();
-
-            if (CELL >= 20) {
-              drawMazeRoundedRect(px + wallPad + 2.5, py + wallPad + 2, CELL - wallPad * 2 - 5, Math.max(3, CELL * 0.16), 2);
-              mCtx.fillStyle = "rgba(255, 255, 255, 0.45)";
-              mCtx.fill();
-            }
+            drawMazeRoundedRect(px + wallPad + 3, py + wallPad + 2.5, CELL - wallPad * 2 - 6, CELL * 0.15, 2);
+            mCtx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            mCtx.fill();
           } else {
             mCtx.fillStyle = pal.limeSoft;
             mCtx.beginPath();
-            mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(1.4, CELL * 0.075), 0, Math.PI * 2);
+            mCtx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.07, 0, Math.PI * 2);
             mCtx.fill();
-
-            if (visitedTrail.has(`${x},${y}`) && !(x === player.x && y === player.y) && !(x === goal.x && y === goal.y)) {
-              mCtx.fillStyle = pal.pinkSoft;
-              mCtx.beginPath();
-              mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(3, CELL * 0.18), 0, Math.PI * 2);
-              mCtx.fill();
-              mCtx.fillStyle = pal.pink;
-              mCtx.beginPath();
-              mCtx.arc(px + CELL / 2, py + CELL / 2, Math.max(1.6, CELL * 0.09), 0, Math.PI * 2);
-              mCtx.fill();
+            if (visitedTrail.has(`${x},${y}`) && !(x === player.x && y === player.y)) {
+              if (activePathSet.has(`${x},${y}`)) {
+                // Current route from the start: bright pink breadcrumbs.
+                mCtx.fillStyle = pal.pinkSoft;
+                mCtx.beginPath();
+                mCtx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.18, 0, Math.PI * 2);
+                mCtx.fill();
+                mCtx.fillStyle = pal.pink;
+                mCtx.beginPath();
+                mCtx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.082, 0, Math.PI * 2);
+                mCtx.fill();
+              } else {
+                // Already explored & left behind: soft grey history dots.
+                mCtx.fillStyle = "rgba(107, 78, 61, 0.16)";
+                mCtx.beginPath();
+                mCtx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.13, 0, Math.PI * 2);
+                mCtx.fill();
+                mCtx.fillStyle = "rgba(107, 78, 61, 0.34)";
+                mCtx.beginPath();
+                mCtx.arc(px + CELL / 2, py + CELL / 2, CELL * 0.055, 0, Math.PI * 2);
+                mCtx.fill();
+              }
             }
           }
         }
       }
 
-      // Goal: Falin (slightly larger than cell so she's super clear & easy to spot!)
-      const gx = goal.x * CELL + CELL / 2;
-      const gy = goal.y * CELL + CELL / 2;
-      mCtx.save();
-      mCtx.fillStyle = pal.pinkSoft;
-      mCtx.beginPath();
-      mCtx.arc(gx, gy, CELL * 0.56, 0, Math.PI * 2);
-      mCtx.fill();
-      mCtx.lineWidth = 2;
-      mCtx.setLineDash([4, 3]);
-      mCtx.strokeStyle = pal.pink;
-      mCtx.stroke();
-      mCtx.setLineDash([]);
-      mCtx.restore();
-
-      if (falinSprite.complete && falinSprite.naturalWidth > 0) {
-        const s = CELL * 1.18;
-        const sc = Math.min(s / falinSprite.width, s / falinSprite.height);
-        const dw = falinSprite.width * sc;
-        const dh = falinSprite.height * sc;
-        mCtx.drawImage(falinSprite, gx - dw / 2, gy - dh / 2, dw, dh);
+      // 2. Lantern fog of war (unexplored = dark, explored-but-far = dim)
+      for (let vy = 0; vy < VIEW; vy++) {
+        for (let vx = 0; vx < VIEW; vx++) {
+          const x = camX + vx;
+          const y = camY + vy;
+          const d = Math.hypot(x - player.x, y - player.y);
+          let alpha = 0;
+          if (!seenCells.has(`${x},${y}`)) {
+            alpha = 0.95;
+          } else if (d > cfg.light - 0.6) {
+            alpha = Math.min(0.62, 0.28 + (d - cfg.light + 0.6) * 0.12);
+          }
+          if (alpha > 0) {
+            mCtx.fillStyle = `rgba(48, 33, 27, ${alpha})`;
+            mCtx.fillRect(vx * CELL, vy * CELL, CELL + 0.5, CELL + 0.5);
+          }
+        }
       }
 
-      // Player: Laios
-      const lx = player.x * CELL + CELL / 2;
-      const ly = player.y * CELL + CELL / 2;
+      // 3. Goal: stairs on floors 1–2, Falin on floor 3 (only once discovered!)
+      const gvx = goal.x - camX;
+      const gvy = goal.y - camY;
+      const goalInView = gvx >= 0 && gvy >= 0 && gvx < VIEW && gvy < VIEW;
+      const goalSeen = seenCells.has(`${goal.x},${goal.y}`);
+      if (goalInView && goalSeen) {
+        const gx = gvx * CELL + CELL / 2;
+        const gy = gvy * CELL + CELL / 2;
+        mCtx.save();
+        mCtx.fillStyle = pal.pinkSoft;
+        mCtx.beginPath();
+        mCtx.arc(gx, gy, CELL * 0.56, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.lineWidth = 2;
+        mCtx.setLineDash([4, 3]);
+        mCtx.strokeStyle = pal.pink;
+        mCtx.stroke();
+        mCtx.setLineDash([]);
+        mCtx.restore();
+
+        if (mazeLevel < 3) {
+          // Cute little staircase going down
+          const sw = CELL * 0.62;
+          const sh = CELL * 0.16;
+          for (let i = 0; i < 3; i++) {
+            const w = sw * (1 - i * 0.22);
+            drawMazeRoundedRect(gx - w / 2, gy - sh * 1.5 + i * sh, w, sh * 0.9, 2);
+            mCtx.fillStyle = pal.accent;
+            mCtx.fill();
+            mCtx.lineWidth = 1.5;
+            mCtx.strokeStyle = pal.cocoa;
+            mCtx.stroke();
+          }
+        } else if (falinSprite.complete && falinSprite.naturalWidth > 0) {
+          const s = CELL * 1.18;
+          const sc = Math.min(s / falinSprite.width, s / falinSprite.height);
+          const dw = falinSprite.width * sc;
+          const dh = falinSprite.height * sc;
+          mCtx.drawImage(falinSprite, gx - dw / 2, gy - dh / 2, dw, dh);
+        }
+      }
+
+      // 4. Tap-to-walk destination pulse
+      if (tapTarget) {
+        const tvx = tapTarget.x - camX;
+        const tvy = tapTarget.y - camY;
+        if (tvx >= 0 && tvy >= 0 && tvx < VIEW && tvy < VIEW) {
+          mCtx.save();
+          mCtx.strokeStyle = pal.pink;
+          mCtx.lineWidth = 2.5;
+          mCtx.setLineDash([5, 4]);
+          mCtx.beginPath();
+          mCtx.arc(tvx * CELL + CELL / 2, tvy * CELL + CELL / 2, CELL * 0.34, 0, Math.PI * 2);
+          mCtx.stroke();
+          mCtx.setLineDash([]);
+          mCtx.restore();
+        }
+      }
+
+      // 5. Laios with lantern ring
+      const lx = (player.x - camX) * CELL + CELL / 2;
+      const ly = (player.y - camY) * CELL + CELL / 2;
       mCtx.save();
       mCtx.fillStyle = pal.bg;
       mCtx.beginPath();
@@ -3352,7 +4325,6 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.lineWidth = 2.2;
       mCtx.strokeStyle = pal.accent;
       mCtx.stroke();
-
       if (laiosSprite.complete && laiosSprite.naturalWidth > 0) {
         const s = CELL * 1.18;
         const sc = Math.min(s / laiosSprite.width, s / laiosSprite.height);
@@ -3363,47 +4335,109 @@ document.addEventListener("DOMContentLoaded", () => {
         mCtx.drawImage(laiosSprite, -dw / 2, -dh / 2, dw, dh);
       }
       mCtx.restore();
+
+      // 6. Heart compass on floors 1–2 only (points the general direction — walls still get in the way!)
+      if (cfg.compass && !(goalInView && goalSeen)) {
+        const ang = Math.atan2(goal.y - player.y, goal.x - player.x);
+        const rr = W / 2 - 22;
+        const cx = W / 2 + Math.cos(ang) * rr;
+        const cy = W / 2 + Math.sin(ang) * rr;
+        mCtx.save();
+        mCtx.translate(cx, cy);
+        mCtx.rotate(ang);
+        mCtx.beginPath();
+        mCtx.moveTo(18, 0);
+        mCtx.lineTo(4, -9);
+        mCtx.lineTo(4, 9);
+        mCtx.closePath();
+        mCtx.fillStyle = pal.pink;
+        mCtx.fill();
+        mCtx.restore();
+        mCtx.save();
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, 12, 0, Math.PI * 2);
+        mCtx.fillStyle = pal.pinkSoft;
+        mCtx.fill();
+        mCtx.lineWidth = 2;
+        mCtx.strokeStyle = pal.cocoa;
+        mCtx.stroke();
+        mCtx.fillStyle = pal.pink;
+        mCtx.font = '700 14px "Pixelify Sans", sans-serif';
+        mCtx.textAlign = "center";
+        mCtx.textBaseline = "middle";
+        mCtx.fillText("♡", cx, cy + 1);
+        mCtx.restore();
+      }
     };
 
     renderMazeCallback = drawMaze;
 
+    const mazeToastEl = document.getElementById("maze-toast");
+    let mazeToastTimer = null;
+    const showMazeToast = (text) => {
+      if (!mazeToastEl) return;
+      mazeToastEl.textContent = text;
+      mazeToastEl.hidden = false;
+      mazeToastEl.classList.remove("is-show");
+      void mazeToastEl.offsetWidth;
+      mazeToastEl.classList.add("is-show");
+      clearTimeout(mazeToastTimer);
+      mazeToastTimer = setTimeout(() => {
+        mazeToastEl.classList.remove("is-show");
+        mazeToastEl.hidden = true;
+      }, 1700);
+    };
+
+    const cancelAutoWalk = () => {
+      if (autoWalkTimer) {
+        clearTimeout(autoWalkTimer);
+        autoWalkTimer = null;
+      }
+      if (glideTimer) {
+        clearTimeout(glideTimer);
+        glideTimer = null;
+      }
+      tapTarget = null;
+    };
+
     const resetMaze = () => {
-      const diffKey = (mazeDiffEl && mazeDiffEl.value) || "hard";
-      GRID = MAZE_SIZES[diffKey] || 21;
-      CELL = mazeCanvas.width / GRID;
-      const built = generateMaze(GRID);
+      cancelAutoWalk();
+      if (advanceTimer) {
+        clearTimeout(advanceTimer);
+        advanceTimer = null;
+      }
+      const cfg = MAZE_LEVELS[mazeLevel];
+      GRID = cfg.grid;
+      const built = generateMaze(GRID, cfg.bias);
       mazeGrid = built.grid;
       goal = built.goal;
       player = { x: 1, y: 1, facingLeft: false };
       visitedTrail = new Set(["1,1"]);
+      activePath = [{ x: 1, y: 1 }];
+      seenCells = new Set();
+      revealAround();
       steps = 0;
       wonCurrent = false;
       if (mazeStepsEl) mazeStepsEl.textContent = "0";
-      if (mazeStatusEl) mazeStatusEl.textContent = "exploring...";
+      if (mazeStatusEl) {
+        mazeStatusEl.textContent = mazePrompt();
+      }
+      syncLevelSelect();
       drawMaze();
     };
 
-    const MAZE_DELTAS = {
-      up: [0, -1],
-      down: [0, 1],
-      left: [-1, 0],
-      right: [1, 0]
-    };
+    const MAZE_DELTAS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const canWalk = (x, y) => x >= 0 && y >= 0 && x < GRID && y < GRID && mazeGrid[y][x] === 0;
 
-    const canWalk = (x, y) =>
-      x >= 0 && y >= 0 && x < GRID && y < GRID && mazeGrid[y][x] === 0;
-
-    const movePlayer = (dir, silentWall = false) => {
+    const movePlayer = (dir, silentWall = false, silentStep = false) => {
       if (wonCurrent) return false;
       const delta = MAZE_DELTAS[dir];
       if (!delta) return false;
-
       if (dir === "left") player.facingLeft = true;
       if (dir === "right") player.facingLeft = false;
 
       const nx = player.x + delta[0];
       const ny = player.y + delta[1];
-
       if (!canWalk(nx, ny)) {
         if (!silentWall) audio.playClick();
         drawMaze();
@@ -3414,38 +4448,152 @@ document.addEventListener("DOMContentLoaded", () => {
       player.y = ny;
       steps++;
       visitedTrail.add(`${nx},${ny}`);
+      // Keep the active route as the path from start to player. Stepping back
+      // pops the old cell; unexplored branches keep the route continuous.
+      const prev = activePath[activePath.length - 2];
+      if (prev && prev.x === nx && prev.y === ny) {
+        activePath.pop();
+      } else {
+        activePath.push({ x: nx, y: ny });
+      }
+      revealAround();
       if (mazeStepsEl) mazeStepsEl.textContent = String(steps);
-      audio.playBoop();
+      if (!silentStep) audio.playBoop();
       drawMaze();
 
       if (nx === goal.x && ny === goal.y) {
         wonCurrent = true;
-        if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! ★";
         audio.playGiftChime();
-        setTimeout(() => unlockPrize("maze"), 240);
+        if (mazeLevel > floorsCleared) {
+          floorsCleared = mazeLevel;
+          saveFloors();
+        }
+        if (mazeLevel < 3) {
+          if (mazeStatusEl) mazeStatusEl.textContent = `floor ${mazeLevel} cleared! ★`;
+          syncLevelSelect();
+          advanceTimer = setTimeout(() => {
+            mazeLevel += 1;
+            resetMaze();
+          }, 1500);
+        } else {
+          if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! ★";
+          syncLevelSelect();
+          setTimeout(() => unlockPrize("maze"), 260);
+        }
       }
       return true;
     };
 
-    // Swipe-to-glide: glides down straight corridors until hitting a wall, junction, or Falin!
+    // Swipe-to-glide along straight corridors until a junction or wall
     const glidePlayer = (dir) => {
       const delta = MAZE_DELTAS[dir];
       if (!delta) return;
       if (!movePlayer(dir)) return;
-
       const perp = delta[0] !== 0 ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
       const stepGlide = () => {
+        glideTimer = null;
         if (wonCurrent) return;
-        const hasSideBranch = perp.some(([px, py]) => canWalk(player.x + px, player.y + py));
-        if (hasSideBranch) return;
+        if (perp.some(([px, py]) => canWalk(player.x + px, player.y + py))) return;
         if (!canWalk(player.x + delta[0], player.y + delta[1])) return;
         movePlayer(dir, true);
-        if (!wonCurrent) setTimeout(stepGlide, 55);
+        if (!wonCurrent) glideTimer = setTimeout(stepGlide, 55);
       };
-      setTimeout(stepGlide, 55);
+      glideTimer = setTimeout(stepGlide, 55);
     };
 
-    // Hold-to-repeat on D-pad buttons (smooth for 17x17, 21x21, and 25x25 mazes!)
+    // BFS shortest route for tap-to-walk (the maze is a perfect tree, so the
+    // path is unique, but BFS keeps it correct if the generator ever changes).
+    const findPathTo = (tx, ty) => {
+      const targetKey = `${tx},${ty}`;
+      // Only auto-walk through corridors the player has actually revealed.
+      // This keeps tap-to-walk from acting like an omniscient maze solver.
+      if (!canWalk(tx, ty) || !seenCells.has(targetKey)) return null;
+      if (tx === player.x && ty === player.y) return [];
+      const startKey = `${player.x},${player.y}`;
+      const cameFrom = new Map();
+      cameFrom.set(startKey, null);
+      const queue = [[player.x, player.y]];
+      const dirs = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+      while (queue.length) {
+        const [cx, cy] = queue.shift();
+        if (cx === tx && cy === ty) {
+          const path = [];
+          let key = `${cx},${cy}`;
+          while (key && key !== startKey) {
+            const [px, py] = key.split(",").map(Number);
+            path.push({ x: px, y: py });
+            const prev = cameFrom.get(key);
+            key = prev ? `${prev.x},${prev.y}` : null;
+          }
+          return path.reverse();
+        }
+        for (const [dx, dy] of dirs) {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          const nk = `${nx},${ny}`;
+          if (canWalk(nx, ny) && seenCells.has(nk) && !cameFrom.has(nk)) {
+            cameFrom.set(nk, { x: cx, y: cy });
+            queue.push([nx, ny]);
+          }
+        }
+      }
+      return null;
+    };
+
+    const autoWalkTo = (tx, ty) => {
+      const path = findPathTo(tx, ty);
+      if (!path) {
+        audio.playClick();
+        showMazeToast("can't reach there yet — explore first! ♡");
+        return;
+      }
+      if (path.length === 0) {
+        audio.playClick();
+        return;
+      }
+      cancelAutoWalk();
+      tapTarget = { x: tx, y: ty };
+      audio.playBoop();
+      if (mazeStatusEl) mazeStatusEl.textContent = "walking there...";
+      drawMaze();
+      let index = 0;
+      const step = () => {
+        autoWalkTimer = null;
+        if (wonCurrent) {
+          tapTarget = null;
+          return;
+        }
+        if (index >= path.length) {
+          tapTarget = null;
+          if (mazeStatusEl) mazeStatusEl.textContent = mazePrompt();
+          drawMaze();
+          return;
+        }
+        const next = path[index++];
+        const dx = next.x - player.x;
+        const dy = next.y - player.y;
+        let dir = null;
+        for (const key of Object.keys(MAZE_DELTAS)) {
+          const [ddx, ddy] = MAZE_DELTAS[key];
+          if (ddx === dx && ddy === dy) dir = key;
+        }
+        if (!dir || !movePlayer(dir, true, true)) {
+          tapTarget = null;
+          if (mazeStatusEl) mazeStatusEl.textContent = mazePrompt();
+          drawMaze();
+          return;
+        }
+        if (!wonCurrent) {
+          autoWalkTimer = setTimeout(step, 78);
+        } else {
+          tapTarget = null;
+          drawMaze();
+        }
+      };
+      autoWalkTimer = setTimeout(step, 55);
+    };
+
+
     document.querySelectorAll(".dpad-btn[data-dir]").forEach((btn) => {
       let holdTimer = null;
       const stopHold = () => {
@@ -3456,6 +4604,7 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       btn.addEventListener("pointerdown", (e) => {
         e.preventDefault();
+        cancelAutoWalk();
         stopHold();
         movePlayer(btn.dataset.dir);
         holdTimer = setInterval(() => {
@@ -3473,7 +4622,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if (prizeModal && !prizeModal.hidden) return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
       const map = {
         ArrowUp: "up", w: "up", W: "up",
         ArrowDown: "down", s: "down", S: "down",
@@ -3483,29 +4631,84 @@ document.addEventListener("DOMContentLoaded", () => {
       const dir = map[e.key];
       if (!dir) return;
       if (e.key.startsWith("Arrow")) e.preventDefault();
+      cancelAutoWalk();
       movePlayer(dir);
     });
 
     let swipeStart = null;
+
+    const canvasCellAt = (e) => {
+      const rect = mazeCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const style = getComputedStyle(mazeCanvas);
+      const bl = parseFloat(style.borderLeftWidth) || 0;
+      const br = parseFloat(style.borderRightWidth) || 0;
+      const bt = parseFloat(style.borderTopWidth) || 0;
+      const bb = parseFloat(style.borderBottomWidth) || 0;
+      const innerW = rect.width - bl - br;
+      const innerH = rect.height - bt - bb;
+      if (innerW <= 0 || innerH <= 0) return null;
+      const px = ((e.clientX - rect.left - bl) / innerW) * mazeCanvas.width;
+      const py = ((e.clientY - rect.top - bt) / innerH) * mazeCanvas.height;
+      if (px < 0 || py < 0 || px >= mazeCanvas.width || py >= mazeCanvas.height) return null;
+      const { camX, camY } = getCamera();
+      return {
+        x: camX + Math.floor(px / CELL),
+        y: camY + Math.floor(py / CELL)
+      };
+    };
+
     mazeCanvas.addEventListener("pointerdown", (e) => {
-      swipeStart = { x: e.clientX, y: e.clientY };
+      cancelAutoWalk();
+      swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      try {
+        mazeCanvas.setPointerCapture(e.pointerId);
+      } catch (err) {}
     });
+
     mazeCanvas.addEventListener("pointerup", (e) => {
       if (!swipeStart) return;
       const dx = e.clientX - swipeStart.x;
       const dy = e.clientY - swipeStart.y;
       swipeStart = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        glidePlayer(dx > 0 ? "right" : "left");
-      } else {
-        glidePlayer(dy > 0 ? "down" : "up");
+      try {
+        if (mazeCanvas.hasPointerCapture && mazeCanvas.hasPointerCapture(e.pointerId)) {
+          mazeCanvas.releasePointerCapture(e.pointerId);
+        }
+      } catch (err) {}
+
+      const dist = Math.max(Math.abs(dx), Math.abs(dy));
+      if (dist < 18) {
+        // Tap a revealed floor tile: find a route and walk there automatically.
+        const target = canvasCellAt(e);
+        if (!target) return;
+        if (!seenCells.has(`${target.x},${target.y}`)) {
+          audio.playClick();
+          showMazeToast("too dark! explore closer first ★");
+          return;
+        }
+        if (!canWalk(target.x, target.y)) {
+          audio.playClick();
+          showMazeToast("that's a wall! tap an open path ♡");
+          return;
+        }
+        autoWalkTo(target.x, target.y);
+        return;
       }
+      if (dist < 22) return;
+      if (Math.abs(dx) > Math.abs(dy)) glidePlayer(dx > 0 ? "right" : "left");
+      else glidePlayer(dy > 0 ? "down" : "up");
+    });
+
+    mazeCanvas.addEventListener("pointercancel", () => {
+      swipeStart = null;
     });
 
     if (mazeDiffEl) {
       mazeDiffEl.addEventListener("change", () => {
         audio.playClick();
+        const lv = Number(mazeDiffEl.value) || 1;
+        mazeLevel = Math.min(lv, floorsCleared + 1, 3);
         resetMaze();
       });
     }
@@ -3702,19 +4905,98 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const isPuzzleSolved = () => puzTiles.every((val, idx) => val === idx);
 
+    // Slide the tile at boardIdx into the gap (if it touches the gap)
+    const slideTile = (boardIdx) => {
+      if (puzSolved) return false;
+      const emptyIdx = puzTiles.indexOf(8);
+      if (!getNeighbors(emptyIdx).includes(boardIdx)) {
+        audio.playClick();
+        return false;
+      }
+      [puzTiles[emptyIdx], puzTiles[boardIdx]] = [puzTiles[boardIdx], puzTiles[emptyIdx]];
+      puzMoves++;
+      if (puzMovesEl) puzMovesEl.textContent = String(puzMoves);
+      audio.playBoop();
+
+      if (isPuzzleSolved()) {
+        puzSolved = true;
+        if (puzStatusText) puzStatusText.textContent = "picture complete! ★";
+        renderPuzzleBoard();
+        audio.playGiftChime();
+        setTimeout(() => unlockPrize("puzzle"), 300);
+      } else {
+        renderPuzzleBoard();
+      }
+      return true;
+    };
+
+    // A swipe right moves the tile on the gap's LEFT into it, etc.
+    const SWIPE_SOURCE = {
+      right: { dc: -1, dr: 0 },
+      left: { dc: 1, dr: 0 },
+      down: { dc: 0, dr: -1 },
+      up: { dc: 0, dr: 1 }
+    };
+    const slideBySwipe = (dir) => {
+      if (puzSolved) return;
+      const emptyIdx = puzTiles.indexOf(8);
+      const src = SWIPE_SOURCE[dir];
+      const col = (emptyIdx % 3) + src.dc;
+      const row = Math.floor(emptyIdx / 3) + src.dr;
+      if (col < 0 || col > 2 || row < 0 || row > 2) {
+        audio.playClick();
+        return;
+      }
+      slideTile(row * 3 + col);
+    };
+
+    let suppressTileClick = false;
+    let puzSwipe = null;
+    puzzleBoardEl.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary) return;
+      suppressTileClick = false; // a fresh press is never a leftover swipe
+      puzSwipe = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    });
+    puzzleBoardEl.addEventListener("pointercancel", () => {
+      puzSwipe = null;
+    });
+    puzzleBoardEl.addEventListener("pointerup", (e) => {
+      if (!puzSwipe || puzSwipe.id !== e.pointerId) return;
+      const dx = e.clientX - puzSwipe.x;
+      const dy = e.clientY - puzSwipe.y;
+      puzSwipe = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; // a tap — the click handler does it
+      // It was a swipe: make sure the click that follows doesn't also count as a tap
+      suppressTileClick = true;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        slideBySwipe(dx > 0 ? "right" : "left");
+      } else {
+        slideBySwipe(dy > 0 ? "down" : "up");
+      }
+    });
+
     const renderPuzzleBoard = () => {
       puzzleBoardEl.innerHTML = "";
       puzTiles.forEach((tileVal, boardIdx) => {
         const isEmpty = tileVal === 8 && !puzSolved;
+        if (isEmpty) {
+          // A plain div (not a disabled button) so swipes that start on the gap still register
+          const gap = document.createElement("div");
+          gap.className = "puz-tile puz-tile--empty";
+          gap.setAttribute("aria-hidden", "true");
+          puzzleBoardEl.appendChild(gap);
+          return;
+        }
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = isEmpty ? "puz-tile puz-tile--empty" : "puz-tile";
-        btn.disabled = isEmpty || puzSolved;
+        btn.className = "puz-tile";
+        btn.disabled = puzSolved;
 
-        if (!isEmpty && tileImages[tileVal]) {
+        if (tileImages[tileVal]) {
           const img = document.createElement("img");
           img.src = tileImages[tileVal];
           img.alt = `Puzzle tile ${tileVal + 1}`;
+          img.draggable = false;
           btn.appendChild(img);
 
           if (showTileNums && !puzSolved) {
@@ -3723,30 +5005,15 @@ document.addEventListener("DOMContentLoaded", () => {
             num.textContent = String(tileVal + 1);
             btn.appendChild(num);
           }
-
-          btn.addEventListener("click", () => {
-            if (puzSolved) return;
-            const emptyIdx = puzTiles.indexOf(8);
-            if (!getNeighbors(emptyIdx).includes(boardIdx)) {
-              audio.playClick();
-              return;
-            }
-            [puzTiles[emptyIdx], puzTiles[boardIdx]] = [puzTiles[boardIdx], puzTiles[emptyIdx]];
-            puzMoves++;
-            if (puzMovesEl) puzMovesEl.textContent = String(puzMoves);
-            audio.playBoop();
-
-            if (isPuzzleSolved()) {
-              puzSolved = true;
-              if (puzStatusText) puzStatusText.textContent = "picture complete! ★";
-              renderPuzzleBoard();
-              audio.playGiftChime();
-              setTimeout(() => unlockPrize("puzzle"), 300);
-            } else {
-              renderPuzzleBoard();
-            }
-          });
         }
+
+        btn.addEventListener("click", () => {
+          if (suppressTileClick) {
+            suppressTileClick = false;
+            return;
+          }
+          slideTile(boardIdx);
+        });
 
         puzzleBoardEl.appendChild(btn);
       });
@@ -3771,7 +5038,7 @@ document.addEventListener("DOMContentLoaded", () => {
       puzMoves = 0;
       puzSolved = false;
       if (puzMovesEl) puzMovesEl.textContent = "0";
-      if (puzStatusText) puzStatusText.textContent = "tap any tile touching the empty square!";
+      if (puzStatusText) puzStatusText.textContent = "tap or swipe a tile into the empty square!";
       renderPuzzleBoard();
     };
 

@@ -26,5 +26,15 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
   - `strawberry-matcha`: Pastel strawberry pink × matcha green
 - Change `defaultTheme` at the top of `script.js` to pick which one opens first.
 
-## 4. Sharing With Jackjack
+## 4. Wallpaper Studio Extras (📅 wallpaper tab)
+- **Character frames:** Dimitri, Laios and the chibis sit flush on the bottom of the circle / heart / star / square frame, in both the preview and the downloaded PNG.
+- **Scrapbook shapes:** polka / layered / burst stars, sparkles, gingham & polka hearts, pixel heart, gingham & polka bows, gingham ribbon, gingham & polka washi, clear washi (like the letter-tab tape, pink or matcha), glitch arrows (left/right), torn notebook page, polka-dot torn page, torn polka scrap, torn gingham scrap and scalloped paper strip. Everything is drawn in the selected palette and recolors when you switch themes, including shapes already on the wallpaper. Paper pieces have no dark outline, and shapes have no drop shadow.
+- **Alphabet beads A–Z:** flat white beads with cute Gaegu lettering in the theme accent colour. Letters tapped one after another line up so you can spell names.
+- **Editing on the preview:** drag to move. Resize with the **corner dot**, a **two-finger pinch**, the **mouse wheel**, or **− / +**. Rotate with the **top round handle**, a **two-finger twist**, **Shift + wheel**, or **↺ / ↻**. Everything exports into the downloaded PNG.
+
+## 5. Mini Game Controls
+- **Dungeon Maze:** 3 dark floors (Dim Corridors → Lantern Light → Pitch Dark) with lantern fog of war and a scrolling camera. Find the stairs on floors 1 & 2 (a heart compass points the way), then rescue Falin on floor 3. Arrow keys, WASD, hold the D-pad, or swipe to glide. **Tap a revealed tile** to auto-walk there, only through corridors you've already lit up; taps into the dark or on walls show a little message. Pink dots are your current route, grey dots are steps you've already explored.
+- **Sliding Puzzle:** tap a tile next to the empty square, or **swipe toward the gap** to slide the neighbouring tile in.
+
+## 6. Sharing With Jackjack
 When you're ready to send the gift, drag and drop the entire `christmas-gift-site` folder onto **Netlify Drop** (`app.netlify.com/drop`) or publish it on **GitHub Pages** for a free shareable link!

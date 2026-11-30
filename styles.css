@@ -3169,3 +3169,117 @@ body {
     animation: none;
   }
 }
+
+/* =========================================================
+   WALLPAPER STUDIO: SCRAPBOOK SHAPES + ALPHABET BEADS
+   ========================================================= */
+.wp-tray-note {
+  font-family: var(--font-hand);
+  font-size: 14px;
+  color: var(--cocoa-soft);
+}
+
+.wp-shape-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+  max-height: 184px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wp-shape-thumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  padding: 3px;
+}
+
+.wp-shape-thumb canvas,
+.wp-bead-thumb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wp-bead-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 2px;
+}
+
+.wp-bead-thumb {
+  width: 38px;
+  height: 38px;
+  padding: 1px;
+  border: 1.5px dashed var(--cocoa-faint);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.wp-bead-thumb:hover,
+.wp-bead-thumb:focus-visible {
+  transform: translateY(-2px) scale(1.08);
+  background: var(--butter);
+}
+
+@media (max-width: 520px) {
+  .wp-shape-tray {
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  }
+  .wp-bead-thumb {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* =========================================================
+   MAZE TAP-TO-GO TOAST + PUZZLE SWIPE
+   ========================================================= */
+.maze-board-wrap {
+  position: relative;
+}
+
+.maze-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  transform: translate(-50%, 6px);
+  max-width: calc(100% - 40px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2.5px solid var(--cocoa);
+  background: var(--cream);
+  box-shadow: var(--shadow-pop);
+  font-family: var(--font-hand);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--strawberry-deep);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.maze-toast[hidden] {
+  display: none;
+}
+
+.maze-toast.is-show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.puzzle-board {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

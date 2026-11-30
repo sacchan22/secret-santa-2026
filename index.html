@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Varela+Round&family=Pixelify+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -129,7 +129,7 @@
       <header class="window-topbar">
         <div class="address-bar">
           <span class="address-dot theme-fruit" aria-hidden="true">🍓</span>
-          <span class="address-text" id="address-text">merry-christmas.gift/jackjack</span>
+          <span class="address-text" id="address-text">merry-christmas/jackjack</span>
           <span class="address-heart" aria-hidden="true">♡</span>
         </div>
 
@@ -399,23 +399,28 @@
 
           <!-- GAME 1: LAIOS FINDS FALIN! DUNGEON MAZE -->
           <div class="subgame-view" id="subgame-maze">
-            <p class="subgame-blurb">guide laios through the pastel dungeon to rescue falin &amp; save your downloadable prize drawing!</p>
+            <p class="subgame-blurb">guide laios down all 3 dark dungeon floors to rescue falin &amp; unlock your downloadable prize drawing!</p>
             <div class="maze-layout">
               <div class="maze-board-wrap">
                 <canvas id="maze-canvas" width="525" height="525" aria-label="Laios and Falin dungeon maze game"></canvas>
+                <div class="maze-toast" id="maze-toast" role="status" aria-live="polite" hidden></div>
               </div>
 
               <aside class="maze-sidebar">
                 <label class="maze-diff-row">
-                  <span class="wp-label">difficulty</span>
-                  <select id="maze-diff" class="wp-select maze-diff-select" aria-label="Maze difficulty">
-                    <option value="medium">Medium (17 × 17)</option>
-                    <option value="hard" selected>Hard (21 × 21) ★</option>
-                    <option value="expert">Expert (25 × 25)</option>
+                  <span class="wp-label">dungeon floor</span>
+                  <select id="maze-diff" class="wp-select maze-diff-select" aria-label="Dungeon floor">
+                    <option value="1" selected>Floor 1 — Dim Corridors</option>
+                    <option value="2">Floor 2 — Lantern Light</option>
+                    <option value="3">Floor 3 — Pitch Dark</option>
                   </select>
                 </label>
 
                 <div class="maze-hud">
+                  <div class="stat-row">
+                    <span class="stat-key">floor</span>
+                    <span class="stat-val" id="maze-level-text">1 / 3</span>
+                  </div>
                   <div class="stat-row">
                     <span class="stat-key">steps</span>
                     <span class="stat-val" id="maze-steps">0</span>
@@ -434,7 +439,7 @@
                   <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
                 </div>
 
-                <p class="maze-hint">arrow keys, WASD, hold D-pad, or swipe to glide!</p>
+                <p class="maze-hint">find the stairs on floors 1 &amp; 2, then rescue falin in the dark on floor 3! arrow keys / WASD / D-pad / swipe, or tap an explored tile to auto-walk — only through corridors you've already revealed. pink dots = your current route, grey dots = steps already explored.</p>
 
                 <div class="maze-actions">
                   <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>
@@ -480,7 +485,7 @@
               <aside class="puzzle-ref-card">
                 <span class="puzzle-ref-label">★ goal picture ★</span>
                 <img id="puz-ref-img" src="assets/characters/fruits-basket.jpg" alt="Target puzzle picture" class="puzzle-ref-img" />
-                <p class="maze-hint" id="puz-status-text">tap any tile touching the empty square!</p>
+                <p class="maze-hint" id="puz-status-text">tap or swipe a tile into the empty square!</p>
               </aside>
             </div>
           </div>
@@ -735,7 +740,7 @@
                 <div class="wp-preview-frame">
                   <canvas id="wp-canvas" width="1170" height="2532" aria-label="Interactive calendar wallpaper preview"></canvas>
                 </div>
-                <p class="wp-drag-hint">tip: drag the calendar card or stickers directly on the preview!</p>
+                <p class="wp-drag-hint">tip: drag the calendar or stickers on the preview • corner dot / pinch / mouse wheel to resize • top handle / two-finger twist to rotate</p>
               </div>
 
               <!-- Selected draggable sticker mini-toolbar -->
@@ -755,6 +760,28 @@
                   <label class="mini-pill-btn wp-tray-add-btn" for="sticker-upload-input">+ upload</label>
                 </div>
                 <div class="wp-sticker-tray" id="wp-sticker-tray">
+                  <!-- Populated by script.js -->
+                </div>
+              </div>
+
+              <!-- Scrapbook vector shapes (recolor with the wallpaper palette) -->
+              <div class="wp-deco-tray wp-deco-tray--shapes">
+                <div class="wp-deco-tray__head">
+                  <span>✂ scrapbook shapes</span>
+                  <span class="wp-tray-note">follows your palette ♡</span>
+                </div>
+                <div class="wp-shape-tray" id="wp-shape-tray">
+                  <!-- Populated by script.js -->
+                </div>
+              </div>
+
+              <!-- Alphabet beads A-Z -->
+              <div class="wp-deco-tray wp-deco-tray--beads">
+                <div class="wp-deco-tray__head">
+                  <span>ABC alphabet beads</span>
+                  <span class="wp-tray-note">tap letters to spell!</span>
+                </div>
+                <div class="wp-bead-tray" id="wp-bead-tray">
                   <!-- Populated by script.js -->
                 </div>
               </div>
