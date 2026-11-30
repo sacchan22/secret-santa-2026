@@ -47,9 +47,9 @@ const GIFT_CONFIG = {
   letterGreeting: "Merry Christmas, {name}!",
   letterSignoffLine: "warm holiday wishes,",
   letterParagraphs: [
-    "I hope we get to talk more and become friends! I haven't been very active this year since things have been pretty busy, but I'm really hoping to chat more with you and everyone.",
+    "I've been pretty busy and haven't been very active this year, but I'd really love to change that. I hope we get to talk more and become friends, and I'm looking forward to chatting more with everyone too!",
     "I hope you have a wonderful Christmas with your friends and loved ones ♡",
-    "Feel free to check out the mini games and the other tabs too — there are a few little surprises waiting for you!"
+    "Feel free to check out the mini games and the other tabs too. There are a few little surprises waiting for you!"
   ],
 
   // Optional local MP3 override for the default music button (leave "" for built-in cozy holiday carol!)
