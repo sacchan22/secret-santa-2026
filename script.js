@@ -2555,6 +2555,7 @@ document.addEventListener("DOMContentLoaded", () => {
         r,
         hitR: Math.max(r * 1.6, 18 * k),
         corner: { x: box.dw / 2 + pad, y: box.dh / 2 + pad },
+        close: { x: -(box.dw / 2 + pad), y: -(box.dh / 2 + pad) },
         rotate: { x: 0, y: -(box.dh / 2 + pad + 24 * k) }
       };
     };
@@ -2631,6 +2632,25 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.stroke();
 
         knob(g.corner.x, g.corner.y);
+
+        // Remove (×) button on the top-left corner
+        ctx.beginPath();
+        ctx.arc(g.close.x, g.close.y, g.r * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = pal.cocoa || "#6b4e3d";
+        ctx.fill();
+        ctx.lineWidth = Math.max(2, 1.5 * k);
+        ctx.strokeStyle = "#fffdf6";
+        ctx.stroke();
+        const xr = g.r * 0.45;
+        ctx.beginPath();
+        ctx.moveTo(g.close.x - xr, g.close.y - xr);
+        ctx.lineTo(g.close.x + xr, g.close.y + xr);
+        ctx.moveTo(g.close.x + xr, g.close.y - xr);
+        ctx.lineTo(g.close.x - xr, g.close.y + xr);
+        ctx.lineCap = "round";
+        ctx.lineWidth = Math.max(2.5, 1.6 * k);
+        ctx.strokeStyle = "#fffdf6";
+        ctx.stroke();
       }
       ctx.restore();
     };
@@ -3308,6 +3328,16 @@ document.addEventListener("DOMContentLoaded", () => {
       return null;
     };
 
+    function removeSelectedSticker() {
+      if (!selectedStickerId) return;
+      audio.playClick();
+      placedStickers = placedStickers.filter((s) => s.id !== selectedStickerId);
+      selectedStickerId = null;
+      dragState = null;
+      syncStickerToolsUI();
+      paintWallpaperSync(false);
+    }
+
     const hitTestHandle = (cx, cy) => {
       const stk = placedStickers.find((s) => s.id === selectedStickerId);
       if (!stk) return null;
@@ -3316,6 +3346,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const box = getStickerDrawBox(stk, w, h);
       const g = getHandleGeom(box, w, h);
       const { rx, ry } = toLocal(stk, box, cx, cy);
+      if (Math.hypot(rx - g.close.x, ry - g.close.y) <= g.hitR) return { type: "remove", stk, box };
       if (Math.hypot(rx - g.rotate.x, ry - g.rotate.y) <= g.hitR) return { type: "rotate", stk, box };
       if (Math.hypot(rx - g.corner.x, ry - g.corner.y) <= g.hitR) return { type: "resize", stk, box };
       return null;
@@ -3372,6 +3403,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const { cx, cy } = pt;
       const handle = hitTestHandle(cx, cy);
+      if (handle && handle.type === "remove") {
+        activePointers.delete(e.pointerId);
+        removeSelectedSticker();
+        return;
+      }
       if (handle) {
         if (handle.type === "rotate") {
           dragState = {
@@ -3553,14 +3589,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
     if (wpStkDelete) {
-      wpStkDelete.addEventListener("click", () => {
-        if (!selectedStickerId) return;
-        audio.playClick();
-        placedStickers = placedStickers.filter((s) => s.id !== selectedStickerId);
-        selectedStickerId = null;
-        syncStickerToolsUI();
-        paintWallpaperSync(false);
-      });
+      wpStkDelete.addEventListener("click", () => removeSelectedSticker());
     }
 
     if (wpResetLayoutBtn) {
