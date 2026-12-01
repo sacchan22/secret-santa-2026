@@ -3346,6 +3346,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const box = getStickerDrawBox(stk, w, h);
       const g = getHandleGeom(box, w, h);
       const { rx, ry } = toLocal(stk, box, cx, cy);
+      // Taps on the item itself always drag it (small items would otherwise hit a handle)
+      if (Math.abs(rx) <= box.dw / 2 && Math.abs(ry) <= box.dh / 2) return null;
       if (Math.hypot(rx - g.close.x, ry - g.close.y) <= g.hitR) return { type: "remove", stk, box };
       if (Math.hypot(rx - g.rotate.x, ry - g.rotate.y) <= g.hitR) return { type: "rotate", stk, box };
       if (Math.hypot(rx - g.corner.x, ry - g.corner.y) <= g.hitR) return { type: "resize", stk, box };
