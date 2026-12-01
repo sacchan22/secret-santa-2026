@@ -2241,6 +2241,59 @@ body {
   background: var(--cream-warm);
 }
 
+.wp-month-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+/* month dropdown on its own line, then ◀ year ▶ underneath */
+.wp-month-row .wp-select {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.wp-month-row .wp-year {
+  width: auto;
+  flex: 1 1 60px;
+  min-width: 0;
+  text-align: center;
+}
+.wp-month-step {
+  flex: 0 0 auto;
+  min-width: 34px;
+  padding-left: 0;
+  padding-right: 0;
+}
+.wp-preview-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.wp-nav-label {
+  min-width: 150px;
+  text-align: center;
+  font-family: var(--font-game);
+  font-size: 15px;
+  color: var(--cocoa);
+}
+.wp-mark-btn.is-active {
+  background: var(--strawberry-deep);
+  color: #fffdf6;
+}
+.wp-day-text {
+  width: 120px;
+  max-width: 40vw;
+  padding: 6px 10px;
+  border: 2px solid var(--cocoa-soft);
+  border-radius: 10px;
+  background: #fffdf6;
+  color: var(--cocoa);
+  font: inherit;
+  font-size: 15px;
+}
+
 .wp-sticker-tools[hidden] {
   display: none;
 }
@@ -3081,6 +3134,19 @@ body {
 
 #wp-canvas.is-dragging {
   cursor: grabbing;
+}
+
+/* Zoomed preview: canvas grows to nearly the full screen height */
+.wp-preview-stage.is-zoomed #wp-canvas {
+  max-height: 86vh;
+}
+.wp-zoom-btn {
+  margin-left: 4px;
+  font-size: 13px;
+}
+.wp-zoom-btn[aria-pressed="true"] {
+  background: var(--strawberry-deep);
+  color: #fffdf6;
 }
 
 /* =========================================================

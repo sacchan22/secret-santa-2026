@@ -632,13 +632,28 @@
 
           <div class="wallpaper-layout">
             <aside class="wp-controls">
-              <label class="wp-field">
+              <div class="wp-field">
                 <span class="wp-label">month</span>
-                <select id="wp-month" class="wp-select">
-                  <!-- Filled by script.js: this month + the next 23 -->
-                  <option value="2026-12">December 2026</option>
-                </select>
-              </label>
+                <div class="wp-month-row">
+                  <select id="wp-month" class="wp-select" aria-label="Month">
+                    <option value="0">January</option>
+                    <option value="1">February</option>
+                    <option value="2">March</option>
+                    <option value="3">April</option>
+                    <option value="4">May</option>
+                    <option value="5">June</option>
+                    <option value="6">July</option>
+                    <option value="7">August</option>
+                    <option value="8">September</option>
+                    <option value="9">October</option>
+                    <option value="10">November</option>
+                    <option value="11">December</option>
+                  </select>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-month-prev" aria-label="Previous month">◀</button>
+                  <input type="number" id="wp-year" class="wp-num wp-year" min="1900" max="2200" step="1" value="2026" aria-label="Year" />
+                  <button type="button" class="dock-btn wp-month-step" id="wp-month-next" aria-label="Next month">▶</button>
+                </div>
+              </div>
 
               <label class="wp-field">
                 <span class="wp-label">size</span>
@@ -730,20 +745,37 @@
 
             <div class="wp-right-col">
               <div class="wp-preview-stage">
+                <div class="wp-preview-nav">
+                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-prev" aria-label="Previous month">◀</button>
+                  <span class="wp-nav-label" id="wp-nav-label">DECEMBER 2026</span>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-next" aria-label="Next month">▶</button>
+                  <button type="button" class="dock-btn wp-zoom-btn" id="wp-zoom-btn" aria-pressed="false" title="Zoom the preview">🔍 zoom</button>
+                </div>
                 <div class="wp-preview-frame">
                   <canvas id="wp-canvas" width="1170" height="2532" aria-label="Interactive calendar wallpaper preview"></canvas>
                 </div>
-                <p class="wp-drag-hint">tip: drag the calendar or stickers on the preview • corner dot / pinch / mouse wheel to resize • top handle / two-finger twist to rotate • × to remove</p>
+                <p class="wp-drag-hint">tip: drag anything on the preview (guides snap it to the centre) • corner dot / pinch / mouse wheel to resize, the calendar too • top handle / two-finger twist to rotate • × to remove • tap a date to mark it ♡</p>
               </div>
 
               <!-- Selected draggable sticker mini-toolbar -->
               <div class="wp-sticker-tools" id="wp-sticker-tools" hidden>
-                <span class="wp-tools-label">selected sticker:</span>
+                <span class="wp-tools-label" id="wp-tools-label">selected sticker:</span>
                 <button type="button" class="dock-btn" id="wp-stk-smaller" title="Smaller">−</button>
                 <button type="button" class="dock-btn" id="wp-stk-bigger" title="Bigger">+</button>
                 <button type="button" class="dock-btn" id="wp-stk-rot-l" title="Tilt left">↺</button>
                 <button type="button" class="dock-btn" id="wp-stk-rot-r" title="Tilt right">↻</button>
                 <button type="button" class="dock-btn wp-stk-del" id="wp-stk-delete" title="Remove from wallpaper">🗑</button>
+              </div>
+
+              <!-- Tap a date on the calendar to mark it -->
+              <div class="wp-sticker-tools wp-day-tools" id="wp-day-tools" hidden>
+                <span class="wp-tools-label" id="wp-day-label">mark dec 1:</span>
+                <button type="button" class="dock-btn wp-mark-btn" data-mark="heart" title="Heart">♥</button>
+                <button type="button" class="dock-btn wp-mark-btn" data-mark="star" title="Star">★</button>
+                <button type="button" class="dock-btn wp-mark-btn" data-mark="flower" title="Flower">✿</button>
+                <button type="button" class="dock-btn wp-mark-btn" data-mark="dot" title="Dot">●</button>
+                <input type="text" id="wp-day-text" class="wp-day-text" maxlength="12" placeholder="label (bday!)" aria-label="Date label" />
+                <button type="button" class="dock-btn" id="wp-day-clear" title="Clear this date">✕</button>
               </div>
 
               <!-- Clickable Sticker Tray to stamp draggable stickers onto the wallpaper -->

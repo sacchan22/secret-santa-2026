@@ -1785,6 +1785,13 @@ document.addEventListener("DOMContentLoaded", () => {
      ========================================================= */
   const wpCanvas = document.getElementById("wp-canvas");
   const wpMonthEl = document.getElementById("wp-month");
+  const wpYearEl = document.getElementById("wp-year");
+  const wpNavLabel = document.getElementById("wp-nav-label");
+  const wpDayTools = document.getElementById("wp-day-tools");
+  const wpDayLabel = document.getElementById("wp-day-label");
+  const wpDayText = document.getElementById("wp-day-text");
+  const wpDayClear = document.getElementById("wp-day-clear");
+  const wpToolsLabel = document.getElementById("wp-tools-label");
   const wpSizeEl = document.getElementById("wp-size");
   const wpCustomSizeWrap = document.getElementById("wp-custom-size");
   const wpCustomW = document.getElementById("wp-custom-w");
@@ -1816,20 +1823,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const imgCache = new Map();
     let uploadedCharImg = null;
 
-    // Month list follows today's date: this month plus the next 23, so it never runs out of years
-    if (wpMonthEl) {
-      const now = new Date();
-      const monthLabel = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-      wpMonthEl.innerHTML = "";
-      for (let i = 0; i < 24; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-        const opt = document.createElement("option");
-        opt.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        opt.textContent = `${monthLabel[d.getMonth()]} ${d.getFullYear()}`;
-        wpMonthEl.appendChild(opt);
-      }
-      wpMonthEl.selectedIndex = 0;
-    }
+    // Month + year pickers start on today's month; the year box accepts any year
+    const wpToday = new Date();
+    if (wpMonthEl) wpMonthEl.value = String(wpToday.getMonth());
+    if (wpYearEl) wpYearEl.value = String(wpToday.getFullYear());
+    const getYM = () => {
+      let year = parseInt(wpYearEl ? wpYearEl.value : "", 10);
+      if (!Number.isFinite(year)) year = wpToday.getFullYear();
+      year = Math.max(1900, Math.min(2200, year));
+      let monthIdx = parseInt(wpMonthEl ? wpMonthEl.value : "", 10);
+      if (!Number.isFinite(monthIdx)) monthIdx = wpToday.getMonth();
+      monthIdx = Math.max(0, Math.min(11, monthIdx));
+      return { year, monthIdx };
+    };
+    const ymKey = (year, monthIdx) => `${year}-${String(monthIdx + 1).padStart(2, "0")}`;
 
     // Interactive layout state: draggable calendar offset + placed stickers!
     let calOffset = { dx: 0, dy: 0 };
@@ -1837,6 +1844,24 @@ document.addEventListener("DOMContentLoaded", () => {
     let placedStickers = [];
     // Layer order: stickers with index < calZ sit underneath the calendar card
     let calZ = 0;
+    // Calendar size (1 = default card), selection, day marks and drag guides
+    const CAL_MIN = 0.42;
+    let calScale = 1;
+    let calMaxScale = 1.1;
+    let calSelected = false;
+    let lastDayCells = [];
+    let selectedDay = null;
+    let dayMarks = {};
+    try {
+      const savedMarks = JSON.parse(localStorage.getItem("gift-wp-day-marks") || "null");
+      if (savedMarks && typeof savedMarks === "object") dayMarks = savedMarks;
+    } catch (e) {}
+    const saveDayMarks = () => {
+      try {
+        localStorage.setItem("gift-wp-day-marks", JSON.stringify(dayMarks));
+      } catch (e) {}
+    };
+    const guides = { active: false, v: false, h: false };
     let selectedStickerId = null;
     let dragState = null;
     let lastLoadedMainImgs = [];
@@ -2672,144 +2697,214 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     };
 
-    const drawCalendarCard = (ctx, x, y, w, h, year, monthIdx, pal) => {
+    const MARK_GLYPHS = { heart: "♥", star: "★", flower: "✿", dot: "●" };
+    const markColor = (icon, pal) =>
+      icon === "heart" ? pal.pink : icon === "flower" ? pal.limeDeep : pal.accent;
+
+    // The card adapts as it shrinks: full card → medium (no sub-labels / footer) → compact mini grid
+    const drawCalendarCard = (ctx, x, y, w, h, year, monthIdx, pal, s = 1, forExport = false) => {
+      const k = s;
+      const tier = s >= 0.8 ? "full" : s >= 0.6 ? "medium" : "compact";
+      const compact = tier === "compact";
+      const R = Math.max(16, Math.round(38 * k));
+      const px = (v, min = 1) => Math.max(min, Math.round(v * k));
+
       ctx.save();
       ctx.shadowColor = "rgba(107, 66, 50, 0.16)";
-      ctx.shadowBlur = 28;
-      ctx.shadowOffsetY = 12;
-      roundRectPath(ctx, x, y, w, h, 38);
+      ctx.shadowBlur = px(28);
+      ctx.shadowOffsetY = px(12);
+      roundRectPath(ctx, x, y, w, h, R);
       ctx.fillStyle = pal.cream;
       ctx.fill();
       ctx.restore();
 
       ctx.save();
-      roundRectPath(ctx, x, y, w, h, 38);
+      roundRectPath(ctx, x, y, w, h, R);
       ctx.clip();
 
-      const headerH = Math.round(h * 0.17);
+      const headerH = Math.round(h * (compact ? 0.19 : 0.17));
       ctx.fillStyle = pal.ginghamBase;
       ctx.fillRect(x, y, w, headerH);
-
       ctx.fillStyle = pal.ginghamStripe;
-      const gStep = 28;
+      const gStep = px(28, 10);
       for (let gx = x; gx < x + w; gx += gStep * 2) ctx.fillRect(gx, y, gStep, headerH);
       for (let gy = y; gy < y + headerH; gy += gStep * 2) ctx.fillRect(x, gy, w, gStep);
 
       ctx.fillStyle = pal.ginghamBase;
-      for (let sx = x + 18; sx < x + w + 18; sx += 36) {
+      const scStep = px(36, 14);
+      const scR = px(16, 6);
+      for (let sx = x + scStep / 2; sx < x + w + scStep / 2; sx += scStep) {
         ctx.beginPath();
-        ctx.arc(sx, y + headerH, 16, 0, Math.PI);
+        ctx.arc(sx, y + headerH, scR, 0, Math.PI);
         ctx.fill();
       }
 
       const titleText = `${MONTH_NAMES[monthIdx]} ${year}`;
-      ctx.font = `700 ${Math.round(w * 0.056)}px "Pixelify Sans", sans-serif`;
-      const pillW = Math.min(w - 80, ctx.measureText(titleText).width + 76);
+      ctx.font = `700 ${Math.round(w * (compact ? 0.075 : 0.056))}px "Pixelify Sans", sans-serif`;
+      const pillW = Math.min(w - px(60), ctx.measureText(titleText).width + px(76, 24));
       const pillH = Math.round(headerH * 0.62);
       const pillX = x + (w - pillW) / 2;
       const pillY = y + (headerH - pillH) / 2;
-
       roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH / 2);
       ctx.fillStyle = pal.cream;
       ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = px(4, 2);
+      ctx.setLineDash([px(8, 3), px(6, 2)]);
       ctx.strokeStyle = pal.pink;
       ctx.stroke();
       ctx.setLineDash([]);
-
       ctx.fillStyle = pal.accent;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(titleText, x + w / 2, pillY + pillH / 2 + 2);
+      ctx.fillText(titleText, x + w / 2, pillY + pillH / 2 + px(2));
 
       const padX = Math.round(w * 0.055);
-      const gridTop = y + headerH + 40;
+      const gridTop = y + headerH + px(compact ? 26 : 40, 8);
       const gridW = w - padX * 2;
       const colW = gridW / 7;
+      const inset = px(6, 2);
 
-      const dayPillH = Math.round(h * 0.068);
-      DAY_NAMES.forEach((d, i) => {
-        const dx = x + padX + i * colW + 6;
-        const dw = colW - 12;
-        roundRectPath(ctx, dx, gridTop, dw, dayPillH, 14);
-        ctx.fillStyle = i === 0 || i === 6 ? pal.pinkSoft : pal.limeSoft;
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = pal.cocoa;
-        ctx.stroke();
-
-        ctx.fillStyle = pal.cocoa;
-        ctx.font = `700 ${Math.round(w * 0.024)}px "Pixelify Sans", sans-serif`;
+      const dayPillH = Math.round(h * (compact ? 0.075 : 0.068));
+      const dayNames = compact ? ["S", "M", "T", "W", "T", "F", "S"] : DAY_NAMES;
+      dayNames.forEach((dn, i) => {
+        const dx = x + padX + i * colW + inset;
+        const dw = colW - inset * 2;
+        const weekend = i === 0 || i === 6;
+        if (!compact) {
+          roundRectPath(ctx, dx, gridTop, dw, dayPillH, px(14, 6));
+          ctx.fillStyle = weekend ? pal.pinkSoft : pal.limeSoft;
+          ctx.fill();
+          ctx.lineWidth = px(2.5, 1.5);
+          ctx.strokeStyle = pal.cocoa;
+          ctx.stroke();
+        }
+        ctx.fillStyle = compact ? (weekend ? pal.pink : pal.cocoa) : pal.cocoa;
+        ctx.font = `700 ${Math.round(w * (compact ? 0.052 : 0.024))}px "Pixelify Sans", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(d, dx + dw / 2, gridTop + dayPillH / 2 + 1);
+        ctx.fillText(dn, dx + dw / 2, gridTop + dayPillH / 2 + 1);
       });
 
       const firstDay = new Date(year, monthIdx, 1).getDay();
       const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
       const rows = Math.ceil((firstDay + daysInMonth) / 7);
-      const datesTop = gridTop + dayPillH + 18;
-      const footerH = Math.round(h * 0.08);
-      const datesH = y + h - footerH - 18 - datesTop;
+      const datesTop = gridTop + dayPillH + px(18, 6);
+      const footerH = tier === "full" ? Math.round(h * 0.08) : 0;
+      const datesH = y + h - footerH - px(18, 8) - datesTop;
       const rowH = datesH / rows;
+      const isTodayMonth = wpToday.getFullYear() === year && wpToday.getMonth() === monthIdx;
+      lastDayCells = [];
 
       for (let day = 1; day <= daysInMonth; day++) {
         const slot = firstDay + (day - 1);
         const col = slot % 7;
         const row = Math.floor(slot / 7);
-        const cx = x + padX + col * colW + 6;
-        const cy = datesTop + row * rowH + 5;
-        const cw = colW - 12;
-        const ch = rowH - 10;
+        const cx = x + padX + col * colW + inset;
+        const cy = datesTop + row * rowH + px(5, 2);
+        const cw = colW - inset * 2;
+        const ch = rowH - px(10, 4);
+        const key = `${ymKey(year, monthIdx)}-${String(day).padStart(2, "0")}`;
+        const mark = dayMarks[key];
+        const isHoliday = (monthIdx === 11 && day === 25) || (monthIdx === 0 && day === 1);
+        const isToday = isTodayMonth && wpToday.getDate() === day;
+        lastDayCells.push({ key, day, x: cx, y: cy, w: cw, h: ch });
 
-        const isHoliday =
-          (monthIdx === 11 && day === 25) ||
-          (monthIdx === 0 && day === 1);
+        const ccx = cx + cw / 2;
+        const ccy = cy + ch / 2;
+        if (compact) {
+          const rr = Math.min(cw, ch) * 0.44;
+          if (isHoliday || mark) {
+            ctx.beginPath();
+            ctx.arc(ccx, ccy, rr, 0, Math.PI * 2);
+            ctx.fillStyle = isHoliday ? pal.pinkSoft : pal.accentSoft;
+            ctx.fill();
+          }
+          if (isToday) {
+            ctx.beginPath();
+            ctx.arc(ccx, ccy, rr, 0, Math.PI * 2);
+            ctx.lineWidth = px(4, 2);
+            ctx.strokeStyle = pal.accent;
+            ctx.stroke();
+          }
+          ctx.fillStyle = isHoliday ? pal.pink : pal.cocoa;
+          ctx.font = `700 ${Math.round(w * 0.06)}px "Gaegu", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(day), ccx, ccy + 1);
+        } else {
+          roundRectPath(ctx, cx, cy, cw, ch, px(14, 6));
+          ctx.fillStyle = isHoliday ? pal.pinkSoft : "#ffffff";
+          ctx.fill();
+          const strong = isHoliday || mark || isToday;
+          ctx.lineWidth = isToday ? px(4, 2) : strong ? px(3, 1.5) : px(2, 1);
+          ctx.setLineDash(strong ? [] : [px(5, 2), px(5, 2)]);
+          ctx.strokeStyle = isToday ? pal.accent : isHoliday ? pal.pink : mark ? markColor(mark.icon, pal) : "rgba(107, 66, 50, 0.22)";
+          ctx.stroke();
+          ctx.setLineDash([]);
 
-        roundRectPath(ctx, cx, cy, cw, ch, 14);
-        ctx.fillStyle = isHoliday ? pal.pinkSoft : "#ffffff";
-        ctx.fill();
-        ctx.lineWidth = isHoliday ? 3 : 2;
-        ctx.setLineDash(isHoliday ? [] : [5, 5]);
-        ctx.strokeStyle = isHoliday ? pal.pink : "rgba(107, 66, 50, 0.22)";
-        ctx.stroke();
-        ctx.setLineDash([]);
+          const label = mark && mark.label ? mark.label : isHoliday ? (monthIdx === 11 ? "★ XMAS" : "★ NEW YR") : "";
+          const showLabel = tier === "full" && label;
+          ctx.fillStyle = isHoliday ? pal.pink : pal.cocoa;
+          ctx.font = `700 ${Math.round(w * (tier === "full" ? 0.036 : 0.042))}px "Gaegu", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(day), ccx, ccy + (showLabel ? -px(6, 3) : 0));
+          if (showLabel) {
+            ctx.font = `700 ${Math.round(w * 0.018)}px "Pixelify Sans", sans-serif`;
+            ctx.fillStyle = mark && mark.label ? markColor(mark.icon, pal) : pal.accent;
+            let txt = label;
+            while (txt.length > 1 && ctx.measureText(txt).width > cw - px(6, 2)) txt = txt.slice(0, -1);
+            ctx.fillText(txt, ccx, cy + ch - px(14, 6));
+          } else if (tier === "medium" && (isHoliday || (mark && mark.label))) {
+            ctx.beginPath();
+            ctx.arc(ccx, cy + ch - px(10, 4), px(5, 2.5), 0, Math.PI * 2);
+            ctx.fillStyle = isHoliday ? pal.pink : markColor(mark.icon, pal);
+            ctx.fill();
+          }
+        }
 
-        ctx.fillStyle = isHoliday ? pal.pink : pal.cocoa;
-        ctx.font = `700 ${Math.round(w * 0.036)}px "Gaegu", sans-serif`;
+        if (mark && mark.icon && MARK_GLYPHS[mark.icon]) {
+          const gs = Math.round(Math.min(cw, ch) * (compact ? 0.36 : 0.34));
+          ctx.font = `700 ${gs}px "Segoe UI Symbol", "Apple Symbols", sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = markColor(mark.icon, pal);
+          ctx.fillText(MARK_GLYPHS[mark.icon], cx + cw - gs * 0.45, cy + gs * 0.5);
+        }
+
+        if (!forExport && selectedDay === key) {
+          roundRectPath(ctx, cx - px(3, 2), cy - px(3, 2), cw + px(6, 4), ch + px(6, 4), px(16, 7));
+          ctx.lineWidth = px(4, 2.5);
+          ctx.setLineDash([px(7, 4), px(5, 3)]);
+          ctx.strokeStyle = pal.accent;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
+      if (footerH) {
+        const footY = y + h - footerH;
+        ctx.fillStyle = pal.lime;
+        ctx.fillRect(x, footY, w, footerH);
+        ctx.fillStyle = "rgba(255, 253, 246, 0.6)";
+        for (let fx = x + 16; fx < x + w; fx += 26) {
+          for (let fy = footY + 14; fy < y + h; fy += 24) {
+            ctx.beginPath();
+            ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.fillStyle = pal.cocoa;
+        ctx.font = `700 ${Math.round(w * 0.022)}px "Pixelify Sans", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(String(day), cx + cw / 2, cy + ch / 2 + (isHoliday ? -6 : 0));
-
-        if (isHoliday) {
-          ctx.font = `700 ${Math.round(w * 0.018)}px "Pixelify Sans", sans-serif`;
-          ctx.fillStyle = pal.accent;
-          ctx.fillText(monthIdx === 11 ? "★ XMAS" : "★ NEW YR", cx + cw / 2, cy + ch - 14);
-        }
+        ctx.fillText(`${getPlayerName()} ♡  •  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
       }
-
-      const footY = y + h - footerH;
-      ctx.fillStyle = pal.lime;
-      ctx.fillRect(x, footY, w, footerH);
-      ctx.fillStyle = "rgba(255, 253, 246, 0.6)";
-      for (let px = x + 16; px < x + w; px += 26) {
-        for (let py = footY + 14; py < y + h; py += 24) {
-          ctx.beginPath();
-          ctx.arc(px, py, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.fillStyle = pal.cocoa;
-      ctx.font = `700 ${Math.round(w * 0.022)}px "Pixelify Sans", sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(`${getPlayerName()} ♡  •  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
 
       ctx.restore();
 
-      roundRectPath(ctx, x, y, w, h, 38);
-      ctx.lineWidth = 6;
+      roundRectPath(ctx, x, y, w, h, R);
+      ctx.lineWidth = px(6, 3);
       ctx.strokeStyle = pal.cocoa;
       ctx.stroke();
     };
@@ -2979,9 +3074,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const clampVal = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
     const paintWallpaperSync = (forExport = false) => {
-      const [yearStr, monthStr] = wpMonthEl.value.split("-");
-      const year = Number(yearStr);
-      const monthIdx = Number(monthStr) - 1;
+      const { year, monthIdx } = getYM();
+      if (wpNavLabel) wpNavLabel.textContent = `${MONTH_NAMES[monthIdx]} ${year}`;
       const { w, h } = getCanvasDimensions();
       const isPortrait = h > w;
       const pal = getWallpaperPalette(wpThemeEl.value);
@@ -3146,6 +3240,16 @@ document.addEventListener("DOMContentLoaded", () => {
         baseCardY = Math.round(circleCy + frameR + gap);
       }
 
+      // Calendar size: scale around the default card's centre
+      const fullCardW = cardW;
+      const fullCardH = cardH;
+      calMaxScale = Math.max(CAL_MIN, Math.min(1.1, (w - 32) / fullCardW, (h - 32) / fullCardH));
+      calScale = clampVal(calScale, CAL_MIN, calMaxScale);
+      cardW = Math.round(fullCardW * calScale);
+      cardH = Math.round(fullCardH * calScale);
+      baseCardX += Math.round((fullCardW - cardW) / 2);
+      baseCardY += Math.round((fullCardH - cardH) / 2);
+
       // Apply draggable calendar offset (clamped neatly inside canvas)
       const margin = 16;
       const cardX = clampVal(Math.round(baseCardX + calOffset.dx * w), margin, Math.max(margin, w - cardW - margin));
@@ -3157,10 +3261,47 @@ document.addEventListener("DOMContentLoaded", () => {
       placedStickers.slice(0, calZ).forEach((stk) => {
         drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
       });
-      drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal);
+      drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal, calScale, forExport);
       placedStickers.slice(calZ).forEach((stk) => {
         drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
       });
+
+      if (!forExport) {
+        const k = getCssScale();
+        // Selected calendar: dashed outline + corner dot to resize
+        if (calSelected && !selectedStickerId) {
+          const pad = Math.round(8 * k);
+          roundRectPath(wpCtx, cardX - pad, cardY - pad, cardW + pad * 2, cardH + pad * 2, Math.round(20 * k));
+          wpCtx.lineWidth = Math.max(3, 1.6 * k);
+          wpCtx.setLineDash([5 * k, 4 * k]);
+          wpCtx.strokeStyle = pal.accent;
+          wpCtx.stroke();
+          wpCtx.setLineDash([]);
+          const r = Math.max(10, 7 * k);
+          wpCtx.beginPath();
+          wpCtx.arc(cardX + cardW + pad, cardY + cardH + pad, r, 0, Math.PI * 2);
+          wpCtx.fillStyle = pal.accent;
+          wpCtx.fill();
+          wpCtx.lineWidth = Math.max(2, 1.5 * k);
+          wpCtx.strokeStyle = "#fffdf6";
+          wpCtx.stroke();
+        }
+        // Centre guides while dragging (bold when snapped)
+        if (guides.active) {
+          const drawGuide = (x1, y1, x2, y2, on) => {
+            wpCtx.beginPath();
+            wpCtx.moveTo(x1, y1);
+            wpCtx.lineTo(x2, y2);
+            wpCtx.lineWidth = Math.max(2, (on ? 1.6 : 1) * k);
+            wpCtx.setLineDash(on ? [] : [6 * k, 6 * k]);
+            wpCtx.strokeStyle = on ? pal.pink : hexToRgba(pal.pink.startsWith("#") ? pal.pink : "#ff7aa8", 0.45);
+            wpCtx.stroke();
+            wpCtx.setLineDash([]);
+          };
+          drawGuide(w / 2, 0, w / 2, h, guides.v);
+          drawGuide(0, h / 2, w, h / 2, guides.h);
+        }
+      }
 
       if (wpStatusEl) {
         const stkCount = placedStickers.length;
@@ -3192,9 +3333,31 @@ document.addEventListener("DOMContentLoaded", () => {
       repaintTrayThumbs();
     };
 
+    const syncDayToolsUI = () => {
+      if (!wpDayTools) return;
+      wpDayTools.hidden = !selectedDay;
+      if (!selectedDay) return;
+      const [yy, mm, dd] = selectedDay.split("-").map(Number);
+      const mark = dayMarks[selectedDay] || {};
+      if (wpDayLabel) wpDayLabel.textContent = `mark ${MONTH_NAMES[mm - 1].slice(0, 3).toLowerCase()} ${dd}:`;
+      wpDayTools.querySelectorAll("[data-mark]").forEach((b) => {
+        b.classList.toggle("is-active", mark.icon === b.dataset.mark);
+      });
+      if (wpDayText && document.activeElement !== wpDayText) wpDayText.value = mark.label || "";
+    };
+
     const syncStickerToolsUI = () => {
       if (!wpStickerTools) return;
-      wpStickerTools.hidden = !selectedStickerId;
+      const calMode = !selectedStickerId && calSelected;
+      wpStickerTools.hidden = !(selectedStickerId || calMode);
+      if (selectedStickerId) {
+        selectedDay = null;
+      }
+      if (wpToolsLabel) wpToolsLabel.textContent = calMode ? "calendar size:" : "selected sticker:";
+      [wpStkRotL, wpStkRotR, wpStkDelete].forEach((b) => {
+        if (b) b.hidden = calMode;
+      });
+      syncDayToolsUI();
     };
 
     const STK_MIN = 0.04;
@@ -3434,7 +3597,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       const stk = placedStickers.find((s) => s.id === selectedStickerId);
-      if (!stk) return false;
+      if (!stk) {
+        if (!isOnCalendar((a.cx + b.cx) / 2, (a.cy + b.cy) / 2) && !calSelected) return false;
+        calSelected = true;
+        syncStickerToolsUI();
+        pinchState = {
+          cal: true,
+          startDist: Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy)),
+          initScale: calScale
+        };
+        dragState = null;
+        return true;
+      }
       pinchState = {
         id: stk.id,
         startDist: Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy)),
@@ -3462,6 +3636,22 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const { cx, cy } = pt;
+
+      // Calendar corner dot (when the calendar is selected) resizes it
+      if (calSelected && !selectedStickerId) {
+        const k = getCssScale();
+        const pad = Math.round(8 * k);
+        const hx = lastCalRect.x + lastCalRect.w + pad;
+        const hy = lastCalRect.y + lastCalRect.h + pad;
+        if (Math.hypot(cx - hx, cy - hy) <= Math.max(22, 20 * k)) {
+          const ccx = lastCalRect.x + lastCalRect.w / 2;
+          const ccy = lastCalRect.y + lastCalRect.h / 2;
+          dragState = { type: "cal-resize", startDist: Math.max(1, Math.hypot(cx - ccx, cy - ccy)), initScale: calScale };
+          wpCanvas.classList.add("is-dragging");
+          return;
+        }
+      }
+
       const handle = hitTestHandle(cx, cy);
       if (handle && handle.type === "remove") {
         activePointers.delete(e.pointerId);
@@ -3494,6 +3684,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (hit.index < calZ) calZ -= 1;
         placedStickers.splice(hit.index, 1);
         placedStickers.push(hit.stk);
+        calSelected = false;
         selectedStickerId = hit.stk.id;
         syncStickerToolsUI();
         dragState = {
@@ -3508,12 +3699,14 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (isOnCalendar(cx, cy)) {
-        // Tapping the calendar brings it in front of every sticker
+        // Tapping the calendar brings it in front of every sticker and selects it
         calZ = placedStickers.length;
         selectedStickerId = null;
+        calSelected = true;
         syncStickerToolsUI();
         dragState = {
           type: "calendar",
+          moved: false,
           startX: cx,
           startY: cy,
           initDx: calOffset.dx,
@@ -3524,6 +3717,12 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
+      if (calSelected || selectedDay) {
+        calSelected = false;
+        selectedDay = null;
+        syncStickerToolsUI();
+        paintWallpaperSync(false);
+      }
       if (selectedStickerId) {
         selectedStickerId = null;
         syncStickerToolsUI();
@@ -3537,6 +3736,16 @@ document.addEventListener("DOMContentLoaded", () => {
       activePointers.set(e.pointerId, pt);
       const w = wpCanvas.width;
       const h = wpCanvas.height;
+
+      if (pinchState && pinchState.cal) {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return;
+        const [a, b] = pts;
+        const dist = Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy));
+        calScale = clampVal(pinchState.initScale * (dist / pinchState.startDist), CAL_MIN, calMaxScale);
+        paintWallpaperSync(false);
+        return;
+      }
 
       if (pinchState) {
         const stk = placedStickers.find((s) => s.id === pinchState.id);
@@ -3555,9 +3764,22 @@ document.addEventListener("DOMContentLoaded", () => {
       const { cx, cy } = pt;
       const stk = dragState.id ? placedStickers.find((s) => s.id === dragState.id) : null;
 
+      const snapTol = 9 * getCssScale();
       if (dragState.type === "sticker" && stk) {
-        stk.x = clampVal((cx - dragState.offsetX) / w, 0.04, 0.96);
-        stk.y = clampVal((cy - dragState.offsetY) / h, 0.04, 0.96);
+        let nx = cx - dragState.offsetX;
+        let ny = cy - dragState.offsetY;
+        guides.active = true;
+        guides.v = Math.abs(nx - w / 2) < snapTol;
+        guides.h = Math.abs(ny - h / 2) < snapTol;
+        if (guides.v) nx = w / 2;
+        if (guides.h) ny = h / 2;
+        stk.x = clampVal(nx / w, 0.04, 0.96);
+        stk.y = clampVal(ny / h, 0.04, 0.96);
+      } else if (dragState.type === "cal-resize") {
+        const ccx = lastCalRect.x + lastCalRect.w / 2;
+        const ccy = lastCalRect.y + lastCalRect.h / 2;
+        const dist = Math.max(1, Math.hypot(cx - ccx, cy - ccy));
+        calScale = clampVal(dragState.initScale * (dist / dragState.startDist), CAL_MIN, calMaxScale);
       } else if (dragState.type === "resize" && stk) {
         const box = getStickerDrawBox(stk, w, h);
         const dist = Math.max(1, Math.hypot(cx - box.cx, cy - box.cy));
@@ -3567,8 +3789,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const angle = Math.atan2(cy - box.cy, cx - box.cx);
         stk.rot = snapAngle(dragState.initRot + (angle - dragState.startAngle));
       } else if (dragState.type === "calendar") {
-        calOffset.dx = clampVal(dragState.initDx + (cx - dragState.startX) / w, -0.75, 0.75);
-        calOffset.dy = clampVal(dragState.initDy + (cy - dragState.startY) / h, -0.75, 0.75);
+        if (!dragState.moved && Math.hypot(cx - dragState.startX, cy - dragState.startY) < 6 * getCssScale()) return;
+        dragState.moved = true;
+        let ndx = dragState.initDx + (cx - dragState.startX) / w;
+        let ndy = dragState.initDy + (cy - dragState.startY) / h;
+        // Predict the card centre from the last frame and snap it to the canvas centre lines
+        const curCx = lastCalRect.x + lastCalRect.w / 2 + (ndx - calOffset.dx) * w;
+        const curCy = lastCalRect.y + lastCalRect.h / 2 + (ndy - calOffset.dy) * h;
+        guides.active = true;
+        guides.v = Math.abs(curCx - w / 2) < snapTol;
+        guides.h = Math.abs(curCy - h / 2) < snapTol;
+        if (guides.v) ndx += (w / 2 - curCx) / w;
+        if (guides.h) ndy += (h / 2 - curCy) / h;
+        calOffset.dx = clampVal(ndx, -0.75, 0.75);
+        calOffset.dy = clampVal(ndy, -0.75, 0.75);
       } else {
         return;
       }
@@ -3585,8 +3819,23 @@ document.addEventListener("DOMContentLoaded", () => {
         dragState = null;
       }
       if (activePointers.size === 0) {
+        // A tap (no drag) on the calendar picks a date to mark
+        if (dragState && dragState.type === "calendar" && !dragState.moved) {
+          const cell = lastDayCells.find(
+            (c) => dragState.startX >= c.x && dragState.startX <= c.x + c.w && dragState.startY >= c.y && dragState.startY <= c.y + c.h
+          );
+          selectedDay = cell ? (selectedDay === cell.key ? null : cell.key) : null;
+          syncDayToolsUI();
+          paintWallpaperSync(false);
+        }
         dragState = null;
         wpCanvas.classList.remove("is-dragging");
+        if (guides.active) {
+          guides.active = false;
+          guides.v = false;
+          guides.h = false;
+          paintWallpaperSync(false);
+        }
       }
     };
     wpCanvas.addEventListener("pointerup", endWpDrag);
@@ -3598,6 +3847,19 @@ document.addEventListener("DOMContentLoaded", () => {
       (e) => {
         const { cx, cy } = getCanvasCoords(e);
         const hit = hitTestSticker(cx, cy);
+        if (!hit && isOnCalendar(cx, cy)) {
+          e.preventDefault();
+          if (!calSelected || selectedStickerId) {
+            selectedStickerId = null;
+            calSelected = true;
+            syncStickerToolsUI();
+          }
+          const unitC = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+          const deltaC = (e.deltaY || e.deltaX) * unitC;
+          calScale = clampVal(calScale * Math.exp(-deltaC * 0.0015), CAL_MIN, calMaxScale);
+          paintWallpaperSync(false);
+          return;
+        }
         if (!hit) return;
         e.preventDefault();
         const stk = hit.stk;
@@ -3625,6 +3887,116 @@ document.addEventListener("DOMContentLoaded", () => {
       fn(stk);
       paintWallpaperSync(false);
     };
+
+    const calButtonsActive = () => calSelected && !selectedStickerId;
+    if (wpStkSmaller) {
+      wpStkSmaller.addEventListener("click", (e) => {
+        if (!calButtonsActive()) return;
+        e.stopImmediatePropagation();
+        audio.playClick();
+        calScale = clampVal(calScale / 1.1, CAL_MIN, calMaxScale);
+        paintWallpaperSync(false);
+      });
+    }
+    if (wpStkBigger) {
+      wpStkBigger.addEventListener("click", (e) => {
+        if (!calButtonsActive()) return;
+        e.stopImmediatePropagation();
+        audio.playClick();
+        calScale = clampVal(calScale * 1.1, CAL_MIN, calMaxScale);
+        paintWallpaperSync(false);
+      });
+    }
+
+    // 🔍 zoom: enlarge the preview canvas (editing still works while zoomed)
+    const wpZoomBtn = document.getElementById("wp-zoom-btn");
+    if (wpZoomBtn) {
+      wpZoomBtn.addEventListener("click", () => {
+        const stage = wpCanvas.closest(".wp-preview-stage");
+        if (!stage) return;
+        audio.playClick();
+        const on = !stage.classList.contains("is-zoomed");
+        stage.classList.toggle("is-zoomed", on);
+        wpZoomBtn.setAttribute("aria-pressed", String(on));
+        wpZoomBtn.textContent = on ? "🔍 fit" : "🔍 zoom";
+        requestAnimationFrame(() => {
+          paintWallpaperSync(false);
+          stage.scrollIntoView({ block: "start", behavior: "smooth" });
+        });
+      });
+    }
+
+    // Month / year navigation (form arrows + arrows above the preview)
+    const stepMonth = (delta) => {
+      let { year, monthIdx } = getYM();
+      monthIdx += delta;
+      if (monthIdx < 0) { monthIdx = 11; year -= 1; }
+      if (monthIdx > 11) { monthIdx = 0; year += 1; }
+      wpMonthEl.value = String(monthIdx);
+      wpYearEl.value = String(year);
+      audio.playClick();
+      selectedDay = null;
+      syncDayToolsUI();
+      paintWallpaperSync(false);
+    };
+    ["wp-month-prev", "wp-nav-prev"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener("click", () => stepMonth(-1));
+    });
+    ["wp-month-next", "wp-nav-next"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.addEventListener("click", () => stepMonth(1));
+    });
+    if (wpYearEl) {
+      wpYearEl.addEventListener("input", () => {
+        if (/^\d{4}$/.test(wpYearEl.value)) paintWallpaperSync(false);
+      });
+      wpYearEl.addEventListener("change", () => {
+        wpYearEl.value = String(getYM().year);
+        selectedDay = null;
+        syncDayToolsUI();
+        paintWallpaperSync(false);
+      });
+    }
+
+    // Day marks (tap a date on the calendar, then pick a mark or type a tiny label)
+    const updateDayMark = (fn) => {
+      if (!selectedDay) return;
+      const next = { ...(dayMarks[selectedDay] || {}) };
+      fn(next);
+      if (!next.icon && !next.label) delete dayMarks[selectedDay];
+      else dayMarks[selectedDay] = next;
+      saveDayMarks();
+      syncDayToolsUI();
+      paintWallpaperSync(false);
+    };
+    if (wpDayTools) {
+      wpDayTools.querySelectorAll("[data-mark]").forEach((b) => {
+        b.addEventListener("click", () => {
+          audio.playClick();
+          updateDayMark((m) => {
+            m.icon = m.icon === b.dataset.mark ? "" : b.dataset.mark;
+          });
+        });
+      });
+    }
+    if (wpDayText) {
+      wpDayText.addEventListener("input", () =>
+        updateDayMark((m) => {
+          m.label = wpDayText.value.trim().slice(0, 12);
+        })
+      );
+    }
+    if (wpDayClear) {
+      wpDayClear.addEventListener("click", () => {
+        audio.playClick();
+        if (selectedDay) delete dayMarks[selectedDay];
+        saveDayMarks();
+        if (wpDayText) wpDayText.value = "";
+        syncDayToolsUI();
+        paintWallpaperSync(false);
+      });
+    }
 
     if (wpStkSmaller) {
       wpStkSmaller.addEventListener("click", () =>
@@ -3656,6 +4028,9 @@ document.addEventListener("DOMContentLoaded", () => {
         calOffset = { dx: 0, dy: 0 };
         placedStickers = [];
         calZ = 0;
+        calScale = 1;
+        calSelected = false;
+        selectedDay = null;
         selectedStickerId = null;
         syncStickerToolsUI();
         paintWallpaperSync(false);
@@ -3737,7 +4112,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const { w, h } = getCanvasDimensions();
       const link = document.createElement("a");
       const tagName = wpShapeEl && wpShapeEl.value === "none" ? "blank" : wpCharEl.value;
-      const filename = `${getPlayerSlug()}-${wpMonthEl.value}-${w}x${h}-${tagName}.png`;
+      const ymNow = getYM();
+      const filename = `${getPlayerSlug()}-${ymKey(ymNow.year, ymNow.monthIdx)}-${w}x${h}-${tagName}.png`;
       link.download = filename;
       link.href = wpCanvas.toDataURL("image/png");
       link.click();
