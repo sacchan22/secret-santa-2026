@@ -1862,21 +1862,57 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (e) {}
     };
     // Snap guides: x = vertical line position, y = horizontal line position (null = not snapped)
-    const guides = { active: false, x: null, y: null };
+    const guides = { active: false, x: null, y: null }; // x / y = { line, from, to } when snapped
     const guideMargin = () => Math.round(Math.min(wpCanvas.width, wpCanvas.height) * 0.05);
-    // Snap a moving box (centre c, half-size half) on one axis to the centre or either side margin
-    const snapAxis = (c, half, size, tol) => {
+    // Snap solver: lines the moving box up with the canvas centre, the side margins,
+    // and the edges / centres of every other item (stickers, shapes, beads, calendar)
+    const boxFrom = (cx, cy, hw, hh) => ({ l: cx - hw, r: cx + hw, t: cy - hh, b: cy + hh, cx, cy });
+    const itemBounds = (stk, w, h) => {
+      const bx = getStickerDrawBox(stk, w, h);
+      const rot = stk.rot || 0;
+      const hw = Math.abs((bx.dw / 2) * Math.cos(rot)) + Math.abs((bx.dh / 2) * Math.sin(rot));
+      const hh = Math.abs((bx.dw / 2) * Math.sin(rot)) + Math.abs((bx.dh / 2) * Math.cos(rot));
+      return boxFrom(bx.cx, bx.cy, hw, hh);
+    };
+    const calBounds = () =>
+      boxFrom(lastCalRect.x + lastCalRect.w / 2, lastCalRect.y + lastCalRect.h / 2, lastCalRect.w / 2, lastCalRect.h / 2);
+    const solveSnap = (box, others, w, h, tol) => {
       const m = guideMargin();
-      const opts = [
-        { diff: size / 2 - c, line: size / 2 },
-        { diff: m - (c - half), line: m },
-        { diff: size - m - (c + half), line: size - m }
+      const pick = (cands) => {
+        let best = null;
+        cands.forEach((c) => {
+          if (Math.abs(c.diff) < tol && (!best || Math.abs(c.diff) < Math.abs(best.diff) - 0.01)) best = c;
+        });
+        return best;
+      };
+      const xc = [
+        { diff: w / 2 - box.cx, line: w / 2 },
+        { diff: m - box.l, line: m },
+        { diff: w - m - box.r, line: w - m }
       ];
-      let best = null;
-      opts.forEach((o) => {
-        if (Math.abs(o.diff) < tol && (!best || Math.abs(o.diff) < Math.abs(best.diff))) best = o;
+      const yc = [
+        { diff: h / 2 - box.cy, line: h / 2 },
+        { diff: m - box.t, line: m },
+        { diff: h - m - box.b, line: h - m }
+      ];
+      others.forEach((o) => {
+        [o.l, o.cx, o.r].forEach((t) => [box.l, box.cx, box.r].forEach((av) => xc.push({ diff: t - av, line: t, other: o })));
+        [o.t, o.cy, o.b].forEach((t) => [box.t, box.cy, box.b].forEach((av) => yc.push({ diff: t - av, line: t, other: o })));
       });
-      return best || { diff: 0, line: null };
+      const bx = pick(xc);
+      const by = pick(yc);
+      const dx = bx ? bx.diff : 0;
+      const dy = by ? by.diff : 0;
+      const moved = boxFrom(box.cx + dx, box.cy + dy, (box.r - box.l) / 2, (box.b - box.t) / 2);
+      const pad = Math.round(14 * getCssScale());
+      // Item-to-item guides only span the two items; canvas guides span the whole wallpaper
+      const gx = bx
+        ? { line: bx.line, from: bx.other ? Math.min(bx.other.t, moved.t) - pad : 0, to: bx.other ? Math.max(bx.other.b, moved.b) + pad : h }
+        : null;
+      const gy = by
+        ? { line: by.line, from: by.other ? Math.min(by.other.l, moved.l) - pad : 0, to: by.other ? Math.max(by.other.r, moved.r) + pad : w }
+        : null;
+      return { dx, dy, gx, gy };
     };
     let selectedStickerId = null;
     let dragState = null;
@@ -3314,11 +3350,11 @@ document.addEventListener("DOMContentLoaded", () => {
             wpCtx.stroke();
             wpCtx.setLineDash([]);
           };
-          // faint centre cross while dragging; solid lines where the item snapped (centre or sides)
-          if (guides.x !== w / 2) drawGuide(w / 2, 0, w / 2, h, false);
-          if (guides.y !== h / 2) drawGuide(0, h / 2, w, h / 2, false);
-          if (guides.x !== null) drawGuide(guides.x, 0, guides.x, h, true);
-          if (guides.y !== null) drawGuide(0, guides.y, w, guides.y, true);
+          // faint centre cross while dragging; solid pink where the item snapped
+          if (!guides.x || guides.x.line !== w / 2 || guides.x.from !== 0) drawGuide(w / 2, 0, w / 2, h, false);
+          if (!guides.y || guides.y.line !== h / 2 || guides.y.from !== 0) drawGuide(0, h / 2, w, h / 2, false);
+          if (guides.x) drawGuide(guides.x.line, guides.x.from, guides.x.line, guides.x.to, true);
+          if (guides.y) drawGuide(guides.y.from, guides.y.line, guides.y.to, guides.y.line, true);
         }
       }
 
@@ -3792,13 +3828,14 @@ document.addEventListener("DOMContentLoaded", () => {
         const rot = stk.rot || 0;
         const halfW = Math.abs((bx.dw / 2) * Math.cos(rot)) + Math.abs((bx.dh / 2) * Math.sin(rot));
         const halfH = Math.abs((bx.dw / 2) * Math.sin(rot)) + Math.abs((bx.dh / 2) * Math.cos(rot));
-        const sx = snapAxis(nx, halfW, w, snapTol);
-        const sy = snapAxis(ny, halfH, h, snapTol);
+        const others = placedStickers.filter((o) => o.id !== stk.id).map((o) => itemBounds(o, w, h));
+        others.push(calBounds());
+        const snap = solveSnap(boxFrom(nx, ny, halfW, halfH), others, w, h, snapTol);
         guides.active = true;
-        guides.x = sx.line;
-        guides.y = sy.line;
-        nx += sx.diff;
-        ny += sy.diff;
+        guides.x = snap.gx;
+        guides.y = snap.gy;
+        nx += snap.dx;
+        ny += snap.dy;
         stk.x = clampVal(nx / w, 0.04, 0.96);
         stk.y = clampVal(ny / h, 0.04, 0.96);
       } else if (dragState.type === "cal-resize") {
@@ -3822,13 +3859,18 @@ document.addEventListener("DOMContentLoaded", () => {
         // Predict the card centre from the last frame and snap it to the canvas centre lines
         const curCx = lastCalRect.x + lastCalRect.w / 2 + (ndx - calOffset.dx) * w;
         const curCy = lastCalRect.y + lastCalRect.h / 2 + (ndy - calOffset.dy) * h;
-        const sx = snapAxis(curCx, lastCalRect.w / 2, w, snapTol);
-        const sy = snapAxis(curCy, lastCalRect.h / 2, h, snapTol);
+        const snap = solveSnap(
+          boxFrom(curCx, curCy, lastCalRect.w / 2, lastCalRect.h / 2),
+          placedStickers.map((o) => itemBounds(o, w, h)),
+          w,
+          h,
+          snapTol
+        );
         guides.active = true;
-        guides.x = sx.line;
-        guides.y = sy.line;
-        ndx += sx.diff / w;
-        ndy += sy.diff / h;
+        guides.x = snap.gx;
+        guides.y = snap.gy;
+        ndx += snap.dx / w;
+        ndy += snap.dy / h;
         calOffset.dx = clampVal(ndx, -0.75, 0.75);
         calOffset.dy = clampVal(ndy, -0.75, 0.75);
       } else {
