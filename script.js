@@ -157,6 +157,14 @@ const GIFT_CONFIG = {
   // Tab 3: Sticker Sheet (edit any caption in script.js!)
   stickers: [
     {
+      name: "Jackjack",
+      image: "assets/characters/jackjack.png",
+      isWhitePaperSketch: false,
+      isPolaroid: false,
+      tilt: "2deg",
+      caption: "Jackjack ♡ the star of the show!"
+    },
+    {
       name: "Falin",
       image: "assets/characters/chibi-falin.png",
       isWhitePaperSketch: false,
@@ -1871,6 +1879,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const WP_CHARACTERS = {
+      jackjack: [{ src: "assets/characters/jackjack.png", isChibi: true }],
       "chibi-fern-stark": [{ src: "assets/characters/chibi-fern-stark.png", isChibi: true }],
       "chibi-falin": [{ src: "assets/characters/chibi-falin.png", isChibi: true }],
       "chibi-miku": [{ src: "assets/characters/chibi-miku.png", isChibi: true }],

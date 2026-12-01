@@ -13,7 +13,7 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 - `heroImage`: The main artwork on the **Press Start** screen (Jackjack's avatar by default; switching portraits on the Letter tab changes it).
 - `portraits`: The `<` / `>` switchable characters on the **Letter** tab. The first one (Jackjack's avatar) is the default profile.
 - `gifts`: The 4 clickable **Mini Gifts** cards (includes a Fantasy & Romance book-rec card you can fill with your own recommendations!).
-- `stickers`: The 3×3 **Sticker Sheet** grid.
+- `stickers`: The **Sticker Sheet** grid (Jackjack's avatar first). These also fill the wallpaper sticker tray, and Jackjack is the default wallpaper character.
 
 ### Styling Tricks Built In
 - **Transparent PNGs** (`isWhitePaperSketch: false`, `isPolaroid: false`) → automatically get a crisp white die-cut sticker outline & soft shadow!
