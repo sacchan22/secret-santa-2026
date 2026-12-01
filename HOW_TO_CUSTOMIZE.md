@@ -10,8 +10,8 @@ Everything is controlled from the **`GIFT_CONFIG`** section at the top of `scrip
 
 ## 2. Swapping In Your Own Sketches & Extra PNGs
 All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You can add your own drawings right into `assets/` and update any slot in `GIFT_CONFIG`:
-- `heroImage`: The main artwork on the **Press Start** screen (currently colored Falin—great spot for your own sketch later!).
-- `portraits`: The `<` / `>` switchable characters on the **Letter** tab.
+- `heroImage`: The main artwork on the **Press Start** screen (Jackjack's avatar by default; switching portraits on the Letter tab changes it).
+- `portraits`: The `<` / `>` switchable characters on the **Letter** tab. The first one (Jackjack's avatar) is the default profile.
 - `gifts`: The 4 clickable **Mini Gifts** cards (includes a Fantasy & Romance book-rec card you can fill with your own recommendations!).
 - `stickers`: The 3×3 **Sticker Sheet** grid.
 

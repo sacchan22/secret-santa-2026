@@ -25,12 +25,13 @@ const GIFT_CONFIG = {
   startEyebrow: "a little holiday gift for you",
   startTitle: "MERRY CHRISTMAS!",
   startSubtitle: "press start to open your card & little surprises!",
-  heroImage: "assets/characters/chibi-falin.png",
+  heroImage: "assets/characters/jackjack.png",
   heroIsWhitePaperSketch: false,
   heroCropFace: false,
 
   // Switchable character portraits on the Letter tab!
   portraits: [
+    { name: "Jackjack", image: "assets/characters/jackjack.png", crop: false },
     { name: "Falin", image: "assets/characters/chibi-falin.png", crop: false },
     { name: "Laios", image: "assets/characters/laios-pan.png", crop: true },
     { name: "Hatsune Miku", image: "assets/characters/chibi-miku.png", crop: false },
