@@ -36,6 +36,7 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 - **Alphabet beads A–Z:** flat white beads with cute Gaegu lettering in the theme accent colour. Letters tapped one after another line up so you can spell names.
 - **Months & years:** pick the month, type any year (1900–2200), ◀ ▶ beside the year box change the year, and ◀ ▶ above the preview step month by month. It opens on the current month, and today's date gets a ring.
 - **Calendar size:** tap the calendar, then drag its corner dot, pinch, use the mouse wheel, or **− / +**. It adapts as it shrinks: full card → medium (no footer, holiday labels become dots) → a compact mini grid with S M T W T F S.
+- **Frame:** the character frame (circle / heart / star / square) moves, resizes and layers just like the calendar: tap it, drag it, use its corner dot, pinch, the mouse wheel or − / +. "Reset" puts it back.
 - **Mark dates:** tap a date to add a ♥ ★ ✿ ● and/or a tiny label like "bday!". Marks are saved in the browser and show up in the download. ✕ clears a date.
 - **Centre guides:** while dragging anything (calendar, stickers, shapes, beads) dashed centre lines appear and the item snaps to the centre, lines its edge up with the left / right / top / bottom margin, or lines up with other items (same height, same column, or centred on the calendar) when it gets close. Item-to-item guides only draw between the two items.
 - **🔍 zoom:** enlarges the preview; editing still works while zoomed.

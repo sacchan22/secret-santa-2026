@@ -1862,6 +1862,18 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (e) {}
     };
     // Snap guides: x = vertical line position, y = horizontal line position (null = not snapped)
+    // The character frame is a movable layer too (blank-top wallpapers have none)
+    const FRAME_MIN = 0.35;
+    const FRAME_MAX = 1.45;
+    let frameOffset = { dx: 0, dy: 0 };
+    let frameScale = 1;
+    let frameZ = 0;
+    let frameSelected = false;
+    let lastFrame = null; // { cx, cy, r, shape, pillH, rect: { x, y, w, h } }
+    // When the calendar and frame share a layer slot, the higher rank draws on top
+    let rankSeq = 1;
+    let calRank = 1;
+    let frameRank = 0;
     const guides = { active: false, x: null, y: null }; // x / y = { line, from, to } when snapped
     const guideMargin = () => Math.round(Math.min(wpCanvas.width, wpCanvas.height) * 0.05);
     // Snap solver: lines the moving box up with the canvas centre, the side margins,
@@ -1873,6 +1885,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const hw = Math.abs((bx.dw / 2) * Math.cos(rot)) + Math.abs((bx.dh / 2) * Math.sin(rot));
       const hh = Math.abs((bx.dw / 2) * Math.sin(rot)) + Math.abs((bx.dh / 2) * Math.cos(rot));
       return boxFrom(bx.cx, bx.cy, hw, hh);
+    };
+    const frameBounds = () => {
+      const fr = lastFrame.rect;
+      return boxFrom(fr.x + fr.w / 2, fr.y + fr.h / 2, fr.w / 2, fr.h / 2);
     };
     const calBounds = () =>
       boxFrom(lastCalRect.x + lastCalRect.w / 2, lastCalRect.y + lastCalRect.h / 2, lastCalRect.w / 2, lastCalRect.h / 2);
@@ -3214,6 +3230,7 @@ document.addEventListener("DOMContentLoaded", () => {
       let baseCardY = 0;
       let cardW = 0;
       let cardH = 0;
+      let frameSpec = null;
 
       if (!isPortrait) {
         const safeX = Math.round(w * 0.105);
@@ -3240,32 +3257,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const leftGroupH = circleR * 2 + pillGap + pillH;
           const circleCy = safeTop + Math.round((stageH - leftGroupH) / 2) + circleR;
 
-          drawCharsInCircle(circleCx, circleCy, circleR);
-
-          const tagText = `★ ${getPlayerName()} ♡ ★`;
-          wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
-          const tagW = Math.min(circleR * 1.85, wpCtx.measureText(tagText).width + 54);
-          const tagX = circleCx - tagW / 2;
-          const tagY = circleCy + circleR + pillGap;
-
-          wpCtx.save();
-          wpCtx.shadowColor = "rgba(107, 66, 50, 0.14)";
-          wpCtx.shadowBlur = 12;
-          wpCtx.shadowOffsetY = 5;
-          roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
-          wpCtx.fillStyle = pal.cream;
-          wpCtx.fill();
-          wpCtx.restore();
-
-          roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
-          wpCtx.lineWidth = 4;
-          wpCtx.strokeStyle = pal.cocoa;
-          wpCtx.stroke();
-
-          wpCtx.fillStyle = pal.accent;
-          wpCtx.textAlign = "center";
-          wpCtx.textBaseline = "middle";
-          wpCtx.fillText(tagText, circleCx, tagY + pillH / 2 + 1);
+          frameSpec = { cx: circleCx, cy: circleCy, r: circleR, pillH, pillGap };
         }
       } else {
         const aspect = h / w;
@@ -3285,7 +3277,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const circleCy = Math.round(padTop + topSpaceH - frameR);
 
         if (!isBlankTop) {
-          drawCharsInCircle(circleCx, circleCy, frameR);
+          frameSpec = { cx: circleCx, cy: circleCy, r: frameR, pillH: 0, pillGap: 0 };
         }
 
         baseCardX = padX;
@@ -3308,14 +3300,55 @@ document.addEventListener("DOMContentLoaded", () => {
       const cardY = clampVal(Math.round(baseCardY + calOffset.dy * h), margin, Math.max(margin, h - cardH - margin));
       lastCalRect = { x: cardX, y: cardY, w: cardW, h: cardH };
 
-      // Stickers under the calendar, then the calendar, then stickers on top
-      calZ = clampVal(calZ, 0, placedStickers.length);
-      placedStickers.slice(0, calZ).forEach((stk) => {
-        drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
-      });
-      drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal, calScale, forExport);
-      placedStickers.slice(calZ).forEach((stk) => {
-        drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
+      // Character frame: apply its own offset + size
+      lastFrame = null;
+      if (frameSpec) {
+        frameScale = clampVal(frameScale, FRAME_MIN, FRAME_MAX);
+        const fr = Math.round(frameSpec.r * frameScale);
+        const fcx = clampVal(Math.round(frameSpec.cx + frameOffset.dx * w), 0, w);
+        const fcy = clampVal(Math.round(frameSpec.cy + frameOffset.dy * h), 0, h);
+        const pillH = Math.round(frameSpec.pillH * frameScale);
+        const pillGap = Math.round(frameSpec.pillGap * frameScale);
+        const extra = pillH ? pillGap + pillH : 0;
+        lastFrame = { cx: fcx, cy: fcy, r: fr, shape, pillH, pillGap, rect: { x: fcx - fr, y: fcy - fr, w: fr * 2, h: fr * 2 + extra } };
+      }
+      const drawFrameLayer = () => {
+        if (!lastFrame) return;
+        const { cx: fcx, cy: fcy, r: fr, pillH, pillGap } = lastFrame;
+        drawCharsInCircle(fcx, fcy, fr);
+        if (!pillH) return;
+        const tagText = `★ ${getPlayerName()} ♡ ★`;
+        wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
+        const tagW = Math.min(fr * 1.85, wpCtx.measureText(tagText).width + 54 * frameScale);
+        const tagX = fcx - tagW / 2;
+        const tagY = fcy + fr + pillGap;
+        wpCtx.save();
+        wpCtx.shadowColor = "rgba(107, 66, 50, 0.14)";
+        wpCtx.shadowBlur = 12;
+        wpCtx.shadowOffsetY = 5;
+        roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
+        wpCtx.fillStyle = pal.cream;
+        wpCtx.fill();
+        wpCtx.restore();
+        roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
+        wpCtx.lineWidth = Math.max(2, 4 * frameScale);
+        wpCtx.strokeStyle = pal.cocoa;
+        wpCtx.stroke();
+        wpCtx.fillStyle = pal.accent;
+        wpCtx.textAlign = "center";
+        wpCtx.textBaseline = "middle";
+        wpCtx.fillText(tagText, fcx, tagY + pillH / 2 + 1);
+      };
+
+      // Draw every layer bottom → top: stickers, calendar and frame share one stacking order
+      layerStack().forEach((entry) => {
+        if (entry.type === "sticker") {
+          drawPlacedSticker(wpCtx, entry.stk, w, h, pal, entry.stk.id === selectedStickerId, forExport);
+        } else if (entry.type === "cal") {
+          drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal, calScale, forExport);
+        } else if (entry.type === "frame") {
+          drawFrameLayer();
+        }
       });
 
       if (!forExport) {
@@ -3332,6 +3365,25 @@ document.addEventListener("DOMContentLoaded", () => {
           const r = Math.max(10, 7 * k);
           wpCtx.beginPath();
           wpCtx.arc(cardX + cardW + pad, cardY + cardH + pad, r, 0, Math.PI * 2);
+          wpCtx.fillStyle = pal.accent;
+          wpCtx.fill();
+          wpCtx.lineWidth = Math.max(2, 1.5 * k);
+          wpCtx.strokeStyle = "#fffdf6";
+          wpCtx.stroke();
+        }
+        // Selected frame: dashed outline + corner dot to resize
+        if (frameSelected && !selectedStickerId && lastFrame) {
+          const pad = Math.round(8 * k);
+          const fr = lastFrame.rect;
+          roundRectPath(wpCtx, fr.x - pad, fr.y - pad, fr.w + pad * 2, fr.h + pad * 2, Math.round(20 * k));
+          wpCtx.lineWidth = Math.max(3, 1.6 * k);
+          wpCtx.setLineDash([5 * k, 4 * k]);
+          wpCtx.strokeStyle = pal.accent;
+          wpCtx.stroke();
+          wpCtx.setLineDash([]);
+          const r = Math.max(10, 7 * k);
+          wpCtx.beginPath();
+          wpCtx.arc(fr.x + fr.w + pad, fr.y + fr.h + pad, r, 0, Math.PI * 2);
           wpCtx.fillStyle = pal.accent;
           wpCtx.fill();
           wpCtx.lineWidth = Math.max(2, 1.5 * k);
@@ -3403,12 +3455,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const syncStickerToolsUI = () => {
       if (!wpStickerTools) return;
-      const calMode = !selectedStickerId && calSelected;
+      const frameMode = !selectedStickerId && frameSelected;
+      const calMode = !selectedStickerId && (calSelected || frameMode);
       wpStickerTools.hidden = !(selectedStickerId || calMode);
       if (selectedStickerId) {
         selectedDay = null;
       }
-      if (wpToolsLabel) wpToolsLabel.textContent = calMode ? "calendar size:" : "selected sticker:";
+      if (wpToolsLabel) wpToolsLabel.textContent = frameMode ? "frame size:" : calMode ? "calendar size:" : "selected sticker:";
       [wpStkRotL, wpStkRotR, wpStkDelete].forEach((b) => {
         if (b) b.hidden = calMode;
       });
@@ -3584,8 +3637,68 @@ document.addEventListener("DOMContentLoaded", () => {
       cy >= lastCalRect.y &&
       cy <= lastCalRect.y + lastCalRect.h;
 
-    // Finds the topmost item under the point; the calendar card hides anything layered below it
+    const isOnFrame = (cx, cy) => {
+      if (!lastFrame) return false;
+      const { cx: fcx, cy: fcy, r, shape, pillH, pillGap } = lastFrame;
+      if (pillH && cy >= fcy + r + pillGap && cy <= fcy + r + pillGap + pillH && Math.abs(cx - fcx) <= r) return true;
+      traceFrameShapePath(wpCtx, shape, fcx, fcy, r);
+      return wpCtx.isPointInPath(cx, cy);
+    };
+
+    // Bottom → top drawing order of every layer
+    const layerStack = () => {
+      const n = placedStickers.length;
+      calZ = clampVal(calZ, 0, n);
+      frameZ = clampVal(frameZ, 0, n);
+      const specials = [{ type: "cal", z: calZ, rank: calRank }];
+      if (lastFrame) specials.push({ type: "frame", z: frameZ, rank: frameRank });
+      specials.sort((a, b) => a.z - b.z || a.rank - b.rank);
+      const out = [];
+      let si = 0;
+      for (let i = 0; i <= n; i++) {
+        while (si < specials.length && specials[si].z <= i) out.push(specials[si++]);
+        if (i < n) out.push({ type: "sticker", stk: placedStickers[i], index: i });
+      }
+      return out;
+    };
+
+    // Topmost layer under a point (sticker, calendar or frame)
+    const hitTop = (cx, cy) => {
+      const w = wpCanvas.width;
+      const h = wpCanvas.height;
+      const pad = Math.max(18, Math.round(Math.min(w, h) * 0.02));
+      const stack = layerStack();
+      for (let j = stack.length - 1; j >= 0; j--) {
+        const e = stack[j];
+        if (e.type === "cal" && isOnCalendar(cx, cy)) return e;
+        if (e.type === "frame" && isOnFrame(cx, cy)) return e;
+        if (e.type === "sticker") {
+          const box = getStickerDrawBox(e.stk, w, h);
+          const { rx, ry } = toLocal(e.stk, box, cx, cy);
+          if (Math.abs(rx) <= box.dw / 2 + pad && Math.abs(ry) <= box.dh / 2 + pad) return { ...e, box };
+        }
+      }
+      return null;
+    };
+    const bringFrameToFront = () => {
+      frameZ = placedStickers.length;
+      frameRank = ++rankSeq;
+    };
+    const bringCalToFront = () => {
+      calZ = placedStickers.length;
+      calRank = ++rankSeq;
+    };
+    const lowerSpecialsAbove = (idx) => {
+      if (idx < calZ) calZ -= 1;
+      if (idx < frameZ) frameZ -= 1;
+    };
+
+    // Finds the topmost sticker under the point; the calendar / frame hide anything layered below them
     const hitTestSticker = (cx, cy) => {
+      const top = hitTop(cx, cy);
+      return top && top.type === "sticker" ? { stk: top.stk, index: top.index, box: top.box } : null;
+    };
+    const hitTestStickerLegacy = (cx, cy) => {
       const w = wpCanvas.width;
       const h = wpCanvas.height;
       const pad = Math.max(18, Math.round(Math.min(w, h) * 0.02));
@@ -3606,7 +3719,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!selectedStickerId) return;
       audio.playClick();
       const idx = placedStickers.findIndex((s) => s.id === selectedStickerId);
-      if (idx > -1 && idx < calZ) calZ -= 1;
+      if (idx > -1) lowerSpecialsAbove(idx);
       placedStickers = placedStickers.filter((s) => s.id !== selectedStickerId);
       selectedStickerId = null;
       dragState = null;
@@ -3653,6 +3766,15 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const stk = placedStickers.find((s) => s.id === selectedStickerId);
       if (!stk) {
+        const midTop = hitTop((a.cx + b.cx) / 2, (a.cy + b.cy) / 2);
+        if (frameSelected || (midTop && midTop.type === "frame")) {
+          frameSelected = true;
+          calSelected = false;
+          syncStickerToolsUI();
+          pinchState = { frame: true, startDist: Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy)), initScale: frameScale };
+          dragState = null;
+          return true;
+        }
         if (!isOnCalendar((a.cx + b.cx) / 2, (a.cy + b.cy) / 2) && !calSelected) return false;
         calSelected = true;
         syncStickerToolsUI();
@@ -3691,6 +3813,22 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const { cx, cy } = pt;
+
+      // Frame corner dot (when the frame is selected) resizes it
+      if (frameSelected && !selectedStickerId && lastFrame) {
+        const k = getCssScale();
+        const pad = Math.round(8 * k);
+        const fr = lastFrame.rect;
+        if (Math.hypot(cx - (fr.x + fr.w + pad), cy - (fr.y + fr.h + pad)) <= Math.max(22, 20 * k)) {
+          dragState = {
+            type: "frame-resize",
+            startDist: Math.max(1, Math.hypot(cx - lastFrame.cx, cy - lastFrame.cy)),
+            initScale: frameScale
+          };
+          wpCanvas.classList.add("is-dragging");
+          return;
+        }
+      }
 
       // Calendar corner dot (when the calendar is selected) resizes it
       if (calSelected && !selectedStickerId) {
@@ -3736,10 +3874,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const hit = hitTestSticker(cx, cy);
       if (hit) {
         // Bring tapped sticker to the front (above the calendar too)
-        if (hit.index < calZ) calZ -= 1;
+        lowerSpecialsAbove(hit.index);
         placedStickers.splice(hit.index, 1);
         placedStickers.push(hit.stk);
         calSelected = false;
+        frameSelected = false;
         selectedStickerId = hit.stk.id;
         syncStickerToolsUI();
         dragState = {
@@ -3753,10 +3892,26 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if (isOnCalendar(cx, cy)) {
-        // Tapping the calendar brings it in front of every sticker and selects it
-        calZ = placedStickers.length;
+      const topHit = hitTop(cx, cy);
+      if (topHit && topHit.type === "frame") {
+        // Tapping the frame brings it to the front and selects it
+        bringFrameToFront();
         selectedStickerId = null;
+        calSelected = false;
+        selectedDay = null;
+        frameSelected = true;
+        syncStickerToolsUI();
+        dragState = { type: "frame", startX: cx, startY: cy, initDx: frameOffset.dx, initDy: frameOffset.dy };
+        wpCanvas.classList.add("is-dragging");
+        paintWallpaperSync(false);
+        return;
+      }
+
+      if (topHit && topHit.type === "cal") {
+        // Tapping the calendar brings it in front of every sticker and selects it
+        bringCalToFront();
+        selectedStickerId = null;
+        frameSelected = false;
         calSelected = true;
         syncStickerToolsUI();
         dragState = {
@@ -3772,8 +3927,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if (calSelected || selectedDay) {
+      if (calSelected || selectedDay || frameSelected) {
         calSelected = false;
+        frameSelected = false;
         selectedDay = null;
         syncStickerToolsUI();
         paintWallpaperSync(false);
@@ -3791,6 +3947,16 @@ document.addEventListener("DOMContentLoaded", () => {
       activePointers.set(e.pointerId, pt);
       const w = wpCanvas.width;
       const h = wpCanvas.height;
+
+      if (pinchState && pinchState.frame) {
+        const pts = Array.from(activePointers.values());
+        if (pts.length < 2) return;
+        const [a, b] = pts;
+        const dist = Math.max(1, Math.hypot(b.cx - a.cx, b.cy - a.cy));
+        frameScale = clampVal(pinchState.initScale * (dist / pinchState.startDist), FRAME_MIN, FRAME_MAX);
+        paintWallpaperSync(false);
+        return;
+      }
 
       if (pinchState && pinchState.cal) {
         const pts = Array.from(activePointers.values());
@@ -3830,6 +3996,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const halfH = Math.abs((bx.dw / 2) * Math.sin(rot)) + Math.abs((bx.dh / 2) * Math.cos(rot));
         const others = placedStickers.filter((o) => o.id !== stk.id).map((o) => itemBounds(o, w, h));
         others.push(calBounds());
+        if (lastFrame) others.push(frameBounds());
         const snap = solveSnap(boxFrom(nx, ny, halfW, halfH), others, w, h, snapTol);
         guides.active = true;
         guides.x = snap.gx;
@@ -3838,6 +4005,27 @@ document.addEventListener("DOMContentLoaded", () => {
         ny += snap.dy;
         stk.x = clampVal(nx / w, 0.04, 0.96);
         stk.y = clampVal(ny / h, 0.04, 0.96);
+      } else if (dragState.type === "frame" && lastFrame) {
+        let ndx = dragState.initDx + (cx - dragState.startX) / w;
+        let ndy = dragState.initDy + (cy - dragState.startY) / h;
+        const fr = lastFrame.rect;
+        const curCx = fr.x + fr.w / 2 + (ndx - frameOffset.dx) * w;
+        const curCy = fr.y + fr.h / 2 + (ndy - frameOffset.dy) * h;
+        const snap = solveSnap(
+          boxFrom(curCx, curCy, fr.w / 2, fr.h / 2),
+          placedStickers.map((o) => itemBounds(o, w, h)).concat([calBounds()]),
+          w,
+          h,
+          snapTol
+        );
+        guides.active = true;
+        guides.x = snap.gx;
+        guides.y = snap.gy;
+        frameOffset.dx = clampVal(ndx + snap.dx / w, -1, 1);
+        frameOffset.dy = clampVal(ndy + snap.dy / h, -1, 1);
+      } else if (dragState.type === "frame-resize" && lastFrame) {
+        const dist = Math.max(1, Math.hypot(cx - lastFrame.cx, cy - lastFrame.cy));
+        frameScale = clampVal(dragState.initScale * (dist / dragState.startDist), FRAME_MIN, FRAME_MAX);
       } else if (dragState.type === "cal-resize") {
         const ccx = lastCalRect.x + lastCalRect.w / 2;
         const ccy = lastCalRect.y + lastCalRect.h / 2;
@@ -3861,7 +4049,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const curCy = lastCalRect.y + lastCalRect.h / 2 + (ndy - calOffset.dy) * h;
         const snap = solveSnap(
           boxFrom(curCx, curCy, lastCalRect.w / 2, lastCalRect.h / 2),
-          placedStickers.map((o) => itemBounds(o, w, h)),
+          placedStickers.map((o) => itemBounds(o, w, h)).concat(lastFrame ? [frameBounds()] : []),
           w,
           h,
           snapTol
@@ -3917,10 +4105,26 @@ document.addEventListener("DOMContentLoaded", () => {
       (e) => {
         const { cx, cy } = getCanvasCoords(e);
         const hit = hitTestSticker(cx, cy);
-        if (!hit && isOnCalendar(cx, cy)) {
+        const wheelTop = hit ? null : hitTop(cx, cy);
+        if (wheelTop && wheelTop.type === "frame") {
+          e.preventDefault();
+          if (!frameSelected || selectedStickerId) {
+            selectedStickerId = null;
+            calSelected = false;
+            frameSelected = true;
+            syncStickerToolsUI();
+          }
+          const unitF = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+          const deltaF = (e.deltaY || e.deltaX) * unitF;
+          frameScale = clampVal(frameScale * Math.exp(-deltaF * 0.0015), FRAME_MIN, FRAME_MAX);
+          paintWallpaperSync(false);
+          return;
+        }
+        if (!hit && wheelTop && wheelTop.type === "cal") {
           e.preventDefault();
           if (!calSelected || selectedStickerId) {
             selectedStickerId = null;
+            frameSelected = false;
             calSelected = true;
             syncStickerToolsUI();
           }
@@ -3958,23 +4162,27 @@ document.addEventListener("DOMContentLoaded", () => {
       paintWallpaperSync(false);
     };
 
-    const calButtonsActive = () => calSelected && !selectedStickerId;
+    const resizeSelectedLayer = (factor) => {
+      if (selectedStickerId) return false;
+      if (frameSelected) {
+        frameScale = clampVal(frameScale * factor, FRAME_MIN, FRAME_MAX);
+      } else if (calSelected) {
+        calScale = clampVal(calScale * factor, CAL_MIN, calMaxScale);
+      } else {
+        return false;
+      }
+      audio.playClick();
+      paintWallpaperSync(false);
+      return true;
+    };
     if (wpStkSmaller) {
       wpStkSmaller.addEventListener("click", (e) => {
-        if (!calButtonsActive()) return;
-        e.stopImmediatePropagation();
-        audio.playClick();
-        calScale = clampVal(calScale / 1.1, CAL_MIN, calMaxScale);
-        paintWallpaperSync(false);
+        if (resizeSelectedLayer(1 / 1.1)) e.stopImmediatePropagation();
       });
     }
     if (wpStkBigger) {
       wpStkBigger.addEventListener("click", (e) => {
-        if (!calButtonsActive()) return;
-        e.stopImmediatePropagation();
-        audio.playClick();
-        calScale = clampVal(calScale * 1.1, CAL_MIN, calMaxScale);
-        paintWallpaperSync(false);
+        if (resizeSelectedLayer(1.1)) e.stopImmediatePropagation();
       });
     }
 
@@ -4109,6 +4317,12 @@ document.addEventListener("DOMContentLoaded", () => {
         calZ = 0;
         calScale = 1;
         calSelected = false;
+        frameOffset = { dx: 0, dy: 0 };
+        frameScale = 1;
+        frameZ = 0;
+        frameSelected = false;
+        calRank = 1;
+        frameRank = 0;
         selectedDay = null;
         selectedStickerId = null;
         syncStickerToolsUI();
