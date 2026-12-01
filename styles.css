@@ -2171,6 +2171,25 @@ body {
   width: 100%;
 }
 
+.wp-palette-link {
+  margin: -6px 0 2px;
+  padding: 6px 10px;
+  border: 2px dashed var(--accent-pink);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--cocoa-soft);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.wp-palette-link:hover,
+.wp-palette-link:focus-visible {
+  background: var(--sheet-bg, #fff7ee);
+  color: var(--cocoa, #6b4e3d);
+}
+
 .wp-tip {
   margin: 0;
   text-align: center;

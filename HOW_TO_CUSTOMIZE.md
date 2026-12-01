@@ -28,6 +28,7 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
   - `citrus-sherbet` (default): Orange × Lime main with tiny warm-pink accents (Jackjack's 3 favorite colors!)
   - `strawberry-matcha`: Pastel strawberry pink × matcha green
 - Change `defaultTheme` at the top of `script.js` to pick which one opens first.
+- **Custom themes:** in the 🎨 theme studio, mix your own colors and tap **+ save theme**. It recolors the whole site *and* gets added to the wallpaper **palette** list. On the wallpaper tab, pick **🎨 + make my own palette…** (or the dashed button under the palette) to jump straight into the theme studio.
 
 ## 4. Wallpaper Studio Extras (📅 wallpaper tab)
 - **Character frames:** Dimitri, Laios and the chibis sit flush on the bottom of the circle / heart / star / square frame, in both the preview and the downloaded PNG.

@@ -2825,6 +2825,26 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     getMazePalette = getWallpaperPalette;
 
+    let wpPrevPalette = "citrus-sherbet";
+    const openPaletteMaker = () => {
+      openThemeModal();
+      if (themeModalNote) {
+        themeModalNote.textContent = "mix colors, then '+ save theme': it recolors the site and joins the wallpaper palette list ★";
+      }
+    };
+    const wpPaletteMakeBtn = document.getElementById("wp-palette-make");
+    if (wpPaletteMakeBtn) wpPaletteMakeBtn.addEventListener("click", openPaletteMaker);
+    if (wpThemeEl) {
+      wpThemeEl.addEventListener("change", () => {
+        if (wpThemeEl.value === "__make") {
+          wpThemeEl.value = wpPrevPalette;
+          openPaletteMaker();
+        } else {
+          wpPrevPalette = wpThemeEl.value;
+        }
+      });
+    }
+
     const syncWallpaperThemeOptions = (selectValue) => {
       if (!wpThemeEl) return;
       const keepVal = selectValue || wpThemeEl.value || activeThemeKey;
@@ -2855,8 +2875,15 @@ document.addEventListener("DOMContentLoaded", () => {
         wpThemeEl.appendChild(opt);
       }
 
+      // Shortcut into the theme studio: themes made there recolor the site and show up here
+      const makeOpt = document.createElement("option");
+      makeOpt.value = "__make";
+      makeOpt.textContent = "🎨 + make my own palette…";
+      wpThemeEl.appendChild(makeOpt);
+
       const validValues = Array.from(wpThemeEl.options).map((o) => o.value);
-      wpThemeEl.value = validValues.includes(keepVal) ? keepVal : "citrus-sherbet";
+      wpThemeEl.value = validValues.includes(keepVal) && keepVal !== "__make" ? keepVal : "citrus-sherbet";
+      wpPrevPalette = wpThemeEl.value;
     };
 
     const traceFrameShapePath = (ctx, shape, cx, cy, r) => {
