@@ -649,9 +649,9 @@
                     <option value="10">November</option>
                     <option value="11">December</option>
                   </select>
-                  <button type="button" class="dock-btn wp-month-step" id="wp-month-prev" aria-label="Previous month">◀</button>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-month-prev" aria-label="Previous year" title="Previous year">◀</button>
                   <input type="number" id="wp-year" class="wp-num wp-year" min="1900" max="2200" step="1" value="2026" aria-label="Year" />
-                  <button type="button" class="dock-btn wp-month-step" id="wp-month-next" aria-label="Next month">▶</button>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-month-next" aria-label="Next year" title="Next year">▶</button>
                 </div>
               </div>
 
@@ -746,15 +746,15 @@
             <div class="wp-right-col">
               <div class="wp-preview-stage">
                 <div class="wp-preview-nav">
-                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-prev" aria-label="Previous month">◀</button>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-prev" aria-label="Previous month" title="Previous month">◀</button>
                   <span class="wp-nav-label" id="wp-nav-label">DECEMBER 2026</span>
-                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-next" aria-label="Next month">▶</button>
+                  <button type="button" class="dock-btn wp-month-step" id="wp-nav-next" aria-label="Next month" title="Next month">▶</button>
                   <button type="button" class="dock-btn wp-zoom-btn" id="wp-zoom-btn" aria-pressed="false" title="Zoom the preview">🔍 zoom</button>
                 </div>
                 <div class="wp-preview-frame">
                   <canvas id="wp-canvas" width="1170" height="2532" aria-label="Interactive calendar wallpaper preview"></canvas>
                 </div>
-                <p class="wp-drag-hint">tip: drag anything on the preview (guides snap it to the centre) • corner dot / pinch / mouse wheel to resize, the calendar too • top handle / two-finger twist to rotate • × to remove • tap a date to mark it ♡</p>
+                <p class="wp-drag-hint">tip: drag anything on the preview (guides snap it to the centre &amp; sides) • corner dot / pinch / mouse wheel to resize, the calendar too • top handle / two-finger twist to rotate • × to remove • tap a date to mark it ♡</p>
               </div>
 
               <!-- Selected draggable sticker mini-toolbar -->

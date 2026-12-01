@@ -1861,7 +1861,23 @@ document.addEventListener("DOMContentLoaded", () => {
         localStorage.setItem("gift-wp-day-marks", JSON.stringify(dayMarks));
       } catch (e) {}
     };
-    const guides = { active: false, v: false, h: false };
+    // Snap guides: x = vertical line position, y = horizontal line position (null = not snapped)
+    const guides = { active: false, x: null, y: null };
+    const guideMargin = () => Math.round(Math.min(wpCanvas.width, wpCanvas.height) * 0.05);
+    // Snap a moving box (centre c, half-size half) on one axis to the centre or either side margin
+    const snapAxis = (c, half, size, tol) => {
+      const m = guideMargin();
+      const opts = [
+        { diff: size / 2 - c, line: size / 2 },
+        { diff: m - (c - half), line: m },
+        { diff: size - m - (c + half), line: size - m }
+      ];
+      let best = null;
+      opts.forEach((o) => {
+        if (Math.abs(o.diff) < tol && (!best || Math.abs(o.diff) < Math.abs(best.diff))) best = o;
+      });
+      return best || { diff: 0, line: null };
+    };
     let selectedStickerId = null;
     let dragState = null;
     let lastLoadedMainImgs = [];
@@ -3298,8 +3314,11 @@ document.addEventListener("DOMContentLoaded", () => {
             wpCtx.stroke();
             wpCtx.setLineDash([]);
           };
-          drawGuide(w / 2, 0, w / 2, h, guides.v);
-          drawGuide(0, h / 2, w, h / 2, guides.h);
+          // faint centre cross while dragging; solid lines where the item snapped (centre or sides)
+          if (guides.x !== w / 2) drawGuide(w / 2, 0, w / 2, h, false);
+          if (guides.y !== h / 2) drawGuide(0, h / 2, w, h / 2, false);
+          if (guides.x !== null) drawGuide(guides.x, 0, guides.x, h, true);
+          if (guides.y !== null) drawGuide(0, guides.y, w, guides.y, true);
         }
       }
 
@@ -3768,11 +3787,18 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dragState.type === "sticker" && stk) {
         let nx = cx - dragState.offsetX;
         let ny = cy - dragState.offsetY;
+        // Rotated bounding box so edges line up with the side guides
+        const bx = getStickerDrawBox(stk, w, h);
+        const rot = stk.rot || 0;
+        const halfW = Math.abs((bx.dw / 2) * Math.cos(rot)) + Math.abs((bx.dh / 2) * Math.sin(rot));
+        const halfH = Math.abs((bx.dw / 2) * Math.sin(rot)) + Math.abs((bx.dh / 2) * Math.cos(rot));
+        const sx = snapAxis(nx, halfW, w, snapTol);
+        const sy = snapAxis(ny, halfH, h, snapTol);
         guides.active = true;
-        guides.v = Math.abs(nx - w / 2) < snapTol;
-        guides.h = Math.abs(ny - h / 2) < snapTol;
-        if (guides.v) nx = w / 2;
-        if (guides.h) ny = h / 2;
+        guides.x = sx.line;
+        guides.y = sy.line;
+        nx += sx.diff;
+        ny += sy.diff;
         stk.x = clampVal(nx / w, 0.04, 0.96);
         stk.y = clampVal(ny / h, 0.04, 0.96);
       } else if (dragState.type === "cal-resize") {
@@ -3796,11 +3822,13 @@ document.addEventListener("DOMContentLoaded", () => {
         // Predict the card centre from the last frame and snap it to the canvas centre lines
         const curCx = lastCalRect.x + lastCalRect.w / 2 + (ndx - calOffset.dx) * w;
         const curCy = lastCalRect.y + lastCalRect.h / 2 + (ndy - calOffset.dy) * h;
+        const sx = snapAxis(curCx, lastCalRect.w / 2, w, snapTol);
+        const sy = snapAxis(curCy, lastCalRect.h / 2, h, snapTol);
         guides.active = true;
-        guides.v = Math.abs(curCx - w / 2) < snapTol;
-        guides.h = Math.abs(curCy - h / 2) < snapTol;
-        if (guides.v) ndx += (w / 2 - curCx) / w;
-        if (guides.h) ndy += (h / 2 - curCy) / h;
+        guides.x = sx.line;
+        guides.y = sy.line;
+        ndx += sx.diff / w;
+        ndy += sy.diff / h;
         calOffset.dx = clampVal(ndx, -0.75, 0.75);
         calOffset.dy = clampVal(ndy, -0.75, 0.75);
       } else {
@@ -3832,8 +3860,8 @@ document.addEventListener("DOMContentLoaded", () => {
         wpCanvas.classList.remove("is-dragging");
         if (guides.active) {
           guides.active = false;
-          guides.v = false;
-          guides.h = false;
+          guides.x = null;
+          guides.y = null;
           paintWallpaperSync(false);
         }
       }
@@ -3939,14 +3967,23 @@ document.addEventListener("DOMContentLoaded", () => {
       syncDayToolsUI();
       paintWallpaperSync(false);
     };
-    ["wp-month-prev", "wp-nav-prev"].forEach((id) => {
-      const b = document.getElementById(id);
-      if (b) b.addEventListener("click", () => stepMonth(-1));
-    });
-    ["wp-month-next", "wp-nav-next"].forEach((id) => {
-      const b = document.getElementById(id);
-      if (b) b.addEventListener("click", () => stepMonth(1));
-    });
+    // Arrows above the preview step months; the arrows beside the year box step years
+    const stepYear = (delta) => {
+      const { year } = getYM();
+      wpYearEl.value = String(Math.max(1900, Math.min(2200, year + delta)));
+      audio.playClick();
+      selectedDay = null;
+      syncDayToolsUI();
+      paintWallpaperSync(false);
+    };
+    const navPrev = document.getElementById("wp-nav-prev");
+    const navNext = document.getElementById("wp-nav-next");
+    if (navPrev) navPrev.addEventListener("click", () => stepMonth(-1));
+    if (navNext) navNext.addEventListener("click", () => stepMonth(1));
+    const yearPrev = document.getElementById("wp-month-prev");
+    const yearNext = document.getElementById("wp-month-next");
+    if (yearPrev) yearPrev.addEventListener("click", () => stepYear(-1));
+    if (yearNext) yearNext.addEventListener("click", () => stepYear(1));
     if (wpYearEl) {
       wpYearEl.addEventListener("input", () => {
         if (/^\d{4}$/.test(wpYearEl.value)) paintWallpaperSync(false);
