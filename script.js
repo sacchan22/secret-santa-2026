@@ -1816,10 +1816,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const imgCache = new Map();
     let uploadedCharImg = null;
 
+    // Month list follows today's date: this month plus the next 23, so it never runs out of years
+    if (wpMonthEl) {
+      const now = new Date();
+      const monthLabel = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      wpMonthEl.innerHTML = "";
+      for (let i = 0; i < 24; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const opt = document.createElement("option");
+        opt.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        opt.textContent = `${monthLabel[d.getMonth()]} ${d.getFullYear()}`;
+        wpMonthEl.appendChild(opt);
+      }
+      wpMonthEl.selectedIndex = 0;
+    }
+
     // Interactive layout state: draggable calendar offset + placed stickers!
     let calOffset = { dx: 0, dy: 0 };
     let lastCalRect = { x: 0, y: 0, w: 0, h: 0 };
     let placedStickers = [];
+    // Layer order: stickers with index < calZ sit underneath the calendar card
+    let calZ = 0;
     let selectedStickerId = null;
     let dragState = null;
     let lastLoadedMainImgs = [];
@@ -3135,10 +3152,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const cardY = clampVal(Math.round(baseCardY + calOffset.dy * h), margin, Math.max(margin, h - cardH - margin));
       lastCalRect = { x: cardX, y: cardY, w: cardW, h: cardH };
 
+      // Stickers under the calendar, then the calendar, then stickers on top
+      calZ = clampVal(calZ, 0, placedStickers.length);
+      placedStickers.slice(0, calZ).forEach((stk) => {
+        drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
+      });
       drawCalendarCard(wpCtx, cardX, cardY, cardW, cardH, year, monthIdx, pal);
-
-      // Draw all draggable stickers on top!
-      placedStickers.forEach((stk) => {
+      placedStickers.slice(calZ).forEach((stk) => {
         drawPlacedSticker(wpCtx, stk, w, h, pal, stk.id === selectedStickerId, forExport);
       });
 
@@ -3340,11 +3360,20 @@ document.addEventListener("DOMContentLoaded", () => {
       return { rx: dx * cos - dy * sin, ry: dx * sin + dy * cos };
     };
 
+    const isOnCalendar = (cx, cy) =>
+      cx >= lastCalRect.x &&
+      cx <= lastCalRect.x + lastCalRect.w &&
+      cy >= lastCalRect.y &&
+      cy <= lastCalRect.y + lastCalRect.h;
+
+    // Finds the topmost item under the point; the calendar card hides anything layered below it
     const hitTestSticker = (cx, cy) => {
       const w = wpCanvas.width;
       const h = wpCanvas.height;
       const pad = Math.max(18, Math.round(Math.min(w, h) * 0.02));
+      const onCal = isOnCalendar(cx, cy);
       for (let i = placedStickers.length - 1; i >= 0; i--) {
+        if (onCal && i < calZ) return null;
         const stk = placedStickers[i];
         const box = getStickerDrawBox(stk, w, h);
         const { rx, ry } = toLocal(stk, box, cx, cy);
@@ -3358,6 +3387,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function removeSelectedSticker() {
       if (!selectedStickerId) return;
       audio.playClick();
+      const idx = placedStickers.findIndex((s) => s.id === selectedStickerId);
+      if (idx > -1 && idx < calZ) calZ -= 1;
       placedStickers = placedStickers.filter((s) => s.id !== selectedStickerId);
       selectedStickerId = null;
       dragState = null;
@@ -3459,7 +3490,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const hit = hitTestSticker(cx, cy);
       if (hit) {
-        // Bring tapped sticker to the front
+        // Bring tapped sticker to the front (above the calendar too)
+        if (hit.index < calZ) calZ -= 1;
         placedStickers.splice(hit.index, 1);
         placedStickers.push(hit.stk);
         selectedStickerId = hit.stk.id;
@@ -3475,12 +3507,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      if (
-        cx >= lastCalRect.x &&
-        cx <= lastCalRect.x + lastCalRect.w &&
-        cy >= lastCalRect.y &&
-        cy <= lastCalRect.y + lastCalRect.h
-      ) {
+      if (isOnCalendar(cx, cy)) {
+        // Tapping the calendar brings it in front of every sticker
+        calZ = placedStickers.length;
         selectedStickerId = null;
         syncStickerToolsUI();
         dragState = {
@@ -3626,6 +3655,7 @@ document.addEventListener("DOMContentLoaded", () => {
         audio.playClick();
         calOffset = { dx: 0, dy: 0 };
         placedStickers = [];
+        calZ = 0;
         selectedStickerId = null;
         syncStickerToolsUI();
         paintWallpaperSync(false);

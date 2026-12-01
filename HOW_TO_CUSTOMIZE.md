@@ -34,6 +34,8 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 - **Character frames:** Dimitri, Laios and the chibis sit flush on the bottom of the circle / heart / star / square frame, in both the preview and the downloaded PNG.
 - **Scrapbook shapes:** polka / layered / burst stars, sparkles, gingham & polka hearts, pixel heart, gingham & polka bows, gingham ribbon, gingham & polka washi, clear washi (like the letter-tab tape, pink or matcha), glitch arrows (left/right), torn notebook page, polka-dot torn page, torn polka scrap, torn gingham scrap and scalloped paper strip. Everything is drawn in the selected palette and recolors when you switch themes, including shapes already on the wallpaper. Paper pieces have no dark outline, and shapes have no drop shadow.
 - **Alphabet beads A–Z:** flat white beads with cute Gaegu lettering in the theme accent colour. Letters tapped one after another line up so you can spell names.
+- **Months:** the month list always starts at the current month and runs 24 months ahead, so it rolls into 2028 and beyond on its own (leap years included).
+- **Layering:** tap a sticker or shape to bring it to the front. Tap the calendar to bring the calendar in front of everything; tap a sticker again (on a part that's still showing) to pull it back on top.
 - **Editing on the preview:** drag to move. Resize with the **corner dot**, a **two-finger pinch**, the **mouse wheel**, or **− / +**. Rotate with the **top round handle**, a **two-finger twist**, **Shift + wheel**, or **↺ / ↻**. Remove an item with the **× on its top-left corner** or the **🗑** button. Everything exports into the downloaded PNG.
 
 ## 5. Mini Game Controls
