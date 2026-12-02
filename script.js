@@ -4,6 +4,50 @@
    the file paths below.
    ========================================================= */
 
+// Fruits Basket zodiac: each Sohma + the animal they turn into.
+// Used for the Memory Match pairs AND the ★ stickers / 📅 wallpaper tray.
+// Images live in assets/memory/<id>.png and assets/memory/<id>-<animal>.png
+const SOHMA_ZODIAC = [
+  ["yuki", "Yuki", "Rat"],
+  ["hatsuharu", "Hatsuharu", "Ox"],
+  ["kisa", "Kisa", "Tiger"],
+  ["momiji", "Momiji", "Rabbit"],
+  ["hatori", "Hatori", "Seahorse"],
+  ["ayame", "Ayame", "Snake"],
+  ["isuzu", "Isuzu", "Horse"],
+  ["hiro", "Hiro", "Sheep"],
+  ["ritsu", "Ritsu", "Monkey"],
+  ["kureno", "Kureno", "Rooster"],
+  ["shigure", "Shigure", "Dog"],
+  ["kagura", "Kagura", "Boar"],
+  ["kyo", "Kyo", "Cat"]
+].map(([id, name, animal]) => ({
+  id,
+  name,
+  animal,
+  img: `assets/memory/${id}.png`,
+  animalImg: `assets/memory/${id}-${animal.toLowerCase()}.png`
+}));
+
+const SOHMA_STICKERS = SOHMA_ZODIAC.flatMap((c, i) => [
+  {
+    name: c.name,
+    image: c.img,
+    isWhitePaperSketch: false,
+    isPolaroid: false,
+    tilt: i % 2 ? "2deg" : "-2deg",
+    caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket`
+  },
+  {
+    name: c.animal,
+    image: c.animalImg,
+    isWhitePaperSketch: false,
+    isPolaroid: false,
+    tilt: i % 2 ? "-3deg" : "3deg",
+    caption: `${c.name}'s zodiac form — the ${c.animal} ★ Fruits Basket`
+  }
+]);
+
 const GIFT_CONFIG = {
   // Color theme shown first: "strawberry-matcha" or "citrus-sherbet"
   // (You can also force one with a link like index.html?theme=citrus-sherbet)
@@ -235,7 +279,9 @@ const GIFT_CONFIG = {
       isPolaroid: false,
       tilt: "-3deg",
       caption: "Fern — Frieren ♡"
-    }
+    },
+    // All 13 Sohmas + their zodiac animals (see SOHMA_ZODIAC above)
+    ...SOHMA_STICKERS
   ],
 
   // Tab 2: Mini Games Prizes!
@@ -879,7 +925,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Letter paragraphs are rendered by applyPlayerName() so the name stays in sync
 
-  // Render Sticker Sheet (9 permanent defaults + unlocked mini-game reward stickers + user-uploaded custom stickers!)
+  // Render Sticker Sheet (permanent defaults + unlocked mini-game reward stickers + user-uploaded custom stickers!)
   const stickerSheet = document.getElementById("sticker-sheet");
   const captionText = document.getElementById("sticker-caption-text");
   const stickerUploadInput = document.getElementById("sticker-upload-input");
@@ -4730,6 +4776,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 2. Sync bonus stickers into ★ stickers + 📅 wallpaper sticker tray!
     const nextRewards = [];
+    if (unlockedPrizes.maze) {
+      nextRewards.push({
+        id: "reward-stk-maze",
+        name: "Ice Cream Picnic",
+        image: "assets/prizes/maze-dunmeshi-sticker.jpg",
+        isWhitePaperSketch: false,
+        isPolaroid: true,
+        tilt: "2deg",
+        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★"
+      });
+    }
     for (const key of ["memory", "puzzle"]) {
       if (unlockedPrizes[key]) {
         const meta = await getPrizeMeta(key);
@@ -5534,28 +5591,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const memResetBtn = document.getElementById("mem-reset-btn");
 
   if (memoryGridEl) {
-    // Fruits Basket zodiac match: pair each Sohma with the animal they turn into.
-    const SOHMA_ZODIAC = [
-      ["yuki", "Yuki", "Rat"],
-      ["hatsuharu", "Hatsuharu", "Ox"],
-      ["kisa", "Kisa", "Tiger"],
-      ["momiji", "Momiji", "Rabbit"],
-      ["hatori", "Hatori", "Seahorse"],
-      ["ayame", "Ayame", "Snake"],
-      ["isuzu", "Isuzu", "Horse"],
-      ["hiro", "Hiro", "Sheep"],
-      ["ritsu", "Ritsu", "Monkey"],
-      ["kureno", "Kureno", "Rooster"],
-      ["shigure", "Shigure", "Dog"],
-      ["kagura", "Kagura", "Boar"],
-      ["kyo", "Kyo", "Cat"]
-    ].map(([id, name, animal]) => ({
-      id,
-      name,
-      animal,
-      img: `assets/memory/${id}.png`,
-      animalImg: `assets/memory/${id}-${animal.toLowerCase()}.png`
-    }));
     const memSizeSelect = document.getElementById("mem-size-select");
     const MEM_SIZE_KEY = "gift-mem-size";
     try {

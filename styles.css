@@ -2335,8 +2335,11 @@ body {
 
 .wp-sticker-tray {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
+  max-height: 200px; /* about 3 rows, scroll for the rest */
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 4px 2px 6px;
   -webkit-overflow-scrolling: touch;
 }

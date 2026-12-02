@@ -54,5 +54,12 @@ When you're ready to send the gift, drag and drop the entire `christmas-gift-sit
 
 Each card pair is a Sohma and the zodiac animal they turn into (Yuki ↔ Rat, Kyo ↔ Cat…).
 Images live in `assets/memory/` as `<name>.png` and `<name>-<animal>.png`; the list is
-`SOHMA_ZODIAC` in `script.js`. The deck-size dropdown picks 6, 8 or all 13 pairs (a random
+`SOHMA_ZODIAC` at the top of `script.js`. The same list also adds all 26 pictures to
+★ stickers and the 📅 wallpaper sticker tray, so adding a Sohma there updates both. The deck-size dropdown picks 6, 8 or all 13 pairs (a random
 subset each new deck) and is remembered per browser. Clearing any deck unlocks the bonus sticker.
+
+## Maze prize sticker
+
+Beating the Dungeon Maze also adds the prize drawing to ★ stickers and the wallpaper tray
+(marked "★ won!"). The sticker uses a lighter copy, `assets/prizes/maze-dunmeshi-sticker.jpg`;
+the download button still gives the full-size `assets/prizes/maze-dunmeshi.png`.
