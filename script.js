@@ -2588,27 +2588,43 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    // Die-cut word sticker: white border, then the lettering in a palette colour
+    // Die-cut word sticker: soft shadow, white border, a little 3D extrude, glossy top
     const drawWordSticker = (ctx, w, h, c, text, color) => {
-      const size = h * 0.8;
+      const size = h * 0.74;
       ctx.font = `700 ${Math.round(size)}px ${BEAD_FONT}`;
       const tw = ctx.measureText(text).width || 1;
-      const k = Math.min(1, (w * 0.86) / tw);
+      const k = Math.min(1, (w * 0.8) / tw);
       ctx.save();
       ctx.scale(k, k);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      const y = h * 0.06;
-      ctx.strokeStyle = hexToRgba(c.cocoa, 0.18);
-      ctx.lineWidth = size * 0.36;
-      ctx.strokeText(text, 0, y);
+      const y = h * 0.02;
+      const drop = size * 0.07;
+      ctx.strokeStyle = hexToRgba(c.cocoa, 0.16);
+      ctx.lineWidth = size * 0.34;
+      ctx.strokeText(text, 0, y + drop * 1.6);
       ctx.strokeStyle = "#fffefb";
-      ctx.lineWidth = size * 0.3;
+      ctx.lineWidth = size * 0.32;
+      ctx.strokeText(text, 0, y + drop * 0.5);
       ctx.strokeText(text, 0, y);
+      ctx.fillStyle = hexToRgba(c.cocoa, 0.45);
+      ctx.fillText(text, 0, y + drop);
       ctx.fillStyle = color;
       ctx.fillText(text, 0, y);
+      withClip(ctx, () => {
+        ctx.beginPath();
+        ctx.rect(-tw, y - size, tw * 2, size * 0.78);
+      }, () => {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+        ctx.fillText(text, 0, y);
+      });
       ctx.restore();
+      const half = (tw * k) / 2;
+      fillSparkle(ctx, Math.min(w * 0.47, half + h * 0.12), -h * 0.3, h * 0.13, c.accent);
+      traceHeart(ctx, h * 0.08, -Math.min(w * 0.46, half + h * 0.08), h * 0.3);
+      ctx.fillStyle = c.pink;
+      ctx.fill();
     };
     // Postage-stamp edge: walk the rectangle clockwise, biting half-circles inward
     const traceStampEdge = (ctx, w, h, pr) => {
@@ -2648,6 +2664,91 @@ document.addEventListener("DOMContentLoaded", () => {
         });
       }
       ctx.closePath();
+    };
+
+    // Sticker treatment shared by the newer shapes: soft drop shadow + white die-cut border
+    const dieCut = (ctx, trace, k, c) => {
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.translate(0, k * 0.55);
+      trace();
+      ctx.lineWidth = k * 2;
+      ctx.strokeStyle = hexToRgba(c.cocoa, 0.16);
+      ctx.stroke();
+      ctx.fillStyle = hexToRgba(c.cocoa, 0.16);
+      ctx.fill();
+      ctx.translate(0, -k * 0.55);
+      trace();
+      ctx.lineWidth = k * 2;
+      ctx.strokeStyle = "#fffefb";
+      ctx.stroke();
+      ctx.fillStyle = "#fffefb";
+      ctx.fill();
+      ctx.restore();
+    };
+    // Same idea for line doodles: a white ribbon + shadow under the stroke
+    const dieCutLine = (ctx, trace, lw, k, c) => {
+      ctx.save();
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.translate(0, k * 0.5);
+      trace();
+      ctx.lineWidth = lw + k * 2;
+      ctx.strokeStyle = hexToRgba(c.cocoa, 0.15);
+      ctx.stroke();
+      ctx.translate(0, -k * 0.5);
+      trace();
+      ctx.strokeStyle = "#fffefb";
+      ctx.stroke();
+      ctx.restore();
+    };
+    const fillSparkle = (ctx, x, y, r, color) => {
+      traceSparkle(ctx, x, y, r);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    const fillDot = (ctx, x, y, r, color) => {
+      ctx.beginPath();
+      traceCircle(ctx, x, y, r);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    // Glossy two-tone stroke: colour line with a thin white shine running along it
+    const shinyStroke = (ctx, trace, color, lw) => {
+      trace();
+      ink(ctx, color, lw);
+      trace();
+      ctx.setLineDash([lw * 1.6, lw * 2.4]);
+      ink(ctx, "rgba(255, 255, 255, 0.7)", Math.max(1, lw * 0.28));
+      ctx.setLineDash([]);
+    };
+    // Speech bubble outline as ONE path (rounded box with the tail cut into the bottom edge)
+    const traceSpeechBox = (ctx, x, y, bw, bh, r, tailL, tailR, tipX, tipY) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + bw, y, x + bw, y + bh, r);
+      ctx.arcTo(x + bw, y + bh, x, y + bh, r);
+      ctx.lineTo(tailR, y + bh);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tailL, y + bh);
+      ctx.arcTo(x, y + bh, x, y, r);
+      ctx.arcTo(x, y, x + bw, y, r);
+      ctx.closePath();
+    };
+    const traceSpeechOval = (ctx, cx, cy, rx, ry, gapAt, gap, tipX, tipY) => {
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, rx, ry, 0, gapAt + gap, gapAt - gap + Math.PI * 2);
+      ctx.lineTo(tipX, tipY);
+      ctx.closePath();
+    };
+    const emphasisMarks = (ctx, x, y, s, color, lw, flip = 1) => {
+      ctx.beginPath();
+      [[-0.9, -0.55], [-0.25, -1], [0.45, -0.8]].forEach(([dx, dy]) => {
+        ctx.moveTo(x + dx * s * 0.45 * flip, y + dy * s * 0.45);
+        ctx.lineTo(x + dx * s * flip, y + dy * s);
+      });
+      ink(ctx, color, lw);
     };
 
     const SCRAP_SHAPES = {
@@ -2801,142 +2902,232 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // ----- swashes & doodles -----
       "flourish-divider": {
-        name: "flourish swash", group: "swashes", aspect: 4, size: 0.42,
+        name: "flourish swash", group: "swashes", aspect: 3.4, size: 0.42,
         draw: (ctx, w, h, c) => {
-          const main = swashArmPoints(w * 0.32, h * 0.4, h * 0.22, 1.3);
-          const small = swashArmPoints(w * 0.19, h * 0.3, h * 0.12, 1.1);
-          [1, -1].forEach((s) => {
+          const main = swashArmPoints(w * 0.3, h * 0.38, h * 0.2, 1.3);
+          const small = swashArmPoints(w * 0.17, h * 0.28, h * 0.12, 1.15);
+          const lw = Math.max(1.4, h * 0.075);
+          const arms = (fn) => [1, -1].forEach((s) => {
             ctx.save();
             ctx.scale(s, 1);
-            ctx.translate(w * 0.08, 0);
-            strokePolyline(ctx, main);
-            ink(ctx, c.accent, Math.max(1.2, h * 0.07));
-            ctx.scale(1, -1);
-            strokePolyline(ctx, small);
-            ink(ctx, c.pinkMid, Math.max(1, h * 0.05));
+            ctx.translate(w * 0.09, 0);
+            fn(s);
             ctx.restore();
           });
-          traceHeart(ctx, h * 0.15, 0, -h * 0.04);
-          ctx.fillStyle = c.pink;
-          ctx.fill();
+          arms(() => {
+            dieCutLine(ctx, () => strokePolyline(ctx, main), lw, lw * 0.9, c);
+            ctx.save();
+            ctx.scale(1, -1);
+            dieCutLine(ctx, () => strokePolyline(ctx, small), lw * 0.7, lw * 0.9, c);
+            ctx.restore();
+          });
+          arms(() => {
+            shinyStroke(ctx, () => strokePolyline(ctx, main), c.accent, lw);
+            ctx.save();
+            ctx.scale(1, -1);
+            shinyStroke(ctx, () => strokePolyline(ctx, small), c.pink, lw * 0.7);
+            ctx.restore();
+            // little leaves + pearls along the arm
+            [[w * 0.1, -h * 0.25, -0.6], [w * 0.2, h * 0.05, 0.5]].forEach(([x, y, r]) => {
+              ctx.save();
+              ctx.translate(x, y);
+              ctx.rotate(r);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, h * 0.1, h * 0.05, 0, 0, Math.PI * 2);
+              ctx.fillStyle = c.greenMid;
+              ctx.fill();
+              ctx.restore();
+            });
+            fillDot(ctx, w * 0.3, -h * 0.2, h * 0.045, c.pink);
+          });
+          const hs = h * 0.17;
+          dieCut(ctx, () => traceHeart(ctx, hs, 0, -h * 0.04), h * 0.06, c);
+          withClip(ctx, () => traceHeart(ctx, hs, 0, -h * 0.04), () => fillPolka(ctx, w, h, c.pink, c.pinkSoft, h * 0.1, h * 0.022));
+          fillSparkle(ctx, 0, -h * 0.36, h * 0.08, c.accent);
         }
       },
       "corner-flourish": {
         name: "corner swash", group: "swashes", aspect: 1, size: 0.26,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.2, w * 0.03);
-          const arm = swashArmPoints(w * 0.6, h * 0.12, h * 0.11, 1.2);
+          const lw = Math.max(1.4, w * 0.032);
+          const arm = swashArmPoints(w * 0.58, h * 0.12, h * 0.11, 1.25);
           const arm2 = swashArmPoints(w * 0.3, h * 0.08, h * 0.07, 1.1);
           ctx.save();
-          ctx.translate(-w * 0.42, -h * 0.42);
-          [[1, -1, 0], [1, 1, Math.PI / 2]].forEach(([sx, sy, rot]) => {
+          ctx.translate(-w * 0.4, -h * 0.4);
+          const each = (fn) => [[1, -1, 0], [1, 1, Math.PI / 2]].forEach(([sx, sy, rot]) => {
             ctx.save();
             ctx.rotate(rot);
             ctx.scale(sx, sy);
-            strokePolyline(ctx, arm);
-            ink(ctx, c.accent, lw);
+            fn();
+            ctx.restore();
+          });
+          each(() => {
+            dieCutLine(ctx, () => strokePolyline(ctx, arm), lw, lw * 0.9, c);
             ctx.translate(w * 0.06, -w * 0.07);
-            strokePolyline(ctx, arm2);
-            ink(ctx, c.pinkMid, lw * 0.75);
+            dieCutLine(ctx, () => strokePolyline(ctx, arm2), lw * 0.75, lw * 0.9, c);
+          });
+          each(() => {
+            shinyStroke(ctx, () => strokePolyline(ctx, arm), c.accent, lw);
+            fillDot(ctx, w * 0.58, -h * 0.12, w * 0.025, c.pink);
+            ctx.translate(w * 0.06, -w * 0.07);
+            shinyStroke(ctx, () => strokePolyline(ctx, arm2), c.pink, lw * 0.75);
+            ctx.save();
+            ctx.translate(w * 0.17, -h * 0.07);
+            ctx.rotate(-0.5);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, w * 0.05, w * 0.024, 0, 0, Math.PI * 2);
+            ctx.fillStyle = c.greenMid;
+            ctx.fill();
             ctx.restore();
           });
           ctx.rotate(-Math.PI / 4);
-          traceHeart(ctx, w * 0.075, 0, w * 0.02);
-          ctx.fillStyle = c.pink;
-          ctx.fill();
+          const hs = w * 0.085;
+          dieCut(ctx, () => traceHeart(ctx, hs, 0, w * 0.02), w * 0.025, c);
+          withClip(ctx, () => traceHeart(ctx, hs, 0, w * 0.02), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.5), hexToRgba(c.pink, 0.38), w * 0.025));
+          traceHeart(ctx, hs, 0, w * 0.02);
+          ink(ctx, c.pink, Math.max(1, w * 0.012));
           ctx.restore();
+          fillSparkle(ctx, w * 0.12, h * 0.1, w * 0.06, c.accent);
+          fillSparkle(ctx, w * 0.22, h * 0.24, w * 0.035, c.greenMid);
         }
       },
       squiggle: {
         name: "loopy squiggle", group: "swashes", aspect: 3.2, size: 0.34,
         draw: (ctx, w, h, c) => {
           const n = 4;
-          const a = 1;
           const b = 2.1;
-          const span = Math.PI * 2 * n * a + b * 2;
+          const span = Math.PI * 2 * n + b * 2;
           const pts = [];
           for (let i = 0; i <= 240; i++) {
             const th = (i / 240) * Math.PI * 2 * n;
-            const x = a * th - b * Math.sin(th);
-            const y = b * Math.cos(th);
-            pts.push([((x + b) / span - 0.5) * w * 0.9, (y / b) * h * 0.3]);
+            pts.push([((th - b * Math.sin(th) + b) / span - 0.5) * w * 0.86, (b * Math.cos(th) / b) * h * 0.28]);
           }
-          strokePolyline(ctx, pts);
-          ink(ctx, c.pink, Math.max(1.2, h * 0.08));
+          const lw = Math.max(1.4, h * 0.1);
+          dieCutLine(ctx, () => strokePolyline(ctx, pts), lw, lw * 0.8, c);
+          shinyStroke(ctx, () => strokePolyline(ctx, pts), c.pink, lw);
+          fillSparkle(ctx, -w * 0.46, -h * 0.3, h * 0.12, c.accent);
+          fillSparkle(ctx, w * 0.46, h * 0.32, h * 0.09, c.greenMid);
         }
       },
       "wavy-line": {
         name: "wavy ric-rac", group: "swashes", aspect: 5, size: 0.34,
         draw: (ctx, w, h, c) => {
-          const pts = [];
-          for (let i = 0; i <= 160; i++) {
-            const t = i / 160;
-            pts.push([(t - 0.5) * w * 0.9, Math.sin(t * Math.PI * 2 * 4.5) * h * 0.24]);
-          }
-          strokePolyline(ctx, pts);
-          ink(ctx, c.greenMid, Math.max(1.5, h * 0.2));
-          strokePolyline(ctx, pts);
-          ctx.setLineDash([Math.max(1, h * 0.1), Math.max(1, h * 0.16)]);
-          ink(ctx, "rgba(255, 255, 255, 0.85)", Math.max(1, h * 0.05));
-          ctx.setLineDash([]);
+          const wave = (phase, amp) => {
+            const pts = [];
+            for (let i = 0; i <= 160; i++) {
+              const t = i / 160;
+              pts.push([(t - 0.5) * w * 0.9, Math.sin(t * Math.PI * 2 * 4.5 + phase) * amp]);
+            }
+            return pts;
+          };
+          const a = wave(0, h * 0.22);
+          const b = wave(Math.PI, h * 0.22);
+          const lw = Math.max(1.5, h * 0.17);
+          dieCutLine(ctx, () => strokePolyline(ctx, a), lw, lw * 0.6, c);
+          dieCutLine(ctx, () => strokePolyline(ctx, b), lw, lw * 0.6, c);
+          shinyStroke(ctx, () => strokePolyline(ctx, a), c.greenMid, lw);
+          shinyStroke(ctx, () => strokePolyline(ctx, b), c.pink, lw);
         }
       },
       "loop-arrow": {
         name: "loopy doodle arrow", group: "swashes", aspect: 1.7, size: 0.26,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.2, h * 0.055);
+          const lw = Math.max(1.4, h * 0.065);
           const r = h * 0.17;
           const [p1x, p1y] = [-w * 0.04, h * 0.08];
-          const [qx, qy, ex, ey] = [w * 0.22, h * 0.14, w * 0.4, -h * 0.16];
-          ctx.beginPath();
-          ctx.moveTo(-w * 0.44, h * 0.3);
-          ctx.quadraticCurveTo(-w * 0.28, h * 0.02, p1x, p1y);
-          ctx.ellipse(p1x, p1y - r, r * 1.15, r, 0, Math.PI / 2, Math.PI / 2 - Math.PI * 2, true);
-          ctx.quadraticCurveTo(qx, qy, ex, ey);
-          ink(ctx, c.cocoaSoft, lw);
-          drawArrowHead(ctx, ex, ey, Math.atan2(ey - qy, ex - qx), h * 0.2, c.cocoaSoft, lw);
+          const [qx, qy, ex, ey] = [w * 0.22, h * 0.14, w * 0.38, -h * 0.14];
+          const ang = Math.atan2(ey - qy, ex - qx);
+          const trace = () => {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.42, h * 0.3);
+            ctx.quadraticCurveTo(-w * 0.28, h * 0.02, p1x, p1y);
+            ctx.ellipse(p1x, p1y - r, r * 1.15, r, 0, Math.PI / 2, Math.PI / 2 - Math.PI * 2, true);
+            ctx.quadraticCurveTo(qx, qy, ex, ey);
+            const L = h * 0.2;
+            ctx.moveTo(ex + Math.cos(ang + Math.PI - 0.5) * L, ey + Math.sin(ang + Math.PI - 0.5) * L);
+            ctx.lineTo(ex, ey);
+            ctx.lineTo(ex + Math.cos(ang + Math.PI + 0.5) * L, ey + Math.sin(ang + Math.PI + 0.5) * L);
+          };
+          dieCutLine(ctx, trace, lw, lw * 0.9, c);
+          trace();
+          ink(ctx, c.accent, lw);
+          const hs = h * 0.1;
+          dieCut(ctx, () => traceHeart(ctx, hs, -w * 0.42, h * 0.3), h * 0.04, c);
+          traceHeart(ctx, hs, -w * 0.42, h * 0.3);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
         }
       },
       "dash-arrow": {
         name: "dashed doodle arrow", group: "swashes", aspect: 1.3, size: 0.22,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.2, h * 0.06);
-          const [sx, sy, qx, qy, ex, ey] = [-w * 0.4, h * 0.34, -w * 0.25, -h * 0.5, w * 0.36, -h * 0.12];
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.quadraticCurveTo(qx, qy, ex, ey);
-          ctx.setLineDash([lw * 1.8, lw * 1.6]);
-          ink(ctx, c.accent, lw);
+          const lw = Math.max(1.4, h * 0.07);
+          const [sx, sy, qx, qy, ex, ey] = [-w * 0.36, h * 0.32, -w * 0.25, -h * 0.48, w * 0.34, -h * 0.12];
+          const ang = Math.atan2(ey - qy, ex - qx);
+          const curve = () => {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(qx, qy, ex, ey);
+          };
+          dieCutLine(ctx, curve, lw, lw * 0.9, c);
+          curve();
+          ctx.setLineDash([lw * 1.8, lw * 1.5]);
+          ink(ctx, c.pink, lw);
           ctx.setLineDash([]);
-          drawArrowHead(ctx, ex, ey, Math.atan2(ey - qy, ex - qx), h * 0.22, c.accent, lw);
+          const L = h * 0.24;
+          const head = () => tracePolygon(ctx, [
+            [ex + Math.cos(ang) * L * 0.35, ey + Math.sin(ang) * L * 0.35],
+            [ex + Math.cos(ang + Math.PI - 0.55) * L, ey + Math.sin(ang + Math.PI - 0.55) * L],
+            [ex + Math.cos(ang + Math.PI + 0.55) * L, ey + Math.sin(ang + Math.PI + 0.55) * L]
+          ]);
+          dieCut(ctx, head, lw * 0.7, c);
+          head();
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          fillSparkle(ctx, sx - w * 0.04, sy + h * 0.06, h * 0.1, c.accent);
         }
       },
       "stitch-line": {
-        name: "stitch line", group: "swashes", aspect: 7, size: 0.36,
+        name: "stitched ribbon", group: "swashes", aspect: 6, size: 0.4,
         draw: (ctx, w, h, c) => {
-          ctx.beginPath();
-          ctx.moveTo(-w * 0.46, 0);
-          ctx.lineTo(w * 0.46, 0);
-          ctx.setLineDash([h * 0.9, h * 0.6]);
-          ink(ctx, c.pinkMid, Math.max(1.5, h * 0.24));
-          ctx.setLineDash([]);
+          const rect = () => {
+            ctx.beginPath();
+            ctx.rect(-w * 0.47, -h * 0.32, w * 0.94, h * 0.64);
+          };
+          dieCut(ctx, rect, h * 0.08, c);
+          withClip(ctx, rect, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.4), hexToRgba(c.pink, 0.3), h * 0.16));
+          [-h * 0.2, h * 0.2].forEach((y) => {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.45, y);
+            ctx.lineTo(w * 0.45, y);
+            ctx.setLineDash([h * 0.22, h * 0.14]);
+            ink(ctx, c.accent, Math.max(1, h * 0.06));
+            ctx.setLineDash([]);
+          });
         }
       },
       "stitch-heart": {
-        name: "stitched heart", group: "swashes", aspect: 1.1, size: 0.18,
+        name: "stitched felt heart", group: "swashes", aspect: 1.1, size: 0.18,
         draw: (ctx, w, h, c) => {
-          traceHeart(ctx, h * 0.5, 0, 0);
-          ctx.setLineDash([w * 0.08, w * 0.06]);
-          ink(ctx, c.pink, Math.max(1.2, w * 0.045));
+          const s = h * 0.46;
+          dieCut(ctx, () => traceHeart(ctx, s, 0, h * 0.02), w * 0.04, c);
+          withClip(ctx, () => traceHeart(ctx, s, 0, h * 0.02), () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.09, w * 0.018));
+          traceHeart(ctx, s * 0.8, 0, h * 0.0);
+          ctx.setLineDash([w * 0.06, w * 0.045]);
+          ink(ctx, c.pink, Math.max(1.2, w * 0.03));
           ctx.setLineDash([]);
+          fillDot(ctx, -w * 0.08, -h * 0.1, w * 0.05, c.accent);
+          fillDot(ctx, -w * 0.08, -h * 0.1, w * 0.018, "#fffefb");
         }
       },
 
       // ----- frames & clips (see-through windows let taps reach what's underneath) -----
       "polaroid-frame": {
         name: "polaroid frame", group: "frames", aspect: 0.82, size: 0.34,
-        hole: (fx, fy) => Math.abs(fx) < 0.42 && fy > -0.42 && fy < 0.26,
+        hole: (fx, fy) => Math.abs(fx) < 0.4 && fy > -0.4 && fy < 0.24,
         draw: (ctx, w, h, c) => {
+          ctx.save();
+          ctx.scale(0.94, 0.94);
           const m = w * 0.08;
           const win = [-w / 2 + m, -h / 2 + m, w - m * 2, h - m - h * 0.22];
           const trace = () => {
@@ -2944,152 +3135,238 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.rect(-w / 2, -h / 2, w, h);
             ctx.rect(...win);
           };
+          ctx.save();
+          ctx.translate(w * 0.015, h * 0.015);
+          withClip(ctx, trace, () => {
+            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          ctx.restore();
           withClip(ctx, trace, () => {
             ctx.fillStyle = "#fffefb";
             ctx.fillRect(-w, -h, w * 2, h * 2);
+            ctx.fillStyle = hexToRgba(c.pinkSoft, 0.5);
+            ctx.fillRect(-w, h * 0.28, w * 2, h);
           }, "evenodd");
-          ctx.lineWidth = Math.max(1, w * 0.012);
-          ctx.strokeStyle = hexToRgba(c.cocoa, 0.22);
-          ctx.strokeRect(-w / 2, -h / 2, w, h);
+          ctx.lineWidth = Math.max(1, w * 0.01);
+          ctx.strokeStyle = hexToRgba(c.cocoa, 0.2);
           ctx.strokeRect(...win);
+          // little doodles on the caption strip
           const pts = [];
-          for (let i = 0; i <= 30; i++) pts.push([-w * 0.32 + w * 0.4 * (i / 30), h * 0.38 + Math.sin(i * 0.9) * h * 0.012]);
+          for (let i = 0; i <= 30; i++) pts.push([-w * 0.34 + w * 0.36 * (i / 30), h * 0.39 + Math.sin(i * 0.9) * h * 0.012]);
           strokePolyline(ctx, pts);
-          ink(ctx, hexToRgba(c.cocoaSoft, 0.55), Math.max(1, w * 0.014));
-          traceHeart(ctx, w * 0.045, w * 0.3, h * 0.37);
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.6), Math.max(1, w * 0.014));
+          traceHeart(ctx, w * 0.05, w * 0.22, h * 0.375);
           ctx.fillStyle = c.pink;
           ctx.fill();
+          fillSparkle(ctx, w * 0.34, h * 0.37, w * 0.045, c.accent);
+          // washi tape holding it up
+          ctx.translate(0, -h / 2 + h * 0.01);
+          ctx.rotate(-0.09);
+          drawWashi(ctx, w * 0.46, w * 0.13, c, "gingham", 19);
+          ctx.restore();
         }
       },
       "scallop-frame": {
         name: "scalloped frame", group: "frames", aspect: 1, size: 0.32,
-        hole: (fx, fy) => Math.hypot(fx, fy) < 0.32,
+        hole: (fx, fy) => Math.hypot(fx, fy) < 0.3,
         draw: (ctx, w, h, c) => {
-          const trace = () => {
+          const outer = () => {
             ctx.beginPath();
-            traceScallopCircle(ctx, w * 0.42, w * 0.06, 18);
-            traceCircle(ctx, 0, 0, w * 0.32);
+            traceScallopCircle(ctx, w * 0.41, w * 0.06, 18);
+            traceCircle(ctx, 0, 0, w * 0.3);
           };
-          withClip(ctx, trace, () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.07, Math.max(1, w * 0.014)), "evenodd");
+          ctx.save();
+          ctx.translate(0, w * 0.015);
+          withClip(ctx, outer, () => {
+            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          ctx.restore();
+          withClip(ctx, outer, () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.07, Math.max(1, w * 0.014)), "evenodd");
+          // inner gingham band
+          const band = () => {
+            ctx.beginPath();
+            traceCircle(ctx, 0, 0, w * 0.35);
+            traceCircle(ctx, 0, 0, w * 0.3);
+          };
+          withClip(ctx, band, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.green, 0.4), hexToRgba(c.green, 0.3), w * 0.025), "evenodd");
           ctx.beginPath();
-          traceScallopCircle(ctx, w * 0.42, w * 0.06, 18);
+          traceScallopCircle(ctx, w * 0.41, w * 0.06, 18);
+          ink(ctx, c.pink, Math.max(1, w * 0.014));
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.3);
           ink(ctx, c.pinkMid, Math.max(1, w * 0.012));
           ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.32);
-          ink(ctx, c.pinkMid, Math.max(1, w * 0.012));
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.37);
-          ctx.setLineDash([w * 0.03, w * 0.022]);
-          ink(ctx, "#fffefb", Math.max(1, w * 0.014));
+          traceCircle(ctx, 0, 0, w * 0.39);
+          ctx.setLineDash([w * 0.028, w * 0.02]);
+          ink(ctx, c.pink, Math.max(1, w * 0.012));
           ctx.setLineDash([]);
+          // bow at the top
+          ctx.save();
+          ctx.translate(0, -w * 0.4);
+          drawBow(ctx, w * 0.3, w * 0.3 / 1.35, c, "gingham");
+          ctx.restore();
         }
       },
       "lace-doily": {
         name: "lace doily frame", group: "frames", aspect: 1, size: 0.34,
-        hole: (fx, fy) => Math.hypot(fx, fy) < 0.27,
+        hole: (fx, fy) => Math.hypot(fx, fy) < 0.26,
         draw: (ctx, w, h, c) => {
           const trace = () => {
             ctx.beginPath();
-            traceScallopCircle(ctx, w * 0.45, w * 0.045, 30);
+            traceScallopCircle(ctx, w * 0.44, w * 0.045, 30);
             for (let i = 0; i < 30; i++) {
               const a = ((i + 0.5) / 30) * Math.PI * 2;
-              traceCircle(ctx, Math.cos(a) * w * 0.415, Math.sin(a) * w * 0.415, w * 0.014);
+              traceCircle(ctx, Math.cos(a) * w * 0.405, Math.sin(a) * w * 0.405, w * 0.014);
             }
             for (let i = 0; i < 20; i++) {
               const a = (i / 20) * Math.PI * 2;
-              traceCircle(ctx, Math.cos(a) * w * 0.34, Math.sin(a) * w * 0.34, w * 0.03);
+              traceCircle(ctx, Math.cos(a) * w * 0.335, Math.sin(a) * w * 0.335, w * 0.028);
             }
-            traceCircle(ctx, 0, 0, w * 0.27);
+            traceCircle(ctx, 0, 0, w * 0.26);
           };
+          ctx.save();
+          ctx.translate(0, w * 0.015);
           withClip(ctx, trace, () => {
-            ctx.fillStyle = "rgba(255, 254, 251, 0.96)";
+            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          ctx.restore();
+          withClip(ctx, trace, () => {
+            ctx.fillStyle = "#fffefb";
             ctx.fillRect(-w, -h, w * 2, h * 2);
           }, "evenodd");
           ctx.beginPath();
-          traceScallopCircle(ctx, w * 0.45, w * 0.045, 30);
-          ink(ctx, hexToRgba(c.cocoa, 0.2), Math.max(1, w * 0.008));
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.27);
-          ink(ctx, hexToRgba(c.cocoa, 0.2), Math.max(1, w * 0.008));
+          traceCircle(ctx, 0, 0, w * 0.29);
+          ctx.setLineDash([w * 0.02, w * 0.016]);
+          ink(ctx, c.pinkMid, Math.max(1, w * 0.01));
+          ctx.setLineDash([]);
+          // ribbon bow + tails at the bottom
+          ctx.save();
+          ctx.translate(0, w * 0.42);
+          [-1, 1].forEach((s) => {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(s * w * 0.05, w * 0.06, s * w * 0.09, w * 0.05);
+            ink(ctx, c.pink, Math.max(1, w * 0.02));
+          });
+          drawBow(ctx, w * 0.24, w * 0.24 / 1.35, c, "polka");
+          ctx.restore();
         }
       },
       "stamp-frame": {
         name: "postage stamp frame", group: "frames", aspect: 0.82, size: 0.3,
-        hole: (fx, fy) => Math.abs(fx) < 0.37 && Math.abs(fy) < 0.39,
+        hole: (fx, fy) => Math.abs(fx) < 0.34 && Math.abs(fy) < 0.36,
         draw: (ctx, w, h, c) => {
+          ctx.save();
+          ctx.scale(0.95, 0.95);
           const pr = Math.min(w, h) * 0.03;
-          const m = w * 0.13;
+          const m = w * 0.15;
           const trace = () => {
             ctx.beginPath();
             traceStampEdge(ctx, w, h, pr);
             ctx.rect(-w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2);
           };
+          ctx.save();
+          ctx.translate(w * 0.015, w * 0.02);
           withClip(ctx, trace, () => {
-            ctx.fillStyle = c.cream;
+            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
             ctx.fillRect(-w, -h, w * 2, h * 2);
           }, "evenodd");
-          ctx.beginPath();
-          traceStampEdge(ctx, w, h, pr);
-          ink(ctx, hexToRgba(c.cocoa, 0.22), Math.max(1, w * 0.01));
-          ctx.lineWidth = Math.max(1, w * 0.018);
+          ctx.restore();
+          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.accent, 0.22), hexToRgba(c.accent, 0.16), w * 0.035), "evenodd");
+          ctx.lineWidth = Math.max(1, w * 0.02);
           ctx.strokeStyle = c.accent;
-          ctx.strokeRect(-w / 2 + m * 0.7, -h / 2 + m * 0.7, w - m * 1.4, h - m * 1.4);
-          traceHeart(ctx, w * 0.035, w / 2 - m * 0.7, -h / 2 + m * 0.7);
+          ctx.strokeRect(-w / 2 + m * 0.62, -h / 2 + m * 0.62, w - m * 1.24, h - m * 1.24);
+          ctx.lineWidth = Math.max(1, w * 0.01);
+          ctx.strokeStyle = hexToRgba(c.cocoa, 0.25);
+          ctx.strokeRect(-w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2);
+          // postmark: ring + wavy cancel lines over the corner
+          ctx.save();
+          ctx.translate(w * 0.36, -h * 0.36);
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.13);
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.7), Math.max(1, w * 0.012));
+          for (let k = -1; k <= 1; k++) {
+            const pts = [];
+            for (let i = 0; i <= 20; i++) pts.push([-w * 0.32 + w * 0.2 * (i / 20), k * w * 0.05 + Math.sin(i * 0.8) * w * 0.015]);
+            strokePolyline(ctx, pts);
+            ink(ctx, hexToRgba(c.cocoaSoft, 0.7), Math.max(1, w * 0.01));
+          }
+          ctx.restore();
+          traceHeart(ctx, w * 0.045, -w / 2 + m * 0.62, h / 2 - m * 0.62);
           ctx.fillStyle = c.pink;
           ctx.fill();
+          ctx.restore();
         }
       },
       "photo-corner": {
         name: "photo corner", group: "frames", aspect: 1, size: 0.1,
         draw: (ctx, w, h, c) => {
+          ctx.save();
+          ctx.scale(0.85, 0.85);
           const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [-w / 2, h / 2]];
+          dieCut(ctx, () => tracePolygon(ctx, pts), w * 0.05, c);
           withClip(ctx, () => tracePolygon(ctx, pts), () =>
-            fillGingham(ctx, w, h, c.accent, hexToRgba("#ffffff", 0.28), hexToRgba("#ffffff", 0.2), Math.max(2, w * 0.1))
+            fillGingham(ctx, w, h, c.accent, hexToRgba("#ffffff", 0.3), hexToRgba("#ffffff", 0.22), Math.max(2, w * 0.09))
           );
           ctx.beginPath();
-          ctx.moveTo(w * 0.32, -h * 0.4);
-          ctx.lineTo(-w * 0.4, h * 0.32);
+          ctx.moveTo(w * 0.3, -h * 0.4);
+          ctx.lineTo(-w * 0.4, h * 0.3);
           ctx.setLineDash([w * 0.07, w * 0.05]);
-          ink(ctx, "rgba(255, 255, 255, 0.9)", Math.max(1, w * 0.03));
+          ink(ctx, "rgba(255, 255, 255, 0.95)", Math.max(1, w * 0.03));
           ctx.setLineDash([]);
+          traceHeart(ctx, w * 0.1, -w * 0.24, -h * 0.26);
+          ctx.fillStyle = c.pinkSoft;
+          ctx.fill();
+          ctx.restore();
         }
       },
       "paper-clip": {
-        name: "paper clip", group: "frames", aspect: 0.38, size: 0.16,
+        name: "bow paper clip", group: "frames", aspect: 0.5, size: 0.17,
         draw: (ctx, w, h, c) => {
+          const cw = w * 0.76;
           const tracePath = () => {
             ctx.beginPath();
-            ctx.moveTo(w * 0.08, h * 0.05);
-            ctx.lineTo(w * 0.08, -h * 0.25);
-            ctx.arc(-w * 0.07, -h * 0.25, w * 0.15, 0, Math.PI, true);
-            ctx.lineTo(-w * 0.22, h * 0.3);
-            ctx.arc(w * 0.04, h * 0.3, w * 0.26, Math.PI, 0, true);
-            ctx.lineTo(w * 0.3, -h * 0.32);
-            ctx.arc(-w * 0.03, -h * 0.32, w * 0.33, 0, Math.PI, true);
-            ctx.lineTo(-w * 0.36, h * 0.12);
+            ctx.moveTo(cw * 0.08, h * 0.05);
+            ctx.lineTo(cw * 0.08, -h * 0.25);
+            ctx.arc(-cw * 0.07, -h * 0.25, cw * 0.15, 0, Math.PI, true);
+            ctx.lineTo(-cw * 0.22, h * 0.3);
+            ctx.arc(cw * 0.04, h * 0.3, cw * 0.26, Math.PI, 0, true);
+            ctx.lineTo(cw * 0.3, -h * 0.32);
+            ctx.arc(-cw * 0.03, -h * 0.32, cw * 0.33, 0, Math.PI, true);
+            ctx.lineTo(-cw * 0.36, h * 0.12);
           };
-          tracePath();
-          ink(ctx, c.accentMid, Math.max(1.5, w * 0.1));
-          tracePath();
-          ink(ctx, "rgba(255, 255, 255, 0.55)", Math.max(1, w * 0.03));
+          const lw = Math.max(1.5, cw * 0.1);
+          dieCutLine(ctx, tracePath, lw, lw * 0.7, c);
+          shinyStroke(ctx, tracePath, c.accentMid, lw);
+          ctx.save();
+          ctx.translate(0, -h * 0.38);
+          drawBow(ctx, w * 0.92, w * 0.92 / 1.35, c, "gingham");
+          ctx.restore();
         }
       },
 
       // ----- a few Christmas bits -----
       snowflake: {
-        name: "snowflake", group: "christmas", aspect: 1, size: 0.16,
+        name: "snowflake", group: "christmas", aspect: 1, size: 0.17,
         draw: (ctx, w, h, c) => {
-          const R = w * 0.44;
-          const trace = () => {
+          const badge = () => {
+            ctx.beginPath();
+            traceCircle(ctx, 0, 0, w * 0.44);
+          };
+          dieCut(ctx, badge, w * 0.03, c);
+          withClip(ctx, badge, () => fillPolka(ctx, w, h, c.accentSoft, c.cream, w * 0.09, w * 0.016));
+          const R = w * 0.34;
+          const flake = () => {
             ctx.beginPath();
             for (let k = 0; k < 6; k++) {
               const a = (k * Math.PI) / 3 - Math.PI / 2;
-              const ca = Math.cos(a);
-              const sa = Math.sin(a);
-              const at = (r, off) => [ca * r - sa * off, sa * r + ca * off];
+              const at = (r, off) => [Math.cos(a) * r - Math.sin(a) * off, Math.sin(a) * r + Math.cos(a) * off];
               ctx.moveTo(0, 0);
               ctx.lineTo(...at(R, 0));
-              [[0.5, 0.2], [0.75, 0.15]].forEach(([p, b]) => {
+              [[0.45, 0.2], [0.72, 0.14]].forEach(([p, b]) => {
                 ctx.moveTo(...at(R * p, 0));
                 ctx.lineTo(...at(R * (p + b), R * b));
                 ctx.moveTo(...at(R * p, 0));
@@ -3097,239 +3374,341 @@ document.addEventListener("DOMContentLoaded", () => {
               });
             }
           };
-          trace();
-          ink(ctx, c.pinkMid, Math.max(1.5, w * 0.09));
-          trace();
-          ink(ctx, "#ffffff", Math.max(1, w * 0.04));
+          flake();
+          ink(ctx, c.pink, Math.max(1.5, w * 0.075));
+          flake();
+          ink(ctx, "#ffffff", Math.max(1, w * 0.032));
+          fillDot(ctx, 0, 0, w * 0.06, "#ffffff");
+          fillSparkle(ctx, w * 0.36, -h * 0.36, w * 0.07, c.accent);
         }
       },
       "candy-cane": {
-        name: "candy cane", group: "christmas", aspect: 0.55, size: 0.2,
+        name: "candy cane", group: "christmas", aspect: 0.62, size: 0.21,
         draw: (ctx, w, h, c) => {
-          const lw = w * 0.2;
+          const lw = w * 0.18;
           const trace = () => {
             ctx.beginPath();
-            ctx.moveTo(w * 0.17, h * 0.42);
-            ctx.lineTo(w * 0.17, -h * 0.14);
-            ctx.arc(-w * 0.09, -h * 0.14, w * 0.26, 0, Math.PI, true);
-            ctx.lineTo(-w * 0.35, -h * 0.02);
+            ctx.moveTo(w * 0.15, h * 0.42);
+            ctx.lineTo(w * 0.15, -h * 0.12);
+            ctx.arc(-w * 0.08, -h * 0.12, w * 0.23, 0, Math.PI, true);
+            ctx.lineTo(-w * 0.31, -h * 0.0);
           };
-          trace();
-          ctx.lineCap = "round";
-          ink(ctx, hexToRgba(c.cocoa, 0.25), lw * 1.25);
+          dieCutLine(ctx, trace, lw, lw * 0.35, c);
           trace();
           ink(ctx, "#fffefb", lw);
           trace();
-          ctx.setLineDash([lw * 0.55, lw * 0.6]);
+          ctx.setLineDash([lw * 0.5, lw * 0.5]);
           ctx.strokeStyle = c.pink;
           ctx.lineWidth = lw;
           ctx.lineCap = "butt";
           ctx.stroke();
           ctx.setLineDash([]);
+          trace();
+          ink(ctx, "rgba(255, 255, 255, 0.55)", lw * 0.18);
+          ctx.save();
+          ctx.translate(w * 0.15, h * 0.12);
+          drawBow(ctx, w * 0.62, w * 0.62 / 1.35, c, "gingham");
+          ctx.restore();
         }
       },
       holly: {
         name: "holly sprig", group: "christmas", aspect: 1.35, size: 0.2,
         draw: (ctx, w, h, c) => {
-          [[-1, -0.42], [1, 0.42]].forEach(([s, rot]) => {
+          const leaves = [[-1, -0.42], [1, 0.42]];
+          const leafAt = ([s, rot], fn) => {
             ctx.save();
             ctx.translate(s * w * 0.2, h * 0.08);
             ctx.rotate(rot);
-            traceHollyLeaf(ctx, w * 0.44, h * 0.22);
-            ctx.fillStyle = c.green;
-            ctx.fill();
-            ink(ctx, hexToRgba(c.cocoa, 0.25), Math.max(1, w * 0.01));
+            fn();
+            ctx.restore();
+          };
+          leaves.forEach((l) => leafAt(l, () => dieCut(ctx, () => traceHollyLeaf(ctx, w * 0.44, h * 0.22), w * 0.025, c)));
+          leaves.forEach((l) => leafAt(l, () => {
+            withClip(ctx, () => traceHollyLeaf(ctx, w * 0.44, h * 0.22), () => {
+              ctx.fillStyle = c.green;
+              ctx.fillRect(-w, -h, w * 2, h * 2);
+              ctx.fillStyle = c.greenMid;
+              ctx.fillRect(-w, -h, w * 2, h);
+            });
             ctx.beginPath();
             ctx.moveTo(-w * 0.2, 0);
             ctx.lineTo(w * 0.2, 0);
-            ink(ctx, c.greenSoft, Math.max(1, w * 0.012));
-            ctx.restore();
-          });
-          [[-w * 0.07, -h * 0.16], [w * 0.07, -h * 0.16], [0, -h * 0.02]].forEach(([x, y]) => {
+            ink(ctx, "rgba(255, 255, 255, 0.7)", Math.max(1, w * 0.012));
+          }));
+          const berries = [[-w * 0.07, -h * 0.16], [w * 0.07, -h * 0.16], [0, -h * 0.02]];
+          berries.forEach(([x, y]) => dieCut(ctx, () => {
             ctx.beginPath();
             traceCircle(ctx, x, y, w * 0.075);
-            ctx.fillStyle = c.pink;
-            ctx.fill();
-            ctx.beginPath();
-            traceCircle(ctx, x - w * 0.022, y - w * 0.022, w * 0.02);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.fill();
+          }, w * 0.02, c));
+          berries.forEach(([x, y]) => {
+            fillDot(ctx, x, y, w * 0.075, c.pink);
+            fillDot(ctx, x - w * 0.022, y - w * 0.022, w * 0.022, "rgba(255, 255, 255, 0.9)");
           });
         }
       },
       ornament: {
         name: "ornament bauble", group: "christmas", aspect: 0.8, size: 0.17,
         draw: (ctx, w, h, c) => {
-          const r = w * 0.4;
+          const r = w * 0.38;
           const cy = h * 0.12;
-          ctx.beginPath();
-          ctx.arc(0, cy - r - h * 0.12, w * 0.07, Math.PI, 0);
-          ink(ctx, c.cocoaSoft, Math.max(1, w * 0.025));
-          ctx.fillStyle = c.cocoaSoft;
-          ctx.fillRect(-w * 0.12, cy - r - h * 0.12, w * 0.24, h * 0.13);
-          withClip(ctx, () => {
+          const ball = () => {
             ctx.beginPath();
             traceCircle(ctx, 0, cy, r);
-          }, () => {
-            fillPolka(ctx, w, h, c.accent, c.accentSoft, w * 0.14, Math.max(1, w * 0.025));
-            ctx.fillStyle = c.pinkSoft;
-            ctx.fillRect(-w, cy - r * 0.16, w * 2, r * 0.32);
-          });
+          };
           ctx.beginPath();
-          ctx.ellipse(-r * 0.4, cy - r * 0.42, r * 0.18, r * 0.1, -0.7, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+          ctx.arc(0, cy - r - h * 0.11, w * 0.07, Math.PI, 0);
+          ink(ctx, c.cocoaSoft, Math.max(1, w * 0.025));
+          dieCut(ctx, ball, w * 0.035, c);
+          withClip(ctx, ball, () => {
+            fillPolka(ctx, w, h, c.accent, c.accentSoft, w * 0.13, Math.max(1, w * 0.022));
+            const zig = [];
+            for (let i = 0; i <= 12; i++) zig.push([-r + (i / 12) * r * 2, cy + (i % 2 ? -1 : 1) * r * 0.1]);
+            ctx.beginPath();
+            zig.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+            ctx.lineWidth = r * 0.24;
+            ctx.strokeStyle = c.pinkSoft;
+            ctx.lineJoin = "miter";
+            ctx.stroke();
+            ctx.lineWidth = r * 0.06;
+            ctx.strokeStyle = c.pink;
+            ctx.stroke();
+          });
+          const capY = cy - r - h * 0.1;
+          ctx.fillStyle = c.cocoaSoft;
+          ctx.fillRect(-w * 0.12, capY, w * 0.24, h * 0.12);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+          ctx.fillRect(-w * 0.12, capY, w * 0.24, h * 0.03);
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.42, cy - r * 0.45, r * 0.2, r * 0.1, -0.7, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
           ctx.fill();
+          fillSparkle(ctx, w * 0.36, cy + r * 0.7, w * 0.08, c.pink);
         }
       },
 
       // ----- cute fillers -----
       daisy: {
-        name: "daisy", group: "fillers", aspect: 1, size: 0.15,
+        name: "daisy", group: "fillers", aspect: 1, size: 0.16,
         draw: (ctx, w, h, c) => {
-          for (let i = 0; i < 10; i++) {
-            ctx.save();
-            ctx.rotate((i / 10) * Math.PI * 2);
+          const petals = (n, len, wid, off, rot0) => {
             ctx.beginPath();
-            ctx.ellipse(0, -w * 0.26, w * 0.085, w * 0.2, 0, 0, Math.PI * 2);
-            ctx.fillStyle = "#fffefb";
-            ctx.fill();
-            ink(ctx, hexToRgba(c.cocoa, 0.28), Math.max(1, w * 0.014));
-            ctx.restore();
-          }
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.13);
-          ctx.fillStyle = c.accent;
+            for (let i = 0; i < n; i++) {
+              const a = rot0 + (i / n) * Math.PI * 2;
+              const x = Math.cos(a) * off;
+              const y = Math.sin(a) * off;
+              ctx.moveTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+              ctx.ellipse(x, y, len, wid, a, 0, Math.PI * 2);
+            }
+          };
+          dieCut(ctx, () => petals(10, w * 0.2, w * 0.09, w * 0.25, 0.3), w * 0.03, c);
+          petals(10, w * 0.19, w * 0.085, w * 0.24, 0.3);
+          ctx.fillStyle = c.pinkSoft;
           ctx.fill();
-          ink(ctx, hexToRgba(c.cocoa, 0.25), Math.max(1, w * 0.014));
+          petals(10, w * 0.17, w * 0.07, w * 0.22, 0);
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          ink(ctx, hexToRgba(c.pink, 0.45), Math.max(1, w * 0.01));
+          const mid = () => {
+            ctx.beginPath();
+            traceCircle(ctx, 0, 0, w * 0.13);
+          };
+          withClip(ctx, mid, () => fillPolka(ctx, w, h, c.accent, c.accentSoft, w * 0.06, w * 0.014));
+          mid();
+          ink(ctx, hexToRgba(c.cocoa, 0.25), Math.max(1, w * 0.012));
         }
       },
       clover: {
         name: "lucky clover", group: "fillers", aspect: 1, size: 0.15,
         draw: (ctx, w, h, c) => {
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.quadraticCurveTo(w * 0.05, h * 0.3, w * 0.24, h * 0.46);
-          ink(ctx, c.green, Math.max(1, w * 0.04));
-          const s = w * 0.19;
-          for (let k = 0; k < 4; k++) {
-            ctx.save();
-            ctx.rotate((k * Math.PI) / 2 + Math.PI / 4);
-            traceHeart(ctx, s, 0, -s * 0.9);
-            ctx.fillStyle = c.greenMid;
-            ctx.fill();
-            ink(ctx, c.green, Math.max(1, w * 0.018));
+          const s = w * 0.18;
+          const each = (fn) => {
+            for (let k = 0; k < 4; k++) {
+              ctx.save();
+              ctx.rotate((k * Math.PI) / 2 + Math.PI / 4);
+              fn(k);
+              ctx.restore();
+            }
+          };
+          const stem = () => {
             ctx.beginPath();
-            ctx.moveTo(0, -s * 0.15);
-            ctx.lineTo(0, -s * 1.1);
-            ink(ctx, hexToRgba("#ffffff", 0.6), Math.max(1, w * 0.012));
-            ctx.restore();
-          }
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(w * 0.05, h * 0.28, w * 0.22, h * 0.42);
+          };
+          dieCutLine(ctx, stem, w * 0.045, w * 0.03, c);
+          each(() => dieCut(ctx, () => traceHeart(ctx, s, 0, -s * 0.9), w * 0.03, c));
+          stem();
+          ink(ctx, c.green, Math.max(1, w * 0.045));
+          each((k) => {
+            withClip(ctx, () => traceHeart(ctx, s, 0, -s * 0.9), () => {
+              if (k % 2) fillGingham(ctx, w, h, c.greenSoft, hexToRgba(c.green, 0.45), hexToRgba(c.green, 0.35), w * 0.035);
+              else fillPolka(ctx, w, h, c.greenMid, c.greenSoft, w * 0.07, w * 0.014);
+            });
+            traceHeart(ctx, s, 0, -s * 0.9);
+            ink(ctx, c.green, Math.max(1, w * 0.014));
+          });
+          fillDot(ctx, 0, 0, w * 0.035, c.green);
+          fillSparkle(ctx, w * 0.36, -h * 0.34, w * 0.07, c.accent);
         }
       },
       cloud: {
         name: "happy cloud", group: "fillers", aspect: 1.6, size: 0.24,
         draw: (ctx, w, h, c) => {
-          drawCloud(ctx, [
-            [-w * 0.22, h * 0.08, h * 0.2],
-            [0, -h * 0.08, h * 0.3],
-            [w * 0.22, h * 0.06, h * 0.22],
-            [-w * 0.06, h * 0.17, h * 0.2],
-            [w * 0.12, h * 0.16, h * 0.2]
-          ], "#fffefb", hexToRgba(c.cocoa, 0.25), Math.max(1, h * 0.03));
+          const puffs = [
+            [-w * 0.22, h * 0.06, h * 0.2],
+            [0, -h * 0.1, h * 0.29],
+            [w * 0.22, h * 0.04, h * 0.22],
+            [-w * 0.06, h * 0.15, h * 0.2],
+            [w * 0.12, h * 0.14, h * 0.2]
+          ];
+          const trace = () => {
+            ctx.beginPath();
+            puffs.forEach(([x, y, r]) => traceCircle(ctx, x, y, r));
+          };
+          dieCut(ctx, trace, h * 0.05, c);
+          withClip(ctx, trace, () => {
+            fillPolka(ctx, w, h, "#fffefb", hexToRgba(c.accentSoft, 0.9), h * 0.12, h * 0.02);
+            ctx.fillStyle = hexToRgba(c.pinkSoft, 0.7);
+            ctx.fillRect(-w, h * 0.22, w * 2, h);
+          });
           [-1, 1].forEach((s) => {
+            fillDot(ctx, s * w * 0.07, h * 0.02, h * 0.035, c.cocoa);
+            fillDot(ctx, s * w * 0.07 - h * 0.012, h * 0.008, h * 0.012, "#ffffff");
             ctx.beginPath();
-            traceCircle(ctx, s * w * 0.07, h * 0.04, h * 0.035);
-            ctx.fillStyle = c.cocoa;
-            ctx.fill();
-            ctx.beginPath();
-            ctx.ellipse(s * w * 0.13, h * 0.13, h * 0.06, h * 0.035, 0, 0, Math.PI * 2);
-            ctx.fillStyle = hexToRgba(c.pink, 0.55);
+            ctx.ellipse(s * w * 0.13, h * 0.11, h * 0.06, h * 0.035, 0, 0, Math.PI * 2);
+            ctx.fillStyle = hexToRgba(c.pink, 0.6);
             ctx.fill();
           });
           ctx.beginPath();
-          ctx.arc(0, h * 0.08, h * 0.045, 0.2, Math.PI - 0.2);
+          ctx.arc(0, h * 0.06, h * 0.045, 0.2, Math.PI - 0.2);
           ink(ctx, c.cocoa, Math.max(1, h * 0.022));
+          fillSparkle(ctx, w * 0.42, -h * 0.34, h * 0.12, c.accent);
+          fillSparkle(ctx, -w * 0.42, -h * 0.2, h * 0.08, c.pink);
         }
       },
       moon: {
         name: "crescent moon", group: "fillers", aspect: 1, size: 0.16,
         draw: (ctx, w, h, c) => {
-          const R = w * 0.42;
+          const R = w * 0.4;
           const off = [w * 0.2, -h * 0.12, R * 0.82];
-          ctx.save();
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, R);
-          ctx.clip();
-          ctx.beginPath();
-          ctx.rect(-w, -h, w * 2, h * 2);
-          traceCircle(ctx, off[0], off[1], off[2]);
-          ctx.clip("evenodd");
-          ctx.fillStyle = c.accentSoft;
-          ctx.fillRect(-w, -h, w * 2, h * 2);
-          [[-R * 0.55, R * 0.1, R * 0.08], [-R * 0.3, R * 0.5, R * 0.06]].forEach(([x, y, r]) => {
+          const crescent = (paint) => {
+            ctx.save();
             ctx.beginPath();
-            traceCircle(ctx, x, y, r);
-            ctx.fillStyle = c.accentMid;
-            ctx.fill();
+            traceCircle(ctx, 0, 0, R);
+            ctx.clip();
+            ctx.beginPath();
+            ctx.rect(-w, -h, w * 2, h * 2);
+            traceCircle(ctx, off[0], off[1], off[2]);
+            ctx.clip("evenodd");
+            paint();
+            ctx.restore();
+          };
+          // die-cut: a slightly bigger crescent in white behind
+          ctx.save();
+          ctx.translate(0, w * 0.02);
+          ctx.scale(1.1, 1.1);
+          crescent(() => {
+            ctx.fillStyle = hexToRgba(c.cocoa, 0.15);
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          });
+          ctx.restore();
+          ctx.save();
+          ctx.scale(1.08, 1.08);
+          crescent(() => {
+            ctx.fillStyle = "#fffefb";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          });
+          ctx.restore();
+          crescent(() => {
+            fillPolka(ctx, w, h, c.accentSoft, hexToRgba(c.accent, 0.35), w * 0.09, w * 0.02);
+            ctx.beginPath();
+            traceCircle(ctx, 0, 0, R);
+            ink(ctx, c.accent, Math.max(1.5, w * 0.04));
           });
           ctx.beginPath();
-          traceCircle(ctx, 0, 0, R);
-          ink(ctx, c.accent, Math.max(1.5, w * 0.05));
-          ctx.beginPath();
-          traceCircle(ctx, off[0], off[1], off[2]);
-          ink(ctx, c.accent, Math.max(1.5, w * 0.05));
-          ctx.restore();
-          traceSparkle(ctx, w * 0.3, h * 0.28, w * 0.1);
-          ctx.fillStyle = c.pink;
+          ctx.ellipse(-R * 0.7, R * 0.15, R * 0.06, R * 0.03, 0, 0, Math.PI * 2);
+          ctx.fillStyle = hexToRgba(c.pink, 0.7);
           ctx.fill();
+          fillSparkle(ctx, w * 0.28, h * 0.26, w * 0.1, c.pink);
+          fillSparkle(ctx, w * 0.4, -h * 0.02, w * 0.05, c.greenMid);
         }
       },
       rainbow: {
         name: "rainbow", group: "fillers", aspect: 1.8, size: 0.26,
         draw: (ctx, w, h, c) => {
           const cy = h * 0.3;
-          const band = w * 0.065;
+          const band = w * 0.06;
+          const outerR = w * 0.4;
+          const n = 4;
+          const arch = () => {
+            ctx.beginPath();
+            ctx.arc(0, cy, outerR + band / 2, Math.PI, Math.PI * 2);
+            ctx.arc(0, cy, outerR - band * (n - 0.5), Math.PI * 2, Math.PI, true);
+            ctx.closePath();
+          };
+          dieCut(ctx, arch, w * 0.02, c);
           [c.pink, c.accent, c.accentSoft, c.greenMid].forEach((col, i) => {
             ctx.beginPath();
-            ctx.arc(0, cy, w * 0.4 - band * i, Math.PI, Math.PI * 2);
+            ctx.arc(0, cy, outerR - band * i, Math.PI, Math.PI * 2);
             ctx.strokeStyle = col;
             ctx.lineWidth = band * 1.04;
             ctx.lineCap = "butt";
             ctx.stroke();
           });
+          ctx.beginPath();
+          ctx.arc(0, cy, outerR - band * 1.5, Math.PI, Math.PI * 2);
+          ctx.setLineDash([band * 0.4, band * 0.5]);
+          ink(ctx, "rgba(255, 255, 255, 0.75)", Math.max(1, band * 0.15));
+          ctx.setLineDash([]);
           [-1, 1].forEach((s) => {
-            const x = s * (w * 0.4 - band * 1.5);
-            drawCloud(ctx, [
-              [x - h * 0.12, cy + h * 0.02, h * 0.1],
-              [x, cy - h * 0.04, h * 0.14],
-              [x + h * 0.12, cy + h * 0.03, h * 0.1]
-            ], "#fffefb", hexToRgba(c.cocoa, 0.22), Math.max(1, h * 0.02));
+            const x = s * (outerR - band * 1.5);
+            const puffs = [[x - h * 0.12, cy + h * 0.02, h * 0.1], [x, cy - h * 0.04, h * 0.14], [x + h * 0.12, cy + h * 0.03, h * 0.1]];
+            const trace = () => {
+              ctx.beginPath();
+              puffs.forEach(([px, py, r]) => traceCircle(ctx, px, py, r));
+            };
+            dieCut(ctx, trace, h * 0.03, c);
+            withClip(ctx, trace, () => fillPolka(ctx, w, h, "#fffefb", c.pinkSoft, h * 0.09, h * 0.016));
           });
+          fillSparkle(ctx, 0, -h * 0.4, h * 0.1, c.accent);
         }
       },
       "citrus-slice": {
         name: "citrus slice", group: "fillers", aspect: 1, size: 0.15,
         draw: (ctx, w, h, c) => {
-          const fillCircle = (r, col) => {
+          const disc = (r) => () => {
             ctx.beginPath();
             traceCircle(ctx, 0, 0, r);
-            ctx.fillStyle = col;
-            ctx.fill();
           };
-          fillCircle(w * 0.46, c.accent);
-          fillCircle(w * 0.41, "#fffefb");
-          fillCircle(w * 0.37, c.accentMid);
-          ctx.beginPath();
+          dieCut(ctx, disc(w * 0.44), w * 0.03, c);
+          disc(w * 0.44)();
+          ctx.fillStyle = c.accent;
+          ctx.fill();
+          disc(w * 0.39)();
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
           for (let i = 0; i < 9; i++) {
-            const a = (i / 9) * Math.PI * 2;
-            ctx.moveTo(0, 0);
-            ctx.lineTo(Math.cos(a) * w * 0.37, Math.sin(a) * w * 0.37);
+            const a0 = (i / 9) * Math.PI * 2 + 0.06;
+            const a1 = ((i + 1) / 9) * Math.PI * 2 - 0.06;
+            const seg = () => {
+              ctx.beginPath();
+              ctx.moveTo(Math.cos((a0 + a1) / 2) * w * 0.05, Math.sin((a0 + a1) / 2) * w * 0.05);
+              ctx.arc(0, 0, w * 0.35, a0, a1);
+              ctx.closePath();
+            };
+            withClip(ctx, seg, () => {
+              ctx.fillStyle = c.accentMid;
+              ctx.fillRect(-w, -h, w * 2, h * 2);
+              ctx.fillStyle = hexToRgba("#ffffff", 0.35);
+              const m = (a0 + a1) / 2;
+              ctx.beginPath();
+              ctx.ellipse(Math.cos(m) * w * 0.22, Math.sin(m) * w * 0.22, w * 0.07, w * 0.018, m, 0, Math.PI * 2);
+              ctx.fill();
+            });
           }
-          ink(ctx, "#fffefb", Math.max(1, w * 0.035));
-          fillCircle(w * 0.05, "#fffefb");
           ctx.beginPath();
-          ctx.arc(0, 0, w * 0.3, -2.4, -1.6);
-          ink(ctx, "rgba(255, 255, 255, 0.6)", Math.max(1, w * 0.03));
+          ctx.arc(0, 0, w * 0.415, -2.5, -1.4);
+          ink(ctx, "rgba(255, 255, 255, 0.7)", Math.max(1, w * 0.02));
+          fillSparkle(ctx, w * 0.38, -h * 0.38, w * 0.08, c.pink);
         }
       },
       strawberry: {
@@ -3337,32 +3716,37 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => {
           const body = () => {
             ctx.beginPath();
-            ctx.moveTo(0, h * 0.46);
-            ctx.bezierCurveTo(-w * 0.62, h * 0.12, -w * 0.52, -h * 0.36, 0, -h * 0.26);
-            ctx.bezierCurveTo(w * 0.52, -h * 0.36, w * 0.62, h * 0.12, 0, h * 0.46);
+            ctx.moveTo(0, h * 0.44);
+            ctx.bezierCurveTo(-w * 0.6, h * 0.12, -w * 0.5, -h * 0.34, 0, -h * 0.25);
+            ctx.bezierCurveTo(w * 0.5, -h * 0.34, w * 0.6, h * 0.12, 0, h * 0.44);
             ctx.closePath();
           };
+          const leaves = () => tracePolygon(ctx, starPoints(5, w * 0.28, w * 0.1, -Math.PI / 2, 0, -h * 0.26));
+          dieCut(ctx, body, w * 0.035, c);
+          dieCut(ctx, leaves, w * 0.03, c);
           withClip(ctx, body, () => {
             ctx.fillStyle = c.pink;
             ctx.fillRect(-w, -h, w * 2, h * 2);
             ctx.fillStyle = "rgba(255, 246, 214, 0.95)";
             let row = 0;
-            for (let y = -h * 0.16; y < h * 0.45; y += h * 0.13, row++) {
-              for (let x = -w * 0.5 + (row % 2) * w * 0.1; x < w * 0.5; x += w * 0.2) {
+            for (let y = -h * 0.14; y < h * 0.45; y += h * 0.12, row++) {
+              for (let x = -w * 0.5 + (row % 2) * w * 0.09; x < w * 0.5; x += w * 0.18) {
                 ctx.beginPath();
-                ctx.ellipse(x, y, w * 0.022, w * 0.035, 0, 0, Math.PI * 2);
+                ctx.ellipse(x, y, w * 0.02, w * 0.032, 0, 0, Math.PI * 2);
                 ctx.fill();
               }
             }
+            ctx.beginPath();
+            ctx.ellipse(-w * 0.2, -h * 0.06, w * 0.06, w * 0.13, 0.5, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.fill();
           });
-          body();
-          ink(ctx, hexToRgba(c.cocoa, 0.25), Math.max(1, w * 0.014));
-          tracePolygon(ctx, starPoints(5, w * 0.3, w * 0.1, -Math.PI / 2, 0, -h * 0.27));
+          leaves();
           ctx.fillStyle = c.green;
           ctx.fill();
           ctx.beginPath();
           ctx.moveTo(0, -h * 0.3);
-          ctx.lineTo(w * 0.04, -h * 0.45);
+          ctx.quadraticCurveTo(w * 0.02, -h * 0.4, w * 0.1, -h * 0.45);
           ink(ctx, c.green, Math.max(1, w * 0.05));
         }
       },
@@ -3371,53 +3755,48 @@ document.addEventListener("DOMContentLoaded", () => {
       "speech-heart": {
         name: "speech bubble ♡", group: "words", aspect: 1.35, size: 0.2,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1, w * 0.02);
-          const trace = () => {
-            ctx.beginPath();
-            traceRoundRect(ctx, -w * 0.46, -h * 0.44, w * 0.92, h * 0.68, h * 0.2);
-            ctx.moveTo(-w * 0.22, h * 0.18);
-            ctx.lineTo(-w * 0.3, h * 0.46);
-            ctx.lineTo(-w * 0.04, h * 0.2);
-            ctx.closePath();
-          };
+          ctx.save();
+          ctx.scale(0.92, 0.92);
+          const trace = () => traceSpeechBox(ctx, -w * 0.46, -h * 0.44, w * 0.92, h * 0.66, h * 0.2, -w * 0.26, -w * 0.06, -w * 0.3, h * 0.46);
+          dieCut(ctx, trace, w * 0.03, c);
+          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.22), hexToRgba(c.pink, 0.16), w * 0.04));
           trace();
-          ctx.lineWidth = lw * 2;
+          ctx.lineWidth = Math.max(1.2, w * 0.022);
           ctx.lineJoin = "round";
           ctx.strokeStyle = c.cocoa;
           ctx.stroke();
-          trace();
-          ctx.fillStyle = "#fffefb";
-          ctx.fill();
-          traceHeart(ctx, h * 0.19, 0, -h * 0.08);
-          ctx.fillStyle = c.pink;
-          ctx.fill();
+          const hs = h * 0.2;
+          withClip(ctx, () => traceHeart(ctx, hs, 0, -h * 0.1), () => fillPolka(ctx, w, h, c.pink, c.pinkSoft, h * 0.1, h * 0.02));
+          traceHeart(ctx, hs, 0, -h * 0.1);
+          ink(ctx, c.pink, Math.max(1, w * 0.012));
+          ctx.restore();
+          emphasisMarks(ctx, w * 0.42, -h * 0.34, h * 0.16, c.accent, Math.max(1, w * 0.02));
         }
       },
       "speech-yay": {
         name: "yay! bubble", group: "words", aspect: 1.4, size: 0.2,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1, w * 0.02);
-          const trace = () => {
-            ctx.beginPath();
-            ctx.ellipse(0, -h * 0.08, w * 0.46, h * 0.36, 0, 0, Math.PI * 2);
-            ctx.moveTo(w * 0.14, h * 0.2);
-            ctx.lineTo(w * 0.3, h * 0.46);
-            ctx.lineTo(w * 0.3, h * 0.16);
-            ctx.closePath();
-          };
+          ctx.save();
+          ctx.scale(0.92, 0.92);
+          const trace = () => traceSpeechOval(ctx, 0, -h * 0.08, w * 0.45, h * 0.35, Math.PI / 3, 0.2, w * 0.3, h * 0.46);
+          dieCut(ctx, trace, w * 0.03, c);
+          withClip(ctx, trace, () => fillPolka(ctx, w, h, c.accentSoft, hexToRgba("#ffffff", 0.7), w * 0.07, w * 0.014));
           trace();
-          ctx.lineWidth = lw * 2;
+          ctx.lineWidth = Math.max(1.2, w * 0.022);
           ctx.lineJoin = "round";
           ctx.strokeStyle = c.cocoa;
           ctx.stroke();
-          trace();
-          ctx.fillStyle = c.accentSoft;
-          ctx.fill();
-          ctx.fillStyle = c.accent;
-          ctx.font = `700 ${Math.round(h * 0.4)}px ${BEAD_FONT}`;
+          ctx.font = `700 ${Math.round(h * 0.42)}px ${BEAD_FONT}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
+          ctx.lineJoin = "round";
+          ctx.lineWidth = h * 0.1;
+          ctx.strokeStyle = "#fffefb";
+          ctx.strokeText("yay!", 0, -h * 0.06);
+          ctx.fillStyle = c.accent;
           ctx.fillText("yay!", 0, -h * 0.06);
+          ctx.restore();
+          emphasisMarks(ctx, -w * 0.42, -h * 0.36, h * 0.16, c.pink, Math.max(1, w * 0.02), -1);
         }
       },
       "word-xoxo": {
@@ -3425,7 +3804,7 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => drawWordSticker(ctx, w, h, c, "xoxo", c.pink)
       },
       "word-merry": {
-        name: "merry xmas!", group: "words", aspect: 4, size: 0.4,
+        name: "merry xmas!", group: "words", aspect: 3.6, size: 0.4,
         draw: (ctx, w, h, c) => drawWordSticker(ctx, w, h, c, "merry xmas!", c.accent)
       },
       "word-cute": {
@@ -3433,7 +3812,7 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => drawWordSticker(ctx, w, h, c, "cute!", c.green)
       },
       "word-love": {
-        name: "love you", group: "words", aspect: 3.2, size: 0.34,
+        name: "love you", group: "words", aspect: 3.1, size: 0.34,
         draw: (ctx, w, h, c) => drawWordSticker(ctx, w, h, c, "love you", c.pink)
       }
     };
