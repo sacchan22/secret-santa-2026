@@ -242,10 +242,10 @@ const GIFT_CONFIG = {
   // Swap mazePrize.image to your finished drawing anytime — and you can optionally set
   // customImage on memory/puzzle too (leave "" to use the built-in collectible die-cut stickers!).
   mazePrize: {
-    title: "Secret Prize Drawing ♡",
-    image: "assets/characters/chibi-falin.png",
-    downloadName: "jackjack-secret-prize.png",
-    message: "You helped Laios rescue Falin! Your secret drawing is now saved in the Prize Gallery ♡"
+    title: "Ice Cream Picnic ♡",
+    image: "assets/prizes/maze-dunmeshi.png",
+    downloadName: "jackjack-dunmeshi-picnic.png",
+    message: "You helped Laios rescue Falin! Now she's treating him to ice cream ♡ Your secret drawing is saved in the Prize Gallery."
   },
   gamePrizes: {
     memory: {
@@ -4643,7 +4643,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ribbon: "★ YOU FOUND FALIN! ★",
         badge: "🗺 Maze Prize",
         title: m.title || "Secret Prize Drawing ♡",
-        image: m.image || "assets/characters/chibi-falin.png",
+        image: m.image || "assets/prizes/maze-dunmeshi.png",
         downloadName: withPlayerSlug(m.downloadName || "jackjack-secret-prize.png"),
         message: m.message || "You rescued Falin! Saved to your Prize Gallery ♡",
         lockedHint: "Beat the Dungeon Maze to unlock your secret downloadable drawing!"
