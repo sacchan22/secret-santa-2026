@@ -63,3 +63,12 @@ subset each new deck) and is remembered per browser. Clearing any deck unlocks t
 Beating the Dungeon Maze also adds the prize drawing to ★ stickers and the wallpaper tray
 (marked "★ won!"). The sticker uses a lighter copy, `assets/prizes/maze-dunmeshi-sticker.jpg`;
 the download button still gives the full-size `assets/prizes/maze-dunmeshi.png`.
+
+## Scrapbook shapes
+
+All shapes live in `SCRAP_SHAPES` in `script.js` and are drawn in code, so they recolor with
+the palette. Each has a `group` that sets its section in the wallpaper tray (stars, hearts &
+bows / washi & paper / swashes & doodles / frames & clips / christmas / cute fillers / words &
+bubbles). Frames (polaroid, scalloped, lace doily, postage stamp) have a see-through window:
+tapping inside it grabs the sticker underneath without lifting it over the frame, and you move
+the frame itself by its border.
