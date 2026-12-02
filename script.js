@@ -4662,7 +4662,7 @@ document.addEventListener("DOMContentLoaded", () => {
       message: cfg.message || "Added to ★ stickers, 📅 wallpaper, & your Prize Gallery!",
       lockedHint:
         key === "memory"
-          ? "Match all 6 pairs in Memory Match to unlock this bonus sticker!"
+          ? "Match every Sohma to their zodiac animal in Memory Match to unlock this bonus sticker!"
           : "Solve the 3×3 Sliding Puzzle to unlock this bonus sticker!"
     };
   };
@@ -5534,46 +5534,82 @@ document.addEventListener("DOMContentLoaded", () => {
   const memResetBtn = document.getElementById("mem-reset-btn");
 
   if (memoryGridEl) {
-    const MEMORY_CHARACTERS = [
-      { id: "falin", name: "Falin", img: "assets/characters/chibi-falin.png" },
-      { id: "laios", name: "Laios", img: "assets/characters/laios-pan.png" },
-      { id: "miku", name: "Hatsune Miku", img: "assets/characters/chibi-miku.png" },
-      { id: "fern-stark", name: "Fern & Stark", img: "assets/characters/chibi-fern-stark.png" },
-      { id: "dimitri", name: "Dimitri", img: "assets/characters/dimitri.png" },
-      { id: "fruba", name: "Fruits Basket", img: "assets/characters/fruits-basket.jpg" }
-    ];
+    // Fruits Basket zodiac match: pair each Sohma with the animal they turn into.
+    const SOHMA_ZODIAC = [
+      ["yuki", "Yuki", "Rat"],
+      ["hatsuharu", "Hatsuharu", "Ox"],
+      ["kisa", "Kisa", "Tiger"],
+      ["momiji", "Momiji", "Rabbit"],
+      ["hatori", "Hatori", "Seahorse"],
+      ["ayame", "Ayame", "Snake"],
+      ["isuzu", "Isuzu", "Horse"],
+      ["hiro", "Hiro", "Sheep"],
+      ["ritsu", "Ritsu", "Monkey"],
+      ["kureno", "Kureno", "Rooster"],
+      ["shigure", "Shigure", "Dog"],
+      ["kagura", "Kagura", "Boar"],
+      ["kyo", "Kyo", "Cat"]
+    ].map(([id, name, animal]) => ({
+      id,
+      name,
+      animal,
+      img: `assets/memory/${id}.png`,
+      animalImg: `assets/memory/${id}-${animal.toLowerCase()}.png`
+    }));
+    const memSizeSelect = document.getElementById("mem-size-select");
+    const MEM_SIZE_KEY = "gift-mem-size";
+    try {
+      const savedSize = localStorage.getItem(MEM_SIZE_KEY);
+      if (memSizeSelect && savedSize && memSizeSelect.querySelector(`option[value="${savedSize}"]`)) {
+        memSizeSelect.value = savedSize;
+      }
+    } catch (e) {}
 
     let flippedCards = [];
     let lockBoard = false;
     let memMoves = 0;
     let matchedPairs = 0;
+    let pairCount = 6;
+
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
 
     const resetMemoryGame = () => {
-      const deck = [...MEMORY_CHARACTERS, ...MEMORY_CHARACTERS];
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
+      pairCount = Math.min(SOHMA_ZODIAC.length, Number(memSizeSelect && memSizeSelect.value) || 6);
+      const picked = shuffle([...SOHMA_ZODIAC]).slice(0, pairCount);
+      const deck = shuffle(
+        picked.flatMap((c) => [
+          { id: c.id, img: c.img, label: c.name, alt: c.name, kind: "person", pairLabel: `${c.name} · ${c.animal}` },
+          { id: c.id, img: c.animalImg, label: c.animal, alt: `${c.name}'s zodiac animal, the ${c.animal.toLowerCase()}`, kind: "animal", pairLabel: `${c.name} · ${c.animal}` }
+        ])
+      );
       flippedCards = [];
       lockBoard = false;
       memMoves = 0;
       matchedPairs = 0;
       if (memMovesEl) memMovesEl.textContent = "0";
-      if (memPairsEl) memPairsEl.textContent = `0 / ${MEMORY_CHARACTERS.length}`;
+      if (memPairsEl) memPairsEl.textContent = `0 / ${pairCount}`;
       memoryGridEl.innerHTML = "";
+      memoryGridEl.dataset.size = String(pairCount);
 
-      deck.forEach((char) => {
+      deck.forEach((card) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "mem-card";
-        btn.dataset.charId = char.id;
+        btn.className = `mem-card mem-card--${card.kind}`;
+        btn.dataset.charId = card.id;
         btn.setAttribute("aria-label", "Flip memory card");
 
         btn.innerHTML = `
           <span class="mem-card__inner">
             <span class="mem-card__face mem-card__back" aria-hidden="true">★</span>
             <span class="mem-card__face mem-card__front">
-              <img src="${char.img}" alt="${char.name}" />
+              <img src="${card.img}" alt="${card.alt}" loading="lazy" />
+              <span class="mem-card__label">${card.label}</span>
             </span>
           </span>
         `;
@@ -5584,6 +5620,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
           audio.playClick();
           btn.classList.add("is-flipped");
+          btn.setAttribute("aria-label", card.alt);
           flippedCards.push(btn);
 
           if (flippedCards.length < 2) return;
@@ -5594,12 +5631,13 @@ document.addEventListener("DOMContentLoaded", () => {
           if (first.dataset.charId === second.dataset.charId) {
             first.classList.add("is-matched");
             second.classList.add("is-matched");
+            first.title = second.title = card.pairLabel;
             flippedCards = [];
             matchedPairs++;
-            if (memPairsEl) memPairsEl.textContent = `${matchedPairs} / ${MEMORY_CHARACTERS.length}`;
+            if (memPairsEl) memPairsEl.textContent = `${matchedPairs} / ${pairCount}`;
             audio.playBoop();
 
-            if (matchedPairs === MEMORY_CHARACTERS.length) {
+            if (matchedPairs === pairCount) {
               audio.playGiftChime();
               setTimeout(() => unlockPrize("memory"), 320);
             }
@@ -5608,15 +5646,25 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
               first.classList.remove("is-flipped");
               second.classList.remove("is-flipped");
+              first.setAttribute("aria-label", "Flip memory card");
+              second.setAttribute("aria-label", "Flip memory card");
               flippedCards = [];
               lockBoard = false;
-            }, 680);
+            }, 900);
           }
         });
 
         memoryGridEl.appendChild(btn);
       });
     };
+
+    if (memSizeSelect) {
+      memSizeSelect.addEventListener("change", () => {
+        try { localStorage.setItem(MEM_SIZE_KEY, memSizeSelect.value); } catch (e) {}
+        audio.playClick();
+        resetMemoryGame();
+      });
+    }
 
     if (memResetBtn) {
       memResetBtn.addEventListener("click", () => {

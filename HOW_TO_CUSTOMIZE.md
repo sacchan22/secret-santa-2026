@@ -49,3 +49,10 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 
 ## 6. Sharing With Jackjack
 When you're ready to send the gift, drag and drop the entire `christmas-gift-site` folder onto **Netlify Drop** (`app.netlify.com/drop`) or publish it on **GitHub Pages** for a free shareable link!
+
+## Memory match (Fruits Basket zodiac)
+
+Each card pair is a Sohma and the zodiac animal they turn into (Yuki ↔ Rat, Kyo ↔ Cat…).
+Images live in `assets/memory/` as `<name>.png` and `<name>-<animal>.png`; the list is
+`SOHMA_ZODIAC` in `script.js`. The deck-size dropdown picks 6, 8 or all 13 pairs (a random
+subset each new deck) and is remembered per browser. Clearing any deck unlocks the bonus sticker.

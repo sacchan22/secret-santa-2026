@@ -451,10 +451,15 @@
 
           <!-- GAME 2: CHARACTER MEMORY MATCH -->
           <div class="subgame-view" id="subgame-memory" hidden>
-            <p class="subgame-blurb">flip pastel cards to match all 6 character pairs &amp; unlock a secret bonus sticker!</p>
+            <p class="subgame-blurb">match each Sohma to the zodiac animal they turn into (yuki ↔ rat, kyo ↔ cat…) &amp; unlock a secret bonus sticker!</p>
             <div class="game-hud-bar">
               <span class="hud-chip">moves: <strong id="mem-moves">0</strong></span>
               <span class="hud-chip">pairs: <strong id="mem-pairs">0 / 6</strong></span>
+              <select id="mem-size-select" class="wp-select mem-size-select" aria-label="Deck size">
+                <option value="6" selected>6 pairs</option>
+                <option value="8">8 pairs</option>
+                <option value="13">all 13 ★</option>
+              </select>
               <button type="button" class="dock-btn" id="mem-reset-btn">new deck ↻</button>
             </div>
             <div class="memory-grid" id="memory-grid" aria-label="Character memory match cards">
