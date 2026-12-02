@@ -2141,14 +2141,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.save();
       ctx.translate(cx, bottomY - dh / 2);
       ctx.rotate(rotation);
-      if (!flushBottom) {
-        ctx.save();
-        ctx.shadowColor = "rgba(107, 78, 61, 0.18)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 8;
-        ctx.drawImage(img, 0, 0, iw, srcH, -dw / 2, -dh / 2, dw, dh);
-        ctx.restore();
-      }
       ctx.drawImage(img, 0, 0, iw, srcH, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     };
@@ -3927,14 +3919,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const R = Math.max(16, Math.round(38 * k));
       const px = (v, min = 1) => Math.max(min, Math.round(v * k));
 
-      ctx.save();
-      ctx.shadowColor = "rgba(107, 66, 50, 0.16)";
-      ctx.shadowBlur = px(28);
-      ctx.shadowOffsetY = px(12);
       roundRectPath(ctx, x, y, w, h, R);
       ctx.fillStyle = pal.cream;
       ctx.fill();
-      ctx.restore();
 
       ctx.save();
       roundRectPath(ctx, x, y, w, h, R);
@@ -4472,14 +4459,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const tagW = Math.min(fr * 1.85, wpCtx.measureText(tagText).width + 54 * frameScale);
         const tagX = fcx - tagW / 2;
         const tagY = fcy + fr + pillGap;
-        wpCtx.save();
-        wpCtx.shadowColor = "rgba(107, 66, 50, 0.14)";
-        wpCtx.shadowBlur = 12;
-        wpCtx.shadowOffsetY = 5;
         roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
         wpCtx.fillStyle = pal.cream;
         wpCtx.fill();
-        wpCtx.restore();
         roundRectPath(wpCtx, tagX, tagY, tagW, pillH, pillH / 2);
         wpCtx.lineWidth = Math.max(2, 4 * frameScale);
         wpCtx.strokeStyle = pal.cocoa;
