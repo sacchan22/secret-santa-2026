@@ -2588,7 +2588,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fillStyle = fill;
       ctx.fill();
     };
-    // Die-cut word sticker: soft shadow, white border, a little 3D extrude, glossy top
+    // Die-cut word sticker: white border + glossy top (no shadow)
     const drawWordSticker = (ctx, w, h, c, text, color) => {
       const size = h * 0.74;
       ctx.font = `700 ${Math.round(size)}px ${BEAD_FONT}`;
@@ -2600,16 +2600,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
       const y = h * 0.02;
-      const drop = size * 0.07;
-      ctx.strokeStyle = hexToRgba(c.cocoa, 0.16);
-      ctx.lineWidth = size * 0.34;
-      ctx.strokeText(text, 0, y + drop * 1.6);
       ctx.strokeStyle = "#fffefb";
       ctx.lineWidth = size * 0.32;
-      ctx.strokeText(text, 0, y + drop * 0.5);
       ctx.strokeText(text, 0, y);
-      ctx.fillStyle = hexToRgba(c.cocoa, 0.45);
-      ctx.fillText(text, 0, y + drop);
       ctx.fillStyle = color;
       ctx.fillText(text, 0, y);
       withClip(ctx, () => {
@@ -2666,19 +2659,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.closePath();
     };
 
-    // Sticker treatment shared by the newer shapes: soft drop shadow + white die-cut border
+    // Sticker treatment shared by the newer shapes: white die-cut border (no shadow)
     const dieCut = (ctx, trace, k, c) => {
       ctx.save();
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      ctx.translate(0, k * 0.55);
-      trace();
-      ctx.lineWidth = k * 2;
-      ctx.strokeStyle = hexToRgba(c.cocoa, 0.16);
-      ctx.stroke();
-      ctx.fillStyle = hexToRgba(c.cocoa, 0.16);
-      ctx.fill();
-      ctx.translate(0, -k * 0.55);
       trace();
       ctx.lineWidth = k * 2;
       ctx.strokeStyle = "#fffefb";
@@ -2687,18 +2672,13 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
       ctx.restore();
     };
-    // Same idea for line doodles: a white ribbon + shadow under the stroke
+    // Same idea for line doodles: a white ribbon under the stroke
     const dieCutLine = (ctx, trace, lw, k, c) => {
       ctx.save();
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
-      ctx.translate(0, k * 0.5);
       trace();
       ctx.lineWidth = lw + k * 2;
-      ctx.strokeStyle = hexToRgba(c.cocoa, 0.15);
-      ctx.stroke();
-      ctx.translate(0, -k * 0.5);
-      trace();
       ctx.strokeStyle = "#fffefb";
       ctx.stroke();
       ctx.restore();
@@ -3135,13 +3115,6 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.rect(-w / 2, -h / 2, w, h);
             ctx.rect(...win);
           };
-          ctx.save();
-          ctx.translate(w * 0.015, h * 0.015);
-          withClip(ctx, trace, () => {
-            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
-          ctx.restore();
           withClip(ctx, trace, () => {
             ctx.fillStyle = "#fffefb";
             ctx.fillRect(-w, -h, w * 2, h * 2);
@@ -3176,13 +3149,6 @@ document.addEventListener("DOMContentLoaded", () => {
             traceScallopCircle(ctx, w * 0.41, w * 0.06, 18);
             traceCircle(ctx, 0, 0, w * 0.3);
           };
-          ctx.save();
-          ctx.translate(0, w * 0.015);
-          withClip(ctx, outer, () => {
-            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
-          ctx.restore();
           withClip(ctx, outer, () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.07, Math.max(1, w * 0.014)), "evenodd");
           // inner gingham band
           const band = () => {
@@ -3226,13 +3192,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             traceCircle(ctx, 0, 0, w * 0.26);
           };
-          ctx.save();
-          ctx.translate(0, w * 0.015);
-          withClip(ctx, trace, () => {
-            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
-          ctx.restore();
           withClip(ctx, trace, () => {
             ctx.fillStyle = "#fffefb";
             ctx.fillRect(-w, -h, w * 2, h * 2);
@@ -3268,13 +3227,6 @@ document.addEventListener("DOMContentLoaded", () => {
             traceStampEdge(ctx, w, h, pr);
             ctx.rect(-w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2);
           };
-          ctx.save();
-          ctx.translate(w * 0.015, w * 0.02);
-          withClip(ctx, trace, () => {
-            ctx.fillStyle = hexToRgba(c.cocoa, 0.14);
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
-          ctx.restore();
           withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.accent, 0.22), hexToRgba(c.accent, 0.16), w * 0.035), "evenodd");
           ctx.lineWidth = Math.max(1, w * 0.02);
           ctx.strokeStyle = c.accent;
@@ -3604,14 +3556,6 @@ document.addEventListener("DOMContentLoaded", () => {
           };
           // die-cut: a slightly bigger crescent in white behind
           ctx.save();
-          ctx.translate(0, w * 0.02);
-          ctx.scale(1.1, 1.1);
-          crescent(() => {
-            ctx.fillStyle = hexToRgba(c.cocoa, 0.15);
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          });
-          ctx.restore();
-          ctx.save();
           ctx.scale(1.08, 1.08);
           crescent(() => {
             ctx.fillStyle = "#fffefb";
@@ -3909,13 +3853,7 @@ document.addEventListener("DOMContentLoaded", () => {
         drawItemArt(ctx, stk, dw, dh, pal);
         ctx.restore();
       } else {
-        // Soft warm shadow under photo/character stickers
-        ctx.save();
-        ctx.shadowColor = "rgba(107, 78, 61, 0.22)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 8;
-        ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
-        ctx.restore();
+        // Photo/character stickers sit flat (no drop shadow)
         ctx.drawImage(stk.img, -dw / 2, -dh / 2, dw, dh);
       }
 
