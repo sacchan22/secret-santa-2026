@@ -2165,17 +2165,20 @@ document.addEventListener("DOMContentLoaded", () => {
       const pink = toHex(pal.pink, "#eb7896");
       const accent = toHex(pal.accent, "#e87234");
       const green = toHex(pal.limeDeep, "#8fb86e");
+      // Tints are built from the theme's base colours but kept deeper than the
+      // wallpaper's own pale tones (bg, plaid, gingham), so stickers stay in the
+      // theme without melting into the background.
       return {
         pink,
-        pinkSoft: toHex(pal.pinkSoft, mixWithWhite(pink, 0.76)),
-        pinkMid: mixWithWhite(pink, 0.42),
+        pinkSoft: mixWithWhite(pink, 0.56),
+        pinkMid: mixWithWhite(pink, 0.24),
         accent,
-        accentSoft: toHex(pal.accentSoft, mixWithWhite(accent, 0.72)),
-        accentMid: mixWithWhite(accent, 0.4),
+        accentSoft: mixWithWhite(accent, 0.56),
+        accentMid: mixWithWhite(accent, 0.24),
         green,
-        greenSoft: toHex(pal.limeSoft, mixWithWhite(green, 0.78)),
-        greenMid: toHex(pal.lime, mixWithWhite(green, 0.3)),
-        butter: mixWithWhite(accent, 0.8),
+        greenSoft: mixWithWhite(green, 0.58),
+        greenMid: mixWithWhite(green, 0.26),
+        butter: mixWithWhite(accent, 0.66),
         cream: toHex(pal.cream, "#fffdf6"),
         cocoa: toHex(pal.cocoa, "#6b4e3d"),
         cocoaSoft: toHex(pal.cocoaSoft, "#967764")
@@ -2500,10 +2503,10 @@ document.addEventListener("DOMContentLoaded", () => {
         for (let i = n - 1; i >= 0; i--) ctx.arc(-iw, -ih + stepY * (i + 0.5), stepY / 2, Math.PI / 2, Math.PI * 1.5, false);
         ctx.closePath();
       };
-      withClip(ctx, trace, () => fillDiagonal(ctx, w, h, c.butter, "rgba(255, 255, 255, 0.55)", Math.max(2, w * 0.12), -Math.PI / 4));
+      withClip(ctx, trace, () => fillDiagonal(ctx, w, h, c.accentSoft, "rgba(255, 255, 255, 0.4)", Math.max(2, w * 0.12), -Math.PI / 4));
       trace();
       ctx.lineWidth = Math.max(1, w * 0.025);
-      ctx.strokeStyle = hexToRgba(c.accent, 0.4);
+      ctx.strokeStyle = hexToRgba(c.accent, 0.65);
       ctx.stroke();
     };
 
@@ -6015,7 +6018,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let wonCurrent = false;
     let advanceTimer = null;
     let autoWalkTimer = null;
-    let glideTimer = null;
     let tapTarget = null;
 
     const saveFloors = () => {
@@ -6107,7 +6109,14 @@ document.addEventListener("DOMContentLoaded", () => {
           if (Math.hypot(dx, dy) > r) continue;
           const x = player.x + dx;
           const y = player.y + dy;
-          if (x >= 0 && y >= 0 && x < GRID && y < GRID) seenCells.add(`${x},${y}`);
+          if (x >= 0 && y >= 0 && x < GRID && y < GRID) {
+            seenCells.add(`${x},${y}`);
+            if (!seenBox) seenBox = { minX: x, maxX: x, minY: y, maxY: y };
+            seenBox.minX = Math.min(seenBox.minX, x);
+            seenBox.maxX = Math.max(seenBox.maxX, x);
+            seenBox.minY = Math.min(seenBox.minY, y);
+            seenBox.maxY = Math.max(seenBox.maxY, y);
+          }
         }
       }
     };
@@ -6123,11 +6132,27 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.closePath();
     };
 
-    const getCamera = () => {
+    // Camera: follows Laios, unless the player is dragging the view around.
+    // Dragging is limited to the explored area (plus one cell), so it can't peek into the dark.
+    let panCam = null;
+    let seenBox = null;
+    const followCamera = () => {
       const half = Math.floor(VIEW / 2);
       return {
         camX: Math.max(0, Math.min(GRID - VIEW, player.x - half)),
         camY: Math.max(0, Math.min(GRID - VIEW, player.y - half))
+      };
+    };
+    const getCamera = () => (panCam ? { camX: panCam.x, camY: panCam.y } : followCamera());
+    const clampPan = (x, y) => {
+      const f = followCamera();
+      const max = GRID - VIEW;
+      const b = seenBox || { minX: player.x, maxX: player.x, minY: player.y, maxY: player.y };
+      const lo = (a, m) => Math.max(0, Math.min(a, m - 1));
+      const hi = (a, m) => Math.min(max, Math.max(a, m + 2 - VIEW));
+      return {
+        x: Math.max(lo(f.camX, b.minX), Math.min(hi(f.camX, b.maxX), x)),
+        y: Math.max(lo(f.camY, b.minY), Math.min(hi(f.camY, b.maxY), y))
       };
     };
 
@@ -6153,13 +6178,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const wallRad = CELL * 0.22;
       const strokeW = Math.max(1.5, CELL * 0.06);
 
+      // The camera can sit between cells while dragging, so draw one extra row/column
+      const x0 = Math.floor(camX);
+      const y0 = Math.floor(camY);
+      const offX = (camX - x0) * CELL;
+      const offY = (camY - y0) * CELL;
+      const span = offX || offY ? VIEW + 1 : VIEW;
+
       // 1. Tiles
-      for (let vy = 0; vy < VIEW; vy++) {
-        for (let vx = 0; vx < VIEW; vx++) {
-          const x = camX + vx;
-          const y = camY + vy;
-          const px = vx * CELL;
-          const py = vy * CELL;
+      for (let vy = 0; vy < span; vy++) {
+        for (let vx = 0; vx < span; vx++) {
+          const x = x0 + vx;
+          const y = y0 + vy;
+          if (x >= GRID || y >= GRID) continue;
+          const px = vx * CELL - offX;
+          const py = vy * CELL - offY;
           if (mazeGrid[y][x] === 1) {
             drawMazeRoundedRect(px + wallPad, py + wallPad, CELL - wallPad * 2, CELL - wallPad * 2, wallRad);
             mCtx.fillStyle = pal.lime;
@@ -6203,10 +6236,11 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // 2. Lantern fog of war (unexplored = dark, explored-but-far = dim)
-      for (let vy = 0; vy < VIEW; vy++) {
-        for (let vx = 0; vx < VIEW; vx++) {
-          const x = camX + vx;
-          const y = camY + vy;
+      for (let vy = 0; vy < span; vy++) {
+        for (let vx = 0; vx < span; vx++) {
+          const x = x0 + vx;
+          const y = y0 + vy;
+          if (x >= GRID || y >= GRID) continue;
           const d = Math.hypot(x - player.x, y - player.y);
           let alpha = 0;
           if (!seenCells.has(`${x},${y}`)) {
@@ -6216,7 +6250,7 @@ document.addEventListener("DOMContentLoaded", () => {
           }
           if (alpha > 0) {
             mCtx.fillStyle = `rgba(48, 33, 27, ${alpha})`;
-            mCtx.fillRect(vx * CELL, vy * CELL, CELL + 0.5, CELL + 0.5);
+            mCtx.fillRect(vx * CELL - offX, vy * CELL - offY, CELL + 0.5, CELL + 0.5);
           }
         }
       }
@@ -6224,7 +6258,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // 3. Goal: stairs on floors 1–2, Falin on floor 3 (only once discovered!)
       const gvx = goal.x - camX;
       const gvy = goal.y - camY;
-      const goalInView = gvx >= 0 && gvy >= 0 && gvx < VIEW && gvy < VIEW;
+      const goalInView = gvx > -1 && gvy > -1 && gvx < VIEW && gvy < VIEW;
       const goalSeen = seenCells.has(`${goal.x},${goal.y}`);
       if (goalInView && goalSeen) {
         const gx = gvx * CELL + CELL / 2;
@@ -6267,7 +6301,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (tapTarget) {
         const tvx = tapTarget.x - camX;
         const tvy = tapTarget.y - camY;
-        if (tvx >= 0 && tvy >= 0 && tvx < VIEW && tvy < VIEW) {
+        if (tvx > -1 && tvy > -1 && tvx < VIEW && tvy < VIEW) {
           mCtx.save();
           mCtx.strokeStyle = pal.pink;
           mCtx.lineWidth = 2.5;
@@ -6303,7 +6337,7 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.restore();
 
       // 6. Heart compass on floors 1–2 only (points the general direction — walls still get in the way!)
-      if (cfg.compass && !(goalInView && goalSeen)) {
+      if (cfg.compass && !panCam && !(goalInView && goalSeen)) {
         const ang = Math.atan2(goal.y - player.y, goal.x - player.x);
         const rr = W / 2 - 22;
         const cx = W / 2 + Math.cos(ang) * rr;
@@ -6359,10 +6393,6 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(autoWalkTimer);
         autoWalkTimer = null;
       }
-      if (glideTimer) {
-        clearTimeout(glideTimer);
-        glideTimer = null;
-      }
       tapTarget = null;
     };
 
@@ -6381,6 +6411,8 @@ document.addEventListener("DOMContentLoaded", () => {
       visitedTrail = new Set(["1,1"]);
       activePath = [{ x: 1, y: 1 }];
       seenCells = new Set();
+      seenBox = null;
+      panCam = null;
       revealAround();
       steps = 0;
       wonCurrent = false;
@@ -6399,6 +6431,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (wonCurrent) return false;
       const delta = MAZE_DELTAS[dir];
       if (!delta) return false;
+      panCam = null; // any move snaps the view back to Laios
       if (dir === "left") player.facingLeft = true;
       if (dir === "right") player.facingLeft = false;
 
@@ -6448,23 +6481,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
       return true;
-    };
-
-    // Swipe-to-glide along straight corridors until a junction or wall
-    const glidePlayer = (dir) => {
-      const delta = MAZE_DELTAS[dir];
-      if (!delta) return;
-      if (!movePlayer(dir)) return;
-      const perp = delta[0] !== 0 ? [[0, -1], [0, 1]] : [[-1, 0], [1, 0]];
-      const stepGlide = () => {
-        glideTimer = null;
-        if (wonCurrent) return;
-        if (perp.some(([px, py]) => canWalk(player.x + px, player.y + py))) return;
-        if (!canWalk(player.x + delta[0], player.y + delta[1])) return;
-        movePlayer(dir, true);
-        if (!wonCurrent) glideTimer = setTimeout(stepGlide, 55);
-      };
-      glideTimer = setTimeout(stepGlide, 55);
     };
 
     // BFS shortest route for tap-to-walk (the maze is a perfect tree, so the
@@ -6619,55 +6635,98 @@ document.addEventListener("DOMContentLoaded", () => {
       if (px < 0 || py < 0 || px >= mazeCanvas.width || py >= mazeCanvas.height) return null;
       const { camX, camY } = getCamera();
       return {
-        x: camX + Math.floor(px / CELL),
-        y: camY + Math.floor(py / CELL)
+        x: Math.floor(camX + px / CELL),
+        y: Math.floor(camY + py / CELL)
       };
     };
 
+    // Drag = look around the explored map; tap = walk there
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();
-      swipeStart = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      const rect = mazeCanvas.getBoundingClientRect();
+      const cam = getCamera();
+      swipeStart = {
+        x: e.clientX,
+        y: e.clientY,
+        id: e.pointerId,
+        camX: cam.camX,
+        camY: cam.camY,
+        scale: mazeCanvas.width / (rect.width || mazeCanvas.width),
+        dragging: false
+      };
       try {
         mazeCanvas.setPointerCapture(e.pointerId);
       } catch (err) {}
     });
 
-    mazeCanvas.addEventListener("pointerup", (e) => {
-      if (!swipeStart) return;
+    mazeCanvas.addEventListener("pointermove", (e) => {
+      if (!swipeStart || swipeStart.id !== e.pointerId) return;
       const dx = e.clientX - swipeStart.x;
       const dy = e.clientY - swipeStart.y;
+      if (!swipeStart.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      swipeStart.dragging = true;
+      mazeCanvas.classList.add("is-panning");
+      const k = swipeStart.scale / CELL;
+      const next = clampPan(swipeStart.camX - dx * k, swipeStart.camY - dy * k);
+      // The explored box can have dark corners (L-shaped routes): don't move onto a view that's nearly all dark
+      let lit = 0;
+      const nx0 = Math.floor(next.x);
+      const ny0 = Math.floor(next.y);
+      for (let y = ny0; y < ny0 + VIEW && lit < 12; y++) {
+        for (let x = nx0; x < nx0 + VIEW && lit < 12; x++) {
+          if (seenCells.has(`${x},${y}`)) lit++;
+        }
+      }
+      if (lit < 12) return;
+      panCam = next;
+      drawMaze();
+    });
+
+    mazeCanvas.addEventListener("pointerup", (e) => {
+      if (!swipeStart || swipeStart.id !== e.pointerId) return;
+      const wasDrag = swipeStart.dragging;
       swipeStart = null;
+      mazeCanvas.classList.remove("is-panning");
       try {
         if (mazeCanvas.hasPointerCapture && mazeCanvas.hasPointerCapture(e.pointerId)) {
           mazeCanvas.releasePointerCapture(e.pointerId);
         }
       } catch (err) {}
 
-      const dist = Math.max(Math.abs(dx), Math.abs(dy));
-      if (dist < 18) {
-        // Tap a revealed floor tile: find a route and walk there automatically.
-        const target = canvasCellAt(e);
-        if (!target) return;
-        if (!seenCells.has(`${target.x},${target.y}`)) {
-          audio.playClick();
-          showMazeToast("too dark! explore closer first ★");
-          return;
+      if (wasDrag) {
+        // Dropped back roughly where the camera follows Laios: resume following
+        const f = followCamera();
+        if (panCam && Math.abs(panCam.x - f.camX) < 0.35 && Math.abs(panCam.y - f.camY) < 0.35) {
+          panCam = null;
+          drawMaze();
         }
-        if (!canWalk(target.x, target.y)) {
-          audio.playClick();
-          showMazeToast("that's a wall! tap an open path ♡");
-          return;
-        }
-        autoWalkTo(target.x, target.y);
         return;
       }
-      if (dist < 22) return;
-      if (Math.abs(dx) > Math.abs(dy)) glidePlayer(dx > 0 ? "right" : "left");
-      else glidePlayer(dy > 0 ? "down" : "up");
+      // Tap a revealed floor tile: find a route and walk there automatically.
+      const target = canvasCellAt(e);
+      if (!target) return;
+      if (panCam && target.x === player.x && target.y === player.y) {
+        // Tapping Laios while looking around brings the view back to him
+        panCam = null;
+        drawMaze();
+        return;
+      }
+      if (!seenCells.has(`${target.x},${target.y}`)) {
+        audio.playClick();
+        showMazeToast("too dark! explore closer first ★");
+        return;
+      }
+      if (!canWalk(target.x, target.y)) {
+        audio.playClick();
+        showMazeToast("that's a wall! tap an open path ♡");
+        return;
+      }
+      autoWalkTo(target.x, target.y);
     });
 
     mazeCanvas.addEventListener("pointercancel", () => {
       swipeStart = null;
+      mazeCanvas.classList.remove("is-panning");
     });
 
     if (mazeDiffEl) {

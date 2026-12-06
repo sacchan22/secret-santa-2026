@@ -44,7 +44,7 @@ All 13 character PNGs/images you uploaded are saved in `assets/characters/`. You
 - **Editing on the preview:** drag to move. Resize with the **corner dot**, a **two-finger pinch**, the **mouse wheel**, or **− / +**. Rotate with the **top round handle**, a **two-finger twist**, **Shift + wheel**, or **↺ / ↻**. Remove an item with the **× on its top-left corner** or the **🗑** button. Everything exports into the downloaded PNG.
 
 ## 5. Mini Game Controls
-- **Dungeon Maze:** 3 dark floors (Dim Corridors → Lantern Light → Pitch Dark) with lantern fog of war and a scrolling camera. Find the stairs on floors 1 & 2 (a heart compass points the way), then rescue Falin on floor 3. Arrow keys, WASD, hold the D-pad, or swipe to glide. **Tap a revealed tile** to auto-walk there, only through corridors you've already lit up; taps into the dark or on walls show a little message. Pink dots are your current route, grey dots are steps you've already explored.
+- **Dungeon Maze:** 3 dark floors (Dim Corridors → Lantern Light → Pitch Dark) with lantern fog of war and a scrolling camera. Find the stairs on floors 1 & 2 (a heart compass points the way), then rescue Falin on floor 3. Arrow keys, WASD, or hold the D-pad. **Drag the map** to look around the parts you've already explored (it can't scroll into the dark); any move or tapping Laios snaps the view back. **Tap a revealed tile** to auto-walk there, only through corridors you've already lit up; taps into the dark or on walls show a little message. Pink dots are your current route, grey dots are steps you've already explored.
 - **Sliding Puzzle:** tap a tile next to the empty square, or **swipe toward the gap** to slide the neighbouring tile in.
 
 ## 6. Sharing With Jackjack
