@@ -334,8 +334,8 @@ const THEMES = {
   "blood-moon": {
     label: "blood moon",
     fruit: "🐺",
-    editionText: "werewolf × gothic romantasy edition",
-    footerText: "bound by moonlight, fangs & forbidden love 🥀",
+    editionText: "werewolf × gothic edition",
+    footerText: "made with love, moonlight & werewolves 🐺",
     snow: ["#f486a0", "#d9ad68", "#d94b6b", "#b89ce6"],
     seed: { main: "#b8324f", secondary: "#7e60b0", accent: "#d9ad68" }
   },
@@ -1736,23 +1736,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    if (startBadge) startBadge.textContent = isGothic ? "☾ FORBIDDEN CHAPTER • SECRET SANTA ☾" : "★ SECRET SANTA SPECIAL ★";
-    if (startEyebrow) startEyebrow.textContent = isGothic ? "a moonlit romantasy secret santa tale for you" : GIFT_CONFIG.startEyebrow;
-    if (startTitle) startTitle.textContent = isGothic ? "BLOOD MOON NOEL" : GIFT_CONFIG.startTitle;
+    if (startBadge) startBadge.textContent = isGothic ? "☾ SECRET AFTER-HOURS EDITION ☾" : "★ SECRET SANTA SPECIAL ★";
+    if (startEyebrow) startEyebrow.textContent = isGothic ? "you found the secret mode! ♡" : GIFT_CONFIG.startEyebrow;
+    if (startTitle) startTitle.textContent = GIFT_CONFIG.startTitle;
     if (startSubtitle) {
       startSubtitle.textContent = isGothic
-        ? "enter the forbidden chapter: fangs, spells, characters & playlist…"
+        ? "ready to unwrap your secret santa gift?"
         : GIFT_CONFIG.startSubtitle;
     }
-    if (startBtnLabel) startBtnLabel.textContent = isGothic ? "ENTER THE NIGHT" : "PRESS START";
-    if (addressEl) addressEl.textContent = isGothic ? "blood-moon/jackjack" : "merry-christmas/jackjack";
-    if (footerRight) footerRight.textContent = isGothic ? "howl at the moon, jackjack! 🐺" : "merry christmas jackjack!";
+    if (startBtnLabel) startBtnLabel.textContent = "PRESS START";
+    if (addressEl) addressEl.textContent = isGothic ? `blood-moon/${getPlayerSlug()}` : withPlayerSlug(GIFT_CONFIG.addressBarText);
+    if (footerRight) footerRight.textContent = isGothic ? `merry christmas ${getPlayerName().toLowerCase()}! 🐺` : `merry christmas ${getPlayerName().toLowerCase()}!`;
     if (themeColorMeta) themeColorMeta.setAttribute("content", isGothic ? "#120b16" : "#e4e3ad");
 
     if (secretMoonBtn) {
       secretMoonBtn.setAttribute("aria-pressed", String(isGothic));
-      secretMoonBtn.title = isGothic ? "Return to cozy daylight ☀" : "psst… howl at the moon? ☾";
-      secretMoonBtn.setAttribute("aria-label", isGothic ? "Return to cozy daylight theme" : "Unlock secret Blood Moon romantasy theme");
+      secretMoonBtn.title = isGothic ? "Back to cozy mode ☀" : "psst… click for a surprise ☾";
+      secretMoonBtn.setAttribute("aria-label", isGothic ? "Back to cozy mode" : "Unlock secret werewolf mode");
       const glyph = secretMoonBtn.querySelector(".secret-moon-btn__glyph");
       if (glyph) glyph.textContent = isGothic ? "🐺" : "☾";
     }
@@ -1922,13 +1922,13 @@ document.addEventListener("DOMContentLoaded", () => {
         applyTheme("blood-moon");
         showMoonToast(
           firstTime
-            ? "☾ secret unlocked: blood moon romantasy + gothic shapes! 🐺🥀"
-            : "☾ blood moon rising… welcome back to the night 🐺🥀"
+            ? "🐺 secret mode unlocked! check wallpaper & stickers too"
+            : "🐺 werewolf mode on!"
         );
       } else {
         audio.playStartChime();
         applyTheme(lastDaylightTheme || GIFT_CONFIG.defaultTheme);
-        showMoonToast("☀ returning to cozy daylight…");
+        showMoonToast("☀ back to cozy mode");
       }
     });
   }
@@ -2247,17 +2247,17 @@ document.addEventListener("DOMContentLoaded", () => {
         ginghamBase: "#351526",
         ginghamStripe: "rgba(196, 56, 88, 0.42)",
         accent: "#b52b4c",
-        accentSoft: "#421b2c",
+        accentSoft: "#f2dcc6",
         pink: "#d94b6b",
-        pinkSoft: "#4a1f32",
-        lime: "#9d7ed4",
-        limeSoft: "#2d1f42",
+        pinkSoft: "#f3cfd9",
+        lime: "#cbb6eb",
+        limeSoft: "#e5daf4",
         limeDeep: "#8a68c4",
         gold: "#e3b566",
         cream: "#f8ede3",
         cocoa: "#381829",
         cocoaSoft: "#73425a",
-        badgeText: "BLOOD MOON × ROMANTASY ☾"
+        badgeText: "BLOOD MOON × WEREWOLF ☾"
       }
     };
 
