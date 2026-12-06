@@ -3141,19 +3141,19 @@ document.addEventListener("DOMContentLoaded", () => {
       ];
       return sampleBezierChain(segs, steps);
     };
-    // Plush rounded scallop ring (true outward circular petals instead of spiky sine cusps)
+    // Plush rounded scallop ring (exact tangent circular arcs — zero cusp overlap!)
     const tracePlushScallopCircle = (ctx, r, n, petalR) => {
       ctx.beginPath();
       const step = (Math.PI * 2) / n;
       const halfChord = r * Math.sin(step / 2);
-      const pr = Math.max(petalR, halfChord * 1.04);
+      const pr = Math.max(petalR, halfChord * 1.001);
       const d = r * Math.cos(step / 2);
-      const spread = Math.asin(Math.min(0.99, halfChord / pr));
+      const spread = Math.asin(Math.min(0.999, halfChord / pr));
       for (let i = 0; i < n; i++) {
         const a = (i + 0.5) * step - Math.PI / 2;
         const cx = Math.cos(a) * d;
         const cy = Math.sin(a) * d;
-        ctx.arc(cx, cy, pr, a - spread - Math.PI * 0.02, a + spread + Math.PI * 0.02, false);
+        ctx.arc(cx, cy, pr, a - spread, a + spread, false);
       }
       ctx.closePath();
     };
@@ -3988,7 +3988,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const n = 14;
           const bw = w * 0.92;
           const step = bw / n;
-          const r = step * 0.56;
+          const r = step * 0.5;
           const lacePath = () => {
             ctx.beginPath();
             ctx.moveTo(-bw / 2, -h * 0.2);
@@ -4641,7 +4641,7 @@ document.addEventListener("DOMContentLoaded", () => {
               const t = (i + 0.5) / nScallops;
               const cx = x0 + (x1 - x0) * t;
               const cy = y0 + (y1 - y0) * t;
-              const r = (Math.hypot(x1 - x0, y1 - y0) / nScallops) * 0.52;
+              const r = (Math.hypot(x1 - x0, y1 - y0) / nScallops) * 0.5;
               ctx.arc(cx, cy, r, -Math.PI / 4, Math.PI * 0.75, false);
             }
             ctx.lineTo(x1, y1);
@@ -4850,21 +4850,22 @@ document.addEventListener("DOMContentLoaded", () => {
               ctx.ellipse(x, y, len, wid, a, 0, Math.PI * 2);
             }
           };
-          dieCut(ctx, () => petals(10, w * 0.2, w * 0.09, w * 0.25, 0.3), w * 0.03, c);
           petals(10, w * 0.19, w * 0.085, w * 0.24, 0.3);
           ctx.fillStyle = c.pinkSoft;
           ctx.fill();
+          // Stroke front petals first, then fill on top so no inner seams cross
+          petals(10, w * 0.17, w * 0.07, w * 0.22, 0);
+          ink(ctx, hexToRgba(c.pink, 0.55), Math.max(1.4, w * 0.02));
           petals(10, w * 0.17, w * 0.07, w * 0.22, 0);
           ctx.fillStyle = "#fffefb";
           ctx.fill();
-          ink(ctx, hexToRgba(c.pink, 0.45), Math.max(1, w * 0.01));
           const mid = () => {
             ctx.beginPath();
             traceCircle(ctx, 0, 0, w * 0.13);
           };
           withClip(ctx, mid, () => fillPolka(ctx, w, h, c.accent, c.accentSoft, w * 0.06, w * 0.014));
           mid();
-          ink(ctx, hexToRgba(c.cocoa, 0.25), Math.max(1, w * 0.012));
+          ink(ctx, hexToRgba(c.cocoa, 0.28), Math.max(1, w * 0.014));
         }
       },
       clover: {
@@ -4884,19 +4885,20 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.moveTo(0, 0);
             ctx.quadraticCurveTo(w * 0.05, h * 0.28, w * 0.22, h * 0.42);
           };
-          dieCutLine(ctx, stem, w * 0.045, w * 0.03, c);
-          each(() => dieCut(ctx, () => traceHeart(ctx, s, 0, -s * 0.9), w * 0.03, c));
           stem();
           ink(ctx, c.green, Math.max(1, w * 0.045));
+          // Outline all 4 clover hearts first so inner seams never overlap
+          each(() => {
+            traceHeart(ctx, s, 0, -s * 0.9);
+            ink(ctx, c.green, Math.max(1.8, w * 0.028));
+          });
           each((k) => {
             withClip(ctx, () => traceHeart(ctx, s, 0, -s * 0.9), () => {
               if (k % 2) fillGingham(ctx, w, h, c.greenSoft, hexToRgba(c.green, 0.45), hexToRgba(c.green, 0.35), w * 0.035);
               else fillPolka(ctx, w, h, c.greenMid, c.greenSoft, w * 0.07, w * 0.014);
             });
-            traceHeart(ctx, s, 0, -s * 0.9);
-            ink(ctx, c.green, Math.max(1, w * 0.014));
           });
-          fillDot(ctx, 0, 0, w * 0.035, c.green);
+          fillDot(ctx, 0, 0, w * 0.038, c.green);
           fillSparkle(ctx, w * 0.36, -h * 0.34, w * 0.07, c.accent);
         }
       },
@@ -5216,21 +5218,35 @@ document.addEventListener("DOMContentLoaded", () => {
       sakura: {
         name: "sakura blossom", group: "fillers", aspect: 1, size: 0.17,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.1, w * 0.026);
-          for (let i = 0; i < 5; i++) {
-            ctx.save();
-            ctx.rotate((i * Math.PI * 2) / 5 - Math.PI / 2);
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.bezierCurveTo(-w * 0.22, -w * 0.14, -w * 0.24, -w * 0.42, -w * 0.05, -w * 0.44);
-            ctx.lineTo(0, -w * 0.36);
-            ctx.lineTo(w * 0.05, -w * 0.44);
-            ctx.bezierCurveTo(w * 0.24, -w * 0.42, w * 0.22, -w * 0.14, 0, 0);
-            ctx.closePath();
+          const lw = Math.max(1.2, w * 0.028);
+          const eachPetal = (fn) => {
+            for (let i = 0; i < 5; i++) {
+              ctx.save();
+              ctx.rotate((i * Math.PI * 2) / 5 - Math.PI / 2);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(-w * 0.22, -w * 0.14, -w * 0.24, -w * 0.42, -w * 0.05, -w * 0.44);
+              ctx.lineTo(0, -w * 0.36);
+              ctx.lineTo(w * 0.05, -w * 0.44);
+              ctx.bezierCurveTo(w * 0.24, -w * 0.42, w * 0.22, -w * 0.14, 0, 0);
+              ctx.closePath();
+              fn();
+              ctx.restore();
+            }
+          };
+          // Stroke all 5 petals first, then fill on top so no outlines cross inside the blossom
+          eachPetal(() => ink(ctx, c.pink, lw * 2));
+          eachPetal(() => {
             ctx.fillStyle = c.pinkSoft;
             ctx.fill();
-            ink(ctx, c.pink, lw);
-            ctx.restore();
+          });
+          // Subtle inner petal division ticks radiating neatly from the stamen
+          for (let i = 0; i < 5; i++) {
+            const a = ((i + 0.5) * Math.PI * 2) / 5 - Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * w * 0.11, Math.sin(a) * w * 0.11);
+            ctx.lineTo(Math.cos(a) * w * 0.2, Math.sin(a) * w * 0.2);
+            ink(ctx, hexToRgba(c.pink, 0.55), Math.max(0.8, lw * 0.6));
           }
           // Buttery cream stamen center
           fillDot(ctx, 0, 0, w * 0.11, c.butter);
@@ -5239,7 +5255,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ink(ctx, c.accent, lw * 0.85);
           for (let i = 0; i < 5; i++) {
             const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
-            fillDot(ctx, Math.cos(a) * w * 0.14, Math.sin(a) * w * 0.14, w * 0.022, c.pink);
+            fillDot(ctx, Math.cos(a) * w * 0.145, Math.sin(a) * w * 0.145, w * 0.022, c.pink);
           }
         }
       },
@@ -5627,20 +5643,24 @@ document.addEventListener("DOMContentLoaded", () => {
           // Dark gothic leaves
           drawTeardrop(ctx, -w * 0.03, h * 0.18, w * 0.28, w * 0.1, -2.65, c.green, c.cocoa);
           drawTeardrop(ctx, w * 0.03, h * 0.24, w * 0.26, w * 0.095, -0.45, c.green, c.cocoa);
-          // Layered velvet rose petals
+          // Layered velvet rose petals: stroke full outer rosette first, then fill cleanly
           const cy = -h * 0.16;
-          for (let i = 0; i < 6; i++) {
-            const a = (i / 6) * Math.PI * 2;
+          const traceOuterRose = () => {
             ctx.beginPath();
-            traceCircle(ctx, Math.cos(a) * w * 0.16, cy + Math.sin(a) * w * 0.14, w * 0.19);
-            ctx.fillStyle = c.pink;
-            ctx.fill();
-            ink(ctx, c.cocoa, lw * 0.85);
-          }
+            for (let i = 0; i < 6; i++) {
+              const a = (i / 6) * Math.PI * 2;
+              traceCircle(ctx, Math.cos(a) * w * 0.16, cy + Math.sin(a) * w * 0.14, w * 0.19);
+            }
+          };
+          traceOuterRose();
+          ink(ctx, c.cocoa, lw * 1.75);
+          traceOuterRose();
+          ctx.fillStyle = c.pink;
+          ctx.fill();
           // Inner deeper rose spiral
-          fillDot(ctx, 0, cy, w * 0.19, c.accent);
+          fillDot(ctx, 0, cy, w * 0.2, c.accent);
           ctx.beginPath();
-          traceCircle(ctx, 0, cy, w * 0.19);
+          traceCircle(ctx, 0, cy, w * 0.2);
           ink(ctx, c.cocoa, lw * 0.85);
           const swirl = [];
           for (let i = 0; i <= 60; i++) {
