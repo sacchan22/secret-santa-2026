@@ -803,7 +803,7 @@ const GIFT_CONFIG = {
   mazePrize: {
     title: "Ice Cream Picnic ♡",
     image: "assets/prizes/maze-dunmeshi.png",
-    credit: "art by macchan",
+    credit: "art by me, macchan",
     downloadName: "jackjack-dunmeshi-picnic.png",
     message: "You helped Laios rescue Falin! Now she's treating him to ice cream ♡ Your secret drawing is saved in the Prize Gallery."
   },
@@ -1719,7 +1719,7 @@ document.addEventListener("DOMContentLoaded", () => {
           {
             name: "Ice Cream Picnic (Maze Prize)",
             image: "assets/prizes/maze-dunmeshi-sticker.jpg",
-            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by macchan"
+            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by me, macchan"
           }
         ]
       }
@@ -8111,11 +8111,11 @@ document.addEventListener("DOMContentLoaded", () => {
         id: "reward-stk-maze",
         name: "Ice Cream Picnic",
         image: "assets/prizes/maze-dunmeshi-sticker.jpg",
-        credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by macchan",
+        credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by me, macchan",
         isWhitePaperSketch: false,
         isPolaroid: true,
         tilt: "2deg",
-        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★ (art by macchan)"
+        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★ (art by me, macchan)"
       });
     }
     for (const key of ["memory", "puzzle"]) {
