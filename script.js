@@ -2240,12 +2240,15 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return pts;
     };
-    const traceHeart = (ctx, s, cx = 0, cy = 0) => {
-      ctx.beginPath();
+    const traceHeartSubpath = (ctx, s, cx = 0, cy = 0) => {
       ctx.moveTo(cx, cy + s * 0.9);
       ctx.bezierCurveTo(cx - s * 1.3, cy + s * 0.05, cx - s * 0.82, cy - s * 1.05, cx, cy - s * 0.45);
       ctx.bezierCurveTo(cx + s * 0.82, cy - s * 1.05, cx + s * 1.3, cy + s * 0.05, cx, cy + s * 0.9);
       ctx.closePath();
+    };
+    const traceHeart = (ctx, s, cx = 0, cy = 0) => {
+      ctx.beginPath();
+      traceHeartSubpath(ctx, s, cx, cy);
     };
     const traceSparkle = (ctx, cx, cy, r) => {
       const k = r * 0.16;
@@ -2326,44 +2329,77 @@ document.addEventListener("DOMContentLoaded", () => {
       "......#....."
     ]);
 
-    const drawBow = (ctx, w, h, c, style) => {
-      const outline = c.pink;
+    const drawBow = (ctx, w, h, c, style, withHalo = false) => {
+      const outline = style === "accent" ? c.accent : c.pink;
       const paint = () => {
         if (style === "gingham") {
-          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.42), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.055));
+          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.055));
+        } else if (style === "satin") {
+          ctx.fillStyle = c.pinkMid;
+          ctx.fillRect(-w, -h, w * 2, h * 2);
+          ctx.fillStyle = hexToRgba("#ffffff", 0.28);
+          ctx.fillRect(-w, -h * 0.42, w * 2, h * 0.24);
+        } else if (style === "accent") {
+          ctx.fillStyle = c.accentMid;
+          ctx.fillRect(-w, -h, w * 2, h * 2);
+          ctx.fillStyle = hexToRgba("#ffffff", 0.26);
+          ctx.fillRect(-w, -h * 0.42, w * 2, h * 0.22);
         } else {
-          fillPolka(ctx, w, h, c.pinkSoft, c.cream, Math.max(3, w * 0.085), Math.max(1, w * 0.02));
+          fillPolka(ctx, w, h, c.pinkSoft, c.cream, Math.max(3, w * 0.08), Math.max(1, w * 0.02));
         }
       };
-      const lw = Math.max(1.2, w * 0.022);
+      const lw = Math.max(1.1, w * 0.024);
+      const tail = (sx) => () => {
+        ctx.beginPath();
+        ctx.moveTo(sx * w * 0.02, h * 0.02);
+        ctx.bezierCurveTo(sx * w * 0.14, h * 0.18, sx * w * 0.28, h * 0.34, sx * w * 0.34, h * 0.48);
+        ctx.lineTo(sx * w * 0.2, h * 0.4);
+        ctx.lineTo(sx * w * 0.12, h * 0.52);
+        ctx.bezierCurveTo(sx * w * 0.07, h * 0.34, sx * w * 0.01, h * 0.18, -sx * w * 0.04, h * 0.06);
+        ctx.closePath();
+      };
+      const loop = (sx) => () => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(sx * w * 0.12, -h * 0.56, sx * w * 0.54, -h * 0.5, sx * w * 0.49, -h * 0.04);
+        ctx.bezierCurveTo(sx * w * 0.46, h * 0.34, sx * w * 0.16, h * 0.22, 0, h * 0.04);
+        ctx.closePath();
+      };
+      const knot = () => roundRectPath(ctx, -w * 0.085, -h * 0.145, w * 0.17, h * 0.27, Math.max(2, w * 0.055));
+
+      if (withHalo) {
+        const pad = Math.max(1.6, w * 0.036);
+        [tail(-1), tail(1), loop(-1), loop(1), knot].forEach((tr) => dieCut(ctx, tr, pad, c));
+      }
       const part = (trace) => {
         withClip(ctx, trace, paint);
         trace();
         ctx.lineWidth = lw;
         ctx.lineJoin = "round";
+        ctx.lineCap = "round";
         ctx.strokeStyle = outline;
         ctx.stroke();
       };
-      const tail = (sx) => () =>
-        tracePolygon(ctx, [
-          [sx * w * 0.03, h * 0.02],
-          [sx * w * 0.3, h * 0.47],
-          [sx * w * 0.2, h * 0.38],
-          [sx * w * 0.12, h * 0.49],
-          [-sx * w * 0.04, h * 0.08]
-        ]);
-      const loop = (sx) => () => {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(sx * w * 0.14, -h * 0.5, sx * w * 0.52, -h * 0.44, sx * w * 0.48, -h * 0.04);
-        ctx.bezierCurveTo(sx * w * 0.46, h * 0.3, sx * w * 0.16, h * 0.18, 0, 0);
-        ctx.closePath();
-      };
       part(tail(-1));
       part(tail(1));
-      part(loop(-1));
-      part(loop(1));
-      part(() => roundRectPath(ctx, -w * 0.075, -h * 0.13, w * 0.15, h * 0.24, Math.max(2, w * 0.04)));
+      // Soft ribbon fold line on loops gives a coquette pleated look (flat, no drop shadow)
+      [-1, 1].forEach((sx) => {
+        part(loop(sx));
+        ctx.beginPath();
+        ctx.moveTo(sx * w * 0.07, -h * 0.02);
+        ctx.quadraticCurveTo(sx * w * 0.24, -h * 0.14, sx * w * 0.34, -h * 0.05);
+        ink(ctx, hexToRgba(outline, 0.5), Math.max(0.8, lw * 0.6));
+        ctx.beginPath();
+        ctx.moveTo(sx * w * 0.08, h * 0.04);
+        ctx.quadraticCurveTo(sx * w * 0.22, h * 0.08, sx * w * 0.3, h * 0.03);
+        ink(ctx, hexToRgba("#ffffff", 0.6), Math.max(0.8, lw * 0.55));
+      });
+      part(knot);
+      // Tiny highlight pill on the knot
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.022, -h * 0.05, w * 0.022, h * 0.045, -0.3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.fill();
     };
 
     const drawWashi = (ctx, w, h, c, style, seed) => {
@@ -2489,12 +2525,12 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const drawScallopStrip = (ctx, w, h, c) => {
-      const r = w * 0.12;
+      const r = w * 0.14;
       const trace = () => {
         ctx.beginPath();
         const iw = w / 2 - r;
         const ih = h / 2 - r;
-        const n = Math.max(3, Math.round((ih * 2) / (r * 1.6)));
+        const n = Math.max(4, Math.round((ih * 2) / (r * 1.55)));
         const stepY = (ih * 2) / n;
         ctx.moveTo(-iw, -ih);
         ctx.arc(0, -ih, iw, Math.PI, 0, false);
@@ -2503,10 +2539,21 @@ document.addEventListener("DOMContentLoaded", () => {
         for (let i = n - 1; i >= 0; i--) ctx.arc(-iw, -ih + stepY * (i + 0.5), stepY / 2, Math.PI / 2, Math.PI * 1.5, false);
         ctx.closePath();
       };
-      withClip(ctx, trace, () => fillDiagonal(ctx, w, h, c.accentSoft, "rgba(255, 255, 255, 0.4)", Math.max(2, w * 0.12), -Math.PI / 4));
+      withClip(ctx, trace, () => fillDiagonal(ctx, w, h, c.accentSoft, "rgba(255, 255, 255, 0.48)", Math.max(2, w * 0.13), -Math.PI / 4));
+      // Soft stationery stitch inside (no dark outline)
+      const iw = w / 2 - r * 1.15;
+      const ih = h / 2 - r * 1.3;
+      [-iw, iw].forEach((x) => {
+        ctx.beginPath();
+        ctx.moveTo(x, -ih);
+        ctx.lineTo(x, ih);
+        ctx.setLineDash([Math.max(2, w * 0.09), Math.max(1.5, w * 0.07)]);
+        ink(ctx, "rgba(255, 255, 255, 0.85)", Math.max(1, w * 0.025));
+        ctx.setLineDash([]);
+      });
       trace();
-      ctx.lineWidth = Math.max(1, w * 0.025);
-      ctx.strokeStyle = hexToRgba(c.accent, 0.65);
+      ctx.lineWidth = Math.max(1, w * 0.022);
+      ctx.strokeStyle = hexToRgba(c.accent, 0.48);
       ctx.stroke();
     };
 
@@ -2522,29 +2569,158 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.lineJoin = "round";
       ctx.stroke();
     };
-    // One swash arm: a soft wave along +x that ends in a spiral curling toward -y
-    const swashArmPoints = (L, A, R, turns) => {
+    // Sample a chain of cubic Beziers [[x0,y0,cx1,cy1,cx2,cy2,x1,y1], ...] into smooth points
+    const sampleBezierChain = (segs, stepsPerSeg = 26) => {
       const pts = [];
-      for (let i = 0; i <= 40; i++) {
-        const t = i / 40;
-        pts.push([t * L, -A * Math.sin(Math.PI * 2 * t) * (1 - t) * (1 - t)]);
-      }
-      for (let i = 1; i <= 64; i++) {
-        const t = i / 64;
-        const a = Math.PI / 2 - t * turns * Math.PI * 2;
-        const r = R * (1 - 0.8 * t);
-        pts.push([L + Math.cos(a) * r, -R + Math.sin(a) * r]);
-      }
+      segs.forEach(([x0, y0, x1, y1, x2, y2, x3, y3], si) => {
+        const start = si === 0 ? 0 : 1;
+        for (let i = start; i <= stepsPerSeg; i++) {
+          const t = i / stepsPerSeg;
+          const u = 1 - t;
+          const x = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+          const y = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+          pts.push([x, y]);
+        }
+      });
       return pts;
     };
-    const drawArrowHead = (ctx, x, y, angle, len, color, lw) => {
-      ctx.beginPath();
-      ctx.moveTo(x + Math.cos(angle + Math.PI - 0.5) * len, y + Math.sin(angle + Math.PI - 0.5) * len);
-      ctx.lineTo(x, y);
-      ctx.lineTo(x + Math.cos(angle + Math.PI + 0.5) * len, y + Math.sin(angle + Math.PI + 0.5) * len);
-      ink(ctx, color, lw);
+    // Resample any polyline evenly by arc length so pearls/scallops/leaves never bunch up
+    const resampleByArcLength = (pts, count, closed = false) => {
+      if (pts.length < 2 || count < 1) return [];
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      }
+      const total = cum[cum.length - 1] || 1;
+      const out = [];
+      let seg = 0;
+      for (let k = 0; k < count; k++) {
+        const d = closed ? (k / count) * total : (count === 1 ? 0.5 : k / (count - 1)) * total;
+        while (seg < cum.length - 2 && cum[seg + 1] < d) seg++;
+        const len = cum[seg + 1] - cum[seg] || 1;
+        const frac = (d - cum[seg]) / len;
+        const x = pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * frac;
+        const y = pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * frac;
+        const ang = Math.atan2(pts[seg + 1][1] - pts[seg][1], pts[seg + 1][0] - pts[seg][0]);
+        out.push({ x, y, ang, t: d / total });
+      }
+      return out;
     };
-    // Radius that wobbles into n outward bumps (scalloped / lace edges)
+    // Variable-width calligraphy / brush ribbon along a polyline (true thick-to-thin Pinterest swashes)
+    const fillTaperedRibbon = (ctx, pts, halfWidthFn, color) => {
+      const clean = [];
+      for (let i = 0; i < pts.length; i++) {
+        if (!clean.length || Math.hypot(pts[i][0] - clean[clean.length - 1][0], pts[i][1] - clean[clean.length - 1][1]) > 0.05) {
+          clean.push(pts[i]);
+        }
+      }
+      const n = clean.length;
+      if (n < 2) return;
+      const cum = [0];
+      for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(clean[i][0] - clean[i - 1][0], clean[i][1] - clean[i - 1][1]));
+      const total = cum[n - 1] || 1;
+      const left = [];
+      const right = [];
+      for (let i = 0; i < n; i++) {
+        const p0 = clean[Math.max(0, i - 1)];
+        const p1 = clean[Math.min(n - 1, i + 1)];
+        const dx = p1[0] - p0[0];
+        const dy = p1[1] - p0[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        const hw = Math.max(0.15, halfWidthFn(cum[i] / total, i, n));
+        left.push([clean[i][0] + nx * hw, clean[i][1] + ny * hw]);
+        right.push([clean[i][0] - nx * hw, clean[i][1] - ny * hw]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(left[0][0], left[0][1]);
+      for (let i = 1; i < n; i++) ctx.lineTo(left[i][0], left[i][1]);
+      for (let i = n - 1; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    const drawCalligraphyStroke = (ctx, pts, maxHW, color, opts = {}) => {
+      const halo = opts.halo || 0;
+      const minFrac = opts.minFrac ?? 0.14;
+      const profile = opts.profile || ((t) => Math.sin(t * Math.PI));
+      if (halo > 0) {
+        fillTaperedRibbon(ctx, pts, (t) => maxHW * (minFrac + (1 - minFrac) * profile(t)) + halo, "#fffefb");
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        fillDot(ctx, first[0], first[1], maxHW * minFrac + halo, "#fffefb");
+        fillDot(ctx, last[0], last[1], maxHW * minFrac + halo, "#fffefb");
+      }
+      fillTaperedRibbon(ctx, pts, (t) => maxHW * (minFrac + (1 - minFrac) * profile(t)), color);
+      if (opts.finialStart) fillDot(ctx, pts[0][0], pts[0][1], opts.finialStart, color);
+      if (opts.finialEnd) fillDot(ctx, pts[pts.length - 1][0], pts[pts.length - 1][1], opts.finialEnd, color);
+    };
+    // Soft flat pearl bead (ivory + tinted rim + crisp tiny gleam)
+    const drawPearl = (ctx, x, y, r, c) => {
+      ctx.beginPath();
+      traceCircle(ctx, x, y, r);
+      ctx.fillStyle = "#fffdf9";
+      ctx.fill();
+      ctx.lineWidth = Math.max(0.7, r * 0.24);
+      ctx.strokeStyle = hexToRgba(c.pink, 0.55);
+      ctx.stroke();
+      fillDot(ctx, x - r * 0.28, y - r * 0.28, r * 0.26, "#ffffff");
+    };
+    // Pointed teardrop / petal / leaf for flourishes & baroque frames
+    const drawTeardrop = (ctx, x, y, len, wid, ang, fill, strokeColor = null) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(len * 0.28, -wid, len * 0.82, -wid * 0.65, len, 0);
+      ctx.bezierCurveTo(len * 0.82, wid * 0.65, len * 0.28, wid, 0, 0);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (strokeColor) ink(ctx, strokeColor, Math.max(0.7, wid * 0.24));
+      ctx.restore();
+    };
+    // Slender, dreamy Pinterest 4-point star sparkle
+    const drawTallSparkle = (ctx, x, y, rx, ry, color) => {
+      const kx = rx * 0.14;
+      const ky = ry * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(x, y - ry);
+      ctx.quadraticCurveTo(x + kx, y - ky, x + rx, y);
+      ctx.quadraticCurveTo(x + kx, y + ky, x, y + ry);
+      ctx.quadraticCurveTo(x - kx, y + ky, x - rx, y);
+      ctx.quadraticCurveTo(x - kx, y - ky, x, y - ry);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    // Sample points around traceHeart(ctx, s, cx, cy) so frames can dress hearts with even pearls & lace
+    const sampleHeartPoints = (s, cx = 0, cy = 0, steps = 40) => {
+      const segs = [
+        [cx, cy + s * 0.9, cx - s * 1.3, cy + s * 0.05, cx - s * 0.82, cy - s * 1.05, cx, cy - s * 0.45],
+        [cx, cy - s * 0.45, cx + s * 0.82, cy - s * 1.05, cx + s * 1.3, cy + s * 0.05, cx, cy + s * 0.9]
+      ];
+      return sampleBezierChain(segs, steps);
+    };
+    // Plush rounded scallop ring (true outward circular petals instead of spiky sine cusps)
+    const tracePlushScallopCircle = (ctx, r, n, petalR) => {
+      ctx.beginPath();
+      const step = (Math.PI * 2) / n;
+      const halfChord = r * Math.sin(step / 2);
+      const pr = Math.max(petalR, halfChord * 1.04);
+      const d = r * Math.cos(step / 2);
+      const spread = Math.asin(Math.min(0.99, halfChord / pr));
+      for (let i = 0; i < n; i++) {
+        const a = (i + 0.5) * step - Math.PI / 2;
+        const cx = Math.cos(a) * d;
+        const cy = Math.sin(a) * d;
+        ctx.arc(cx, cy, pr, a - spread - Math.PI * 0.02, a + spread + Math.PI * 0.02, false);
+      }
+      ctx.closePath();
+    };
+    // Radius that wobbles into n outward bumps (kept for lace accents)
     const traceScallopCircle = (ctx, r0, bump, n) => {
       const N = n * 12;
       for (let i = 0; i <= N; i++) {
@@ -2569,32 +2745,24 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     };
-    // Puffy cloud: outline first, then fill on top so the inner seams disappear
-    const drawCloud = (ctx, puffs, fill, line, lw) => {
-      const trace = () => {
-        ctx.beginPath();
-        puffs.forEach(([x, y, r]) => traceCircle(ctx, x, y, r));
-      };
-      trace();
-      ctx.lineWidth = lw * 2;
-      ctx.strokeStyle = line;
-      ctx.stroke();
-      trace();
-      ctx.fillStyle = fill;
-      ctx.fill();
-    };
-    // Die-cut word sticker: white border + glossy top (no shadow)
+    // Die-cut word sticker: white border + soft glossy top + dainty calligraphy swash underline
     const drawWordSticker = (ctx, w, h, c, text, color) => {
-      const size = h * 0.74;
+      const size = h * 0.68;
       ctx.font = `700 ${Math.round(size)}px ${BEAD_FONT}`;
       const tw = ctx.measureText(text).width || 1;
       const k = Math.min(1, (w * 0.8) / tw);
+      const y = -h * 0.05;
+      const half = (tw * k) / 2;
+      // Tapered swash underline beneath the word
+      const swashPts = sampleBezierChain([
+        [-half * 0.85, h * 0.3, -half * 0.25, h * 0.44, half * 0.35, h * 0.24, half * 0.88, h * 0.32]
+      ], 22);
+      drawCalligraphyStroke(ctx, swashPts, h * 0.045, hexToRgba(color, 0.82), { halo: h * 0.05 });
       ctx.save();
       ctx.scale(k, k);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      const y = h * 0.02;
       ctx.strokeStyle = "#fffefb";
       ctx.lineWidth = size * 0.32;
       ctx.strokeText(text, 0, y);
@@ -2608,9 +2776,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.fillText(text, 0, y);
       });
       ctx.restore();
-      const half = (tw * k) / 2;
-      fillSparkle(ctx, Math.min(w * 0.47, half + h * 0.12), -h * 0.3, h * 0.13, c.accent);
-      traceHeart(ctx, h * 0.08, -Math.min(w * 0.46, half + h * 0.08), h * 0.3);
+      drawTallSparkle(ctx, Math.min(w * 0.46, half + h * 0.14), -h * 0.28, h * 0.11, h * 0.16, c.accent);
+      fillDot(ctx, Math.min(w * 0.48, half + h * 0.26), -h * 0.1, h * 0.032, c.pink);
+      traceHeart(ctx, h * 0.085, -Math.min(w * 0.45, half + h * 0.1), h * 0.2);
       ctx.fillStyle = c.pink;
       ctx.fill();
     };
@@ -2625,7 +2793,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const dx = (x1 - x0) / len;
         const dy = (y1 - y0) / len;
         const th = Math.atan2(dy, dx);
-        const n = Math.max(2, Math.round(len / (pr * 3.2)));
+        const n = Math.max(2, Math.round(len / (pr * 3.1)));
         for (let i = 0; i < n; i++) {
           const t = ((i + 0.5) / n) * len;
           const cx = x0 + dx * t;
@@ -2689,15 +2857,6 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fillStyle = color;
       ctx.fill();
     };
-    // Glossy two-tone stroke: colour line with a thin white shine running along it
-    const shinyStroke = (ctx, trace, color, lw) => {
-      trace();
-      ink(ctx, color, lw);
-      trace();
-      ctx.setLineDash([lw * 1.6, lw * 2.4]);
-      ink(ctx, "rgba(255, 255, 255, 0.7)", Math.max(1, lw * 0.28));
-      ctx.setLineDash([]);
-    };
     // Speech bubble outline as ONE path (rounded box with the tail cut into the bottom edge)
     const traceSpeechBox = (ctx, x, y, bw, bh, r, tailL, tailR, tipX, tipY) => {
       ctx.beginPath();
@@ -2730,77 +2889,100 @@ document.addEventListener("DOMContentLoaded", () => {
       "polka-star": {
         name: "polka star", aspect: 1, size: 0.2,
         draw: (ctx, w, h, c) => {
-          const pts = starPoints(5, w * 0.49, w * 0.21, -Math.PI / 2, 0, h * 0.04);
-          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.pinkSoft, c.cocoaSoft, w * 0.1, Math.max(1, w * 0.018)));
-          tracePolygon(ctx, starPoints(5, w * 0.2, w * 0.085, -Math.PI / 2, 0, h * 0.04));
+          const pts = starPoints(5, w * 0.46, w * 0.21, -Math.PI / 2, 0, h * 0.04);
+          dieCut(ctx, () => tracePolygon(ctx, pts), w * 0.032, c);
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.pinkSoft, c.cocoaSoft, w * 0.095, Math.max(1, w * 0.017)));
+          tracePolygon(ctx, pts);
+          ink(ctx, hexToRgba(c.pink, 0.7), Math.max(1, w * 0.016));
+          tracePolygon(ctx, starPoints(5, w * 0.2, w * 0.09, -Math.PI / 2, 0, h * 0.04));
           ctx.fillStyle = c.cocoaSoft;
           ctx.fill();
+          drawTallSparkle(ctx, 0, h * 0.04, w * 0.055, w * 0.075, c.cream);
         }
       },
       "layered-star": {
         name: "layered star", aspect: 1, size: 0.21,
         draw: (ctx, w, h, c) => {
-          tracePolygon(ctx, starPoints(8, w * 0.5, w * 0.3, -Math.PI / 2 + 0.2));
+          const back = starPoints(8, w * 0.46, w * 0.28, -Math.PI / 2 + 0.2);
+          dieCut(ctx, () => tracePolygon(ctx, back), w * 0.03, c);
+          tracePolygon(ctx, back);
           ctx.fillStyle = c.cocoa;
           ctx.fill();
-          const front = starPoints(5, w * 0.42, w * 0.19, -Math.PI / 2, 0, h * 0.03);
-          withClip(ctx, () => tracePolygon(ctx, front), () => fillPolka(ctx, w, h, c.accentSoft, c.accent, w * 0.09, Math.max(1, w * 0.016)));
+          const front = starPoints(5, w * 0.39, w * 0.18, -Math.PI / 2, 0, h * 0.03);
+          withClip(ctx, () => tracePolygon(ctx, front), () => fillPolka(ctx, w, h, c.accentSoft, c.accent, w * 0.085, Math.max(1, w * 0.016)));
           tracePolygon(ctx, front);
-          ctx.lineWidth = Math.max(1, w * 0.025);
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = c.pinkSoft;
-          ctx.stroke();
+          ink(ctx, c.cream, Math.max(1.2, w * 0.024));
+          drawPearl(ctx, 0, h * 0.03, w * 0.048, c);
         }
       },
       "burst-star": {
         name: "burst star", aspect: 1, size: 0.2,
         draw: (ctx, w, h, c) => {
-          const pts = starPoints(8, w * 0.48, w * 0.26);
-          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.cream, c.pink, w * 0.09, Math.max(1, w * 0.016)));
+          const pts = starPoints(8, w * 0.44, w * 0.24);
+          dieCut(ctx, () => tracePolygon(ctx, pts), w * 0.03, c);
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillPolka(ctx, w, h, c.cream, c.pink, w * 0.085, Math.max(1, w * 0.016)));
           tracePolygon(ctx, pts);
-          ctx.lineWidth = Math.max(1.2, w * 0.04);
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = c.pinkMid;
-          ctx.stroke();
+          ink(ctx, c.pinkMid, Math.max(1.2, w * 0.034));
+          tracePolygon(ctx, starPoints(8, w * 0.19, w * 0.1));
+          ctx.fillStyle = c.accent;
+          ctx.fill();
         }
       },
       sparkles: {
-        name: "sparkles", aspect: 1, size: 0.17,
+        name: "sparkles", aspect: 1, size: 0.18,
         draw: (ctx, w, h, c) => {
-          traceSparkle(ctx, -w * 0.08, h * 0.06, w * 0.4);
-          ctx.fillStyle = c.accent;
-          ctx.fill();
-          traceSparkle(ctx, w * 0.3, -h * 0.28, w * 0.18);
-          ctx.fillStyle = c.pink;
-          ctx.fill();
-          traceSparkle(ctx, w * 0.32, h * 0.3, w * 0.11);
-          ctx.fillStyle = c.greenMid;
-          ctx.fill();
-          traceSparkle(ctx, -w * 0.08, h * 0.06, w * 0.13);
-          ctx.fillStyle = c.cream;
-          ctx.fill();
+          // Dreamy Pinterest starlight cluster: slender 4-point sparkles + tiny diamond stardust
+          const drawGemStar = (x, y, rx, ry, col) => {
+            const trace = () => {
+              const kx = rx * 0.14;
+              const ky = ry * 0.14;
+              ctx.beginPath();
+              ctx.moveTo(x, y - ry);
+              ctx.quadraticCurveTo(x + kx, y - ky, x + rx, y);
+              ctx.quadraticCurveTo(x + kx, y + ky, x, y + ry);
+              ctx.quadraticCurveTo(x - kx, y + ky, x - rx, y);
+              ctx.quadraticCurveTo(x - kx, y - ky, x, y - ry);
+              ctx.closePath();
+            };
+            dieCut(ctx, trace, Math.max(1.2, w * 0.025), c);
+            drawTallSparkle(ctx, x, y, rx, ry, col);
+          };
+          drawGemStar(-w * 0.08, h * 0.06, w * 0.3, h * 0.4, c.accent);
+          drawTallSparkle(ctx, -w * 0.08, h * 0.06, w * 0.1, h * 0.15, "#fffefb");
+          drawGemStar(w * 0.27, -h * 0.26, w * 0.15, h * 0.2, c.pink);
+          drawGemStar(w * 0.28, h * 0.27, w * 0.1, h * 0.13, c.greenMid);
+          drawGemStar(-w * 0.35, -h * 0.26, w * 0.075, h * 0.1, c.pinkMid);
+          fillDot(ctx, w * 0.06, -h * 0.36, w * 0.026, c.accent);
+          fillDot(ctx, -w * 0.34, h * 0.32, w * 0.024, c.pink);
+          drawPearl(ctx, w * 0.38, h * 0.02, w * 0.032, c);
         }
       },
       "gingham-heart": {
         name: "gingham heart", aspect: 1.1, size: 0.18,
         draw: (ctx, w, h, c) => {
-          const s = h * 0.52;
-          withClip(ctx, () => traceHeart(ctx, s), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.42), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.07)));
-          traceHeart(ctx, s);
-          ctx.lineWidth = Math.max(1.2, w * 0.03);
-          ctx.strokeStyle = c.pink;
-          ctx.stroke();
+          const s = h * 0.47;
+          dieCut(ctx, () => traceHeart(ctx, s, 0, h * 0.02), w * 0.036, c);
+          withClip(ctx, () => traceHeart(ctx, s, 0, h * 0.02), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.068)));
+          traceHeart(ctx, s, 0, h * 0.02);
+          ink(ctx, c.pink, Math.max(1.2, w * 0.026));
+          traceHeart(ctx, s * 0.82, 0, h * 0.005);
+          ctx.setLineDash([w * 0.04, w * 0.035]);
+          ink(ctx, "rgba(255, 255, 255, 0.88)", Math.max(1, w * 0.016));
+          ctx.setLineDash([]);
         }
       },
       "polka-heart": {
         name: "polka heart", aspect: 1.1, size: 0.18,
         draw: (ctx, w, h, c) => {
-          const s = h * 0.52;
-          withClip(ctx, () => traceHeart(ctx, s), () => fillPolka(ctx, w, h, c.pinkMid, c.cream, w * 0.11, Math.max(1, w * 0.024)));
-          traceHeart(ctx, s);
-          ctx.lineWidth = Math.max(1.2, w * 0.03);
-          ctx.strokeStyle = c.pink;
-          ctx.stroke();
+          const s = h * 0.47;
+          dieCut(ctx, () => traceHeart(ctx, s, 0, h * 0.02), w * 0.036, c);
+          withClip(ctx, () => traceHeart(ctx, s, 0, h * 0.02), () => fillPolka(ctx, w, h, c.pinkMid, c.cream, w * 0.1, Math.max(1, w * 0.022)));
+          traceHeart(ctx, s, 0, h * 0.02);
+          ink(ctx, c.pink, Math.max(1.2, w * 0.026));
+          ctx.beginPath();
+          ctx.ellipse(-w * 0.19, -h * 0.14, w * 0.055, h * 0.03, -0.65, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+          ctx.fill();
         }
       },
       "pixel-heart": {
@@ -2812,22 +2994,36 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       "gingham-bow": {
         name: "gingham bow", aspect: 1.35, size: 0.22,
-        draw: (ctx, w, h, c) => drawBow(ctx, w, h, c, "gingham")
+        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "gingham", true)
       },
       "polka-bow": {
         name: "polka bow", aspect: 1.35, size: 0.22,
-        draw: (ctx, w, h, c) => drawBow(ctx, w, h, c, "polka")
+        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "polka", true)
       },
       "ribbon-tag": {
-        name: "gingham ribbon", aspect: 0.3, size: 0.26,
+        name: "gingham ribbon", aspect: 0.34, size: 0.27,
         draw: (ctx, w, h, c) => {
-          const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [0, h * 0.36], [-w / 2, h / 2]];
-          withClip(ctx, () => tracePolygon(ctx, pts), () => fillGingham(ctx, w, h, c.butter, hexToRgba(c.pink, 0.4), hexToRgba(c.pink, 0.3), Math.max(2, w * 0.16)));
+          const rw = w * 0.84;
+          const rh = h * 0.92;
+          const pts = [[-rw / 2, -rh / 2], [rw / 2, -rh / 2], [rw / 2, rh / 2], [0, rh * 0.35], [-rw / 2, rh / 2]];
+          dieCut(ctx, () => tracePolygon(ctx, pts), w * 0.055, c);
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillGingham(ctx, w, h, c.butter, hexToRgba(c.pink, 0.42), hexToRgba(c.pink, 0.32), Math.max(2, rw * 0.16)));
+          // Delicate stitched side trim
+          [-rw * 0.36, rw * 0.36].forEach((x) => {
+            ctx.beginPath();
+            ctx.moveTo(x, -rh * 0.44);
+            ctx.lineTo(x, rh * 0.42);
+            ctx.setLineDash([rw * 0.12, rw * 0.09]);
+            ink(ctx, "rgba(255, 255, 255, 0.9)", Math.max(0.9, rw * 0.045));
+            ctx.setLineDash([]);
+          });
           tracePolygon(ctx, pts);
-          ctx.lineWidth = Math.max(1, w * 0.06);
-          ctx.lineJoin = "round";
-          ctx.strokeStyle = c.pinkMid;
-          ctx.stroke();
+          ink(ctx, c.pink, Math.max(1, rw * 0.055));
+          // Top pearl grommet + mini heart charm
+          drawPearl(ctx, 0, -rh * 0.36, rw * 0.14, c);
+          traceHeart(ctx, rw * 0.19, 0, rh * 0.12);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
         }
       },
       "gingham-washi": {
@@ -2875,61 +3071,77 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => drawScallopStrip(ctx, w, h, c)
       },
 
-      // ----- swashes & doodles -----
+      // ----- swashes & doodles (tapered calligraphy, coquette garlands & lace trims) -----
       "flourish-divider": {
-        name: "flourish swash", group: "swashes", aspect: 3.4, size: 0.42,
+        name: "calligraphy swash", group: "swashes", aspect: 2.9, size: 0.44,
         draw: (ctx, w, h, c) => {
-          const main = swashArmPoints(w * 0.3, h * 0.38, h * 0.2, 1.3);
-          const small = swashArmPoints(w * 0.17, h * 0.28, h * 0.12, 1.15);
-          const lw = Math.max(1.4, h * 0.075);
-          const arms = (fn) => [1, -1].forEach((s) => {
+          // Graceful mirrored pointed-pen S-scrolls with thick sweeping bellies & spiral finials
+          const mainArm = sampleBezierChain([
+            [w * 0.055, h * 0.02, w * 0.13, -h * 0.38, w * 0.26, -h * 0.4, w * 0.34, -h * 0.05],
+            [w * 0.34, -h * 0.05, w * 0.4, h * 0.22, w * 0.48, h * 0.14, w * 0.46, -h * 0.08],
+            [w * 0.46, -h * 0.08, w * 0.445, -h * 0.22, w * 0.385, -h * 0.19, w * 0.395, -h * 0.07]
+          ], 26);
+          const underArm = sampleBezierChain([
+            [w * 0.07, h * 0.08, w * 0.16, h * 0.38, w * 0.27, h * 0.35, w * 0.31, h * 0.14],
+            [w * 0.31, h * 0.14, w * 0.33, h * 0.02, w * 0.26, -h * 0.01, w * 0.25, h * 0.1]
+          ], 22);
+          const halo = Math.max(1.8, h * 0.055);
+          const each = (fn) => [1, -1].forEach((s) => {
             ctx.save();
             ctx.scale(s, 1);
-            ctx.translate(w * 0.09, 0);
-            fn(s);
+            fn();
             ctx.restore();
           });
-          arms(() => {
-            dieCutLine(ctx, () => strokePolyline(ctx, main), lw, lw * 0.9, c);
-            ctx.save();
-            ctx.scale(1, -1);
-            dieCutLine(ctx, () => strokePolyline(ctx, small), lw * 0.7, lw * 0.9, c);
-            ctx.restore();
+          // Pass 1: clean white sticker halo
+          each(() => {
+            drawCalligraphyStroke(ctx, mainArm, h * 0.068, "#fffefb", { halo, profile: (t) => Math.pow(Math.sin(t * Math.PI), 0.85) * (1 - 0.55 * t) });
+            drawCalligraphyStroke(ctx, underArm, h * 0.044, "#fffefb", { halo: halo * 0.85, profile: (t) => Math.sin(t * Math.PI) * (1 - 0.35 * t) });
           });
-          arms(() => {
-            shinyStroke(ctx, () => strokePolyline(ctx, main), c.accent, lw);
-            ctx.save();
-            ctx.scale(1, -1);
-            shinyStroke(ctx, () => strokePolyline(ctx, small), c.pink, lw * 0.7);
-            ctx.restore();
-            // little leaves + pearls along the arm
-            [[w * 0.1, -h * 0.25, -0.6], [w * 0.2, h * 0.05, 0.5]].forEach(([x, y, r]) => {
-              ctx.save();
-              ctx.translate(x, y);
-              ctx.rotate(r);
-              ctx.beginPath();
-              ctx.ellipse(0, 0, h * 0.1, h * 0.05, 0, 0, Math.PI * 2);
-              ctx.fillStyle = c.greenMid;
-              ctx.fill();
-              ctx.restore();
+          // Pass 2: lush tapered calligraphic ink + botanical leaves + pearls
+          each(() => {
+            drawCalligraphyStroke(ctx, underArm, h * 0.044, c.pink, {
+              minFrac: 0.16,
+              profile: (t) => Math.sin(t * Math.PI) * (1 - 0.35 * t),
+              finialEnd: h * 0.03
             });
-            fillDot(ctx, w * 0.3, -h * 0.2, h * 0.045, c.pink);
+            drawCalligraphyStroke(ctx, mainArm, h * 0.068, c.accent, {
+              minFrac: 0.14,
+              profile: (t) => Math.pow(Math.sin(t * Math.PI), 0.85) * (1 - 0.55 * t),
+              finialEnd: h * 0.036
+            });
+            drawTeardrop(ctx, w * 0.15, -h * 0.23, h * 0.22, h * 0.075, -0.85, c.greenMid);
+            drawTeardrop(ctx, w * 0.22, -h * 0.22, h * 0.18, h * 0.06, -0.25, c.green);
+            drawTeardrop(ctx, w * 0.17, h * 0.25, h * 0.17, h * 0.06, 0.7, c.pinkMid);
+            drawPearl(ctx, w * 0.28, -h * 0.27, h * 0.046, c);
+            drawTallSparkle(ctx, w * 0.41, -h * 0.3, h * 0.055, h * 0.08, c.pink);
           });
-          const hs = h * 0.17;
-          dieCut(ctx, () => traceHeart(ctx, hs, 0, -h * 0.04), h * 0.06, c);
-          withClip(ctx, () => traceHeart(ctx, hs, 0, -h * 0.04), () => fillPolka(ctx, w, h, c.pink, c.pinkSoft, h * 0.1, h * 0.022));
-          fillSparkle(ctx, 0, -h * 0.36, h * 0.08, c.accent);
+          // Centerpiece: framed heart jewel + dainty sparkles
+          const hs = h * 0.2;
+          dieCut(ctx, () => traceHeart(ctx, hs, 0, h * 0.02), h * 0.06, c);
+          withClip(ctx, () => traceHeart(ctx, hs, 0, h * 0.02), () => fillPolka(ctx, w, h, c.pink, c.cream, h * 0.12, h * 0.024));
+          traceHeart(ctx, hs, 0, h * 0.02);
+          ink(ctx, c.pink, Math.max(1, h * 0.024));
+          drawTallSparkle(ctx, 0, -h * 0.34, h * 0.085, h * 0.13, c.accent);
+          drawPearl(ctx, 0, h * 0.34, h * 0.048, c);
         }
       },
       "corner-flourish": {
-        name: "corner swash", group: "swashes", aspect: 1, size: 0.26,
+        name: "ornate corner swash", group: "swashes", aspect: 1, size: 0.28,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.4, w * 0.032);
-          const arm = swashArmPoints(w * 0.58, h * 0.12, h * 0.11, 1.25);
-          const arm2 = swashArmPoints(w * 0.3, h * 0.08, h * 0.07, 1.1);
+          // Pinterest vintage coquette corner bracket with sweeping tapered scrolls + bow
+          const mainArm = sampleBezierChain([
+            [0, 0, w * 0.2, -w * 0.02, w * 0.36, -w * 0.1, w * 0.54, -w * 0.02],
+            [w * 0.54, -w * 0.02, w * 0.72, w * 0.06, w * 0.78, -w * 0.14, w * 0.68, -w * 0.18],
+            [w * 0.68, -w * 0.18, w * 0.6, -w * 0.2, w * 0.59, -w * 0.1, w * 0.66, -w * 0.1]
+          ], 26);
+          const innerArm = sampleBezierChain([
+            [w * 0.08, w * 0.06, w * 0.24, w * 0.07, w * 0.35, w * 0.18, w * 0.44, w * 0.1],
+            [w * 0.44, w * 0.1, w * 0.5, w * 0.04, w * 0.44, -w * 0.02, w * 0.4, w * 0.04]
+          ], 22);
+          const halo = Math.max(1.8, w * 0.028);
           ctx.save();
-          ctx.translate(-w * 0.4, -h * 0.4);
-          const each = (fn) => [[1, -1, 0], [1, 1, Math.PI / 2]].forEach(([sx, sy, rot]) => {
+          ctx.translate(-w * 0.36, -h * 0.36);
+          const each = (fn) => [[1, 1, 0], [1, -1, Math.PI / 2]].forEach(([sx, sy, rot]) => {
             ctx.save();
             ctx.rotate(rot);
             ctx.scale(sx, sy);
@@ -2937,107 +3149,239 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.restore();
           });
           each(() => {
-            dieCutLine(ctx, () => strokePolyline(ctx, arm), lw, lw * 0.9, c);
-            ctx.translate(w * 0.06, -w * 0.07);
-            dieCutLine(ctx, () => strokePolyline(ctx, arm2), lw * 0.75, lw * 0.9, c);
+            drawCalligraphyStroke(ctx, mainArm, w * 0.032, "#fffefb", { halo, profile: (t) => Math.pow(Math.sin(t * Math.PI), 0.8) * (1 - 0.5 * t) });
+            drawCalligraphyStroke(ctx, innerArm, w * 0.021, "#fffefb", { halo: halo * 0.85, profile: (t) => Math.sin(t * Math.PI) });
           });
           each(() => {
-            shinyStroke(ctx, () => strokePolyline(ctx, arm), c.accent, lw);
-            fillDot(ctx, w * 0.58, -h * 0.12, w * 0.025, c.pink);
-            ctx.translate(w * 0.06, -w * 0.07);
-            shinyStroke(ctx, () => strokePolyline(ctx, arm2), c.pink, lw * 0.75);
+            drawCalligraphyStroke(ctx, innerArm, w * 0.021, c.pink, { minFrac: 0.15, finialEnd: w * 0.014 });
+            drawCalligraphyStroke(ctx, mainArm, w * 0.032, c.accent, {
+              minFrac: 0.14,
+              profile: (t) => Math.pow(Math.sin(t * Math.PI), 0.8) * (1 - 0.5 * t),
+              finialEnd: w * 0.018
+            });
+            drawTeardrop(ctx, w * 0.26, -w * 0.04, w * 0.1, w * 0.032, -0.7, c.greenMid);
+            drawTeardrop(ctx, w * 0.34, w * 0.06, w * 0.085, w * 0.028, 0.5, c.green);
+            drawPearl(ctx, w * 0.53, w * 0.06, w * 0.022, c);
+            drawPearl(ctx, w * 0.2, w * 0.12, w * 0.017, c);
+          });
+          // Coquette bow nestled right into the corner
+          ctx.save();
+          ctx.rotate(-Math.PI / 4);
+          drawBow(ctx, w * 0.28, w * 0.28 / 1.35, c, "gingham", true);
+          ctx.restore();
+          ctx.restore();
+          // Floating inside-corner sparkles
+          drawTallSparkle(ctx, w * 0.04, h * 0.02, w * 0.05, w * 0.075, c.accent);
+          drawTallSparkle(ctx, w * 0.18, h * 0.18, w * 0.032, w * 0.048, c.pink);
+          fillDot(ctx, -w * 0.06, h * 0.16, w * 0.016, c.greenMid);
+        }
+      },
+      "bow-divider": {
+        name: "coquette bow divider", group: "swashes", aspect: 3.3, size: 0.42,
+        draw: (ctx, w, h, c) => {
+          // Classic Pinterest ⋆｡°✩ ── 🎀 ── ✩°｡⋆ scrapbook divider
+          const arm = sampleBezierChain([
+            [w * 0.11, h * 0.02, w * 0.2, -h * 0.14, w * 0.32, h * 0.18, w * 0.42, -h * 0.02],
+            [w * 0.42, -h * 0.02, w * 0.47, -h * 0.12, w * 0.44, -h * 0.26, w * 0.39, -h * 0.18]
+          ], 24);
+          const halo = Math.max(1.6, h * 0.055);
+          [1, -1].forEach((s) => {
             ctx.save();
-            ctx.translate(w * 0.17, -h * 0.07);
-            ctx.rotate(-0.5);
-            ctx.beginPath();
-            ctx.ellipse(0, 0, w * 0.05, w * 0.024, 0, 0, Math.PI * 2);
-            ctx.fillStyle = c.greenMid;
+            ctx.scale(s, 1);
+            drawCalligraphyStroke(ctx, arm, h * 0.052, "#fffefb", { halo });
+            drawCalligraphyStroke(ctx, arm, h * 0.052, c.pink, { minFrac: 0.16, finialEnd: h * 0.028 });
+            drawPearl(ctx, w * 0.22, -h * 0.04, h * 0.045, c);
+            drawPearl(ctx, w * 0.31, h * 0.06, h * 0.038, c);
+            drawTallSparkle(ctx, w * 0.45, h * 0.14, h * 0.06, h * 0.095, c.accent);
+            traceHeart(ctx, h * 0.09, w * 0.35, -h * 0.22);
+            ctx.fillStyle = c.pinkMid;
             ctx.fill();
             ctx.restore();
           });
-          ctx.rotate(-Math.PI / 4);
-          const hs = w * 0.085;
-          dieCut(ctx, () => traceHeart(ctx, hs, 0, w * 0.02), w * 0.025, c);
-          withClip(ctx, () => traceHeart(ctx, hs, 0, w * 0.02), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.5), hexToRgba(c.pink, 0.38), w * 0.025));
-          traceHeart(ctx, hs, 0, w * 0.02);
-          ink(ctx, c.pink, Math.max(1, w * 0.012));
-          ctx.restore();
-          fillSparkle(ctx, w * 0.12, h * 0.1, w * 0.06, c.accent);
-          fillSparkle(ctx, w * 0.22, h * 0.24, w * 0.035, c.greenMid);
+          drawBow(ctx, h * 1.15, h * 0.85, c, "polka", true);
         }
       },
       squiggle: {
-        name: "loopy squiggle", group: "swashes", aspect: 3.2, size: 0.34,
+        name: "ribbon heart swash", group: "swashes", aspect: 2.9, size: 0.38,
         draw: (ctx, w, h, c) => {
-          const n = 4;
-          const b = 2.1;
-          const span = Math.PI * 2 * n + b * 2;
-          const pts = [];
-          for (let i = 0; i <= 240; i++) {
-            const th = (i / 240) * Math.PI * 2 * n;
-            pts.push([((th - b * Math.sin(th) + b) / span - 0.5) * w * 0.86, (b * Math.cos(th) / b) * h * 0.28]);
-          }
-          const lw = Math.max(1.4, h * 0.1);
-          dieCutLine(ctx, () => strokePolyline(ctx, pts), lw, lw * 0.8, c);
-          shinyStroke(ctx, () => strokePolyline(ctx, pts), c.pink, lw);
-          fillSparkle(ctx, -w * 0.46, -h * 0.3, h * 0.12, c.accent);
-          fillSparkle(ctx, w * 0.46, h * 0.32, h * 0.09, c.greenMid);
+          // Single continuous calligraphic brush stroke that loops into an airy heart in the center
+          const pts = sampleBezierChain([
+            [-w * 0.45, h * 0.14, -w * 0.34, h * 0.3, -w * 0.22, -h * 0.16, -w * 0.08, h * 0.18],
+            [-w * 0.08, h * 0.18, -w * 0.01, h * 0.32, w * 0.13, -h * 0.02, w * 0.11, -h * 0.25],
+            [w * 0.11, -h * 0.25, w * 0.09, -h * 0.44, w * 0.015, -h * 0.34, 0, -h * 0.15],
+            [0, -h * 0.15, -w * 0.015, -h * 0.34, -w * 0.09, -h * 0.44, -w * 0.11, -h * 0.25],
+            [-w * 0.11, -h * 0.25, -w * 0.13, -h * 0.02, w * 0.01, h * 0.32, w * 0.08, h * 0.18],
+            [w * 0.08, h * 0.18, w * 0.22, -h * 0.14, w * 0.34, h * 0.3, w * 0.45, -h * 0.04]
+          ], 20);
+          const halo = Math.max(1.8, h * 0.06);
+          const profile = (t) => 0.32 + 0.68 * Math.abs(Math.sin(t * Math.PI * 3));
+          drawCalligraphyStroke(ctx, pts, h * 0.06, "#fffefb", { halo, profile });
+          drawCalligraphyStroke(ctx, pts, h * 0.06, c.pink, { minFrac: 0.2, profile, finialStart: h * 0.028, finialEnd: h * 0.028 });
+          drawTallSparkle(ctx, -w * 0.35, -h * 0.24, h * 0.08, h * 0.12, c.accent);
+          drawTallSparkle(ctx, w * 0.36, -h * 0.26, h * 0.07, h * 0.11, c.greenMid);
+          drawPearl(ctx, -w * 0.23, h * 0.26, h * 0.045, c);
+          drawPearl(ctx, w * 0.24, h * 0.24, h * 0.045, c);
         }
       },
       "wavy-line": {
-        name: "wavy ric-rac", group: "swashes", aspect: 5, size: 0.34,
+        name: "pearl & bow garland", group: "swashes", aspect: 3.1, size: 0.42,
         draw: (ctx, w, h, c) => {
-          const wave = (phase, amp) => {
-            const pts = [];
-            for (let i = 0; i <= 160; i++) {
-              const t = i / 160;
-              pts.push([(t - 0.5) * w * 0.9, Math.sin(t * Math.PI * 2 * 4.5 + phase) * amp]);
+          // Iconic Pinterest draped pearl swag with three tiny bows and dangling charms
+          const swag = (x0, x1) => sampleBezierChain([
+            [x0, -h * 0.24, x0 + (x1 - x0) * 0.28, h * 0.34, x0 + (x1 - x0) * 0.72, h * 0.34, x1, -h * 0.24]
+          ], 26);
+          const leftSwag = swag(-w * 0.42, 0);
+          const rightSwag = swag(0, w * 0.42);
+          const halo = Math.max(1.6, h * 0.055);
+          [leftSwag, rightSwag].forEach((pts) => {
+            dieCutLine(ctx, () => strokePolyline(ctx, pts), h * 0.08, halo, c);
+            strokePolyline(ctx, pts);
+            ink(ctx, hexToRgba(c.pink, 0.55), Math.max(1, h * 0.025));
+            const beads = resampleByArcLength(pts, 11, false);
+            beads.forEach(({ x, y }, idx) => {
+              const r = idx === 5 ? h * 0.075 : h * 0.058;
+              drawPearl(ctx, x, y, r, c);
+            });
+          });
+          // Dangling mini heart charms at the lowest points of each swag
+          [-w * 0.21, w * 0.21].forEach((x) => {
+            ctx.beginPath();
+            ctx.moveTo(x, h * 0.2);
+            ctx.lineTo(x, h * 0.32);
+            ink(ctx, c.pink, Math.max(1, h * 0.022));
+            traceHeart(ctx, h * 0.095, x, h * 0.35);
+            ctx.fillStyle = c.pink;
+            ctx.fill();
+          });
+          // Three coquette bows pinning the garland
+          [[-w * 0.42, -h * 0.22, 0.42], [0, -h * 0.22, 0.54], [w * 0.42, -h * 0.22, 0.42]].forEach(([x, y, s]) => {
+            ctx.save();
+            ctx.translate(x, y);
+            drawBow(ctx, h * s * 1.35, h * s, c, s > 0.5 ? "gingham" : "satin", true);
+            ctx.restore();
+          });
+          drawTallSparkle(ctx, -w * 0.21, -h * 0.14, h * 0.06, h * 0.09, c.accent);
+          drawTallSparkle(ctx, w * 0.21, -h * 0.14, h * 0.06, h * 0.09, c.accent);
+        }
+      },
+      "sparkle-swash": {
+        name: "comet sparkle swash", group: "swashes", aspect: 2.7, size: 0.38,
+        draw: (ctx, w, h, c) => {
+          // Dreamy sweeping tapered swoosh trailing 4-point sparkles & stardust
+          const arc = sampleBezierChain([
+            [-w * 0.44, h * 0.28, -w * 0.2, -h * 0.34, w * 0.18, -h * 0.34, w * 0.42, h * 0.04],
+            [w * 0.42, h * 0.04, w * 0.47, h * 0.14, w * 0.4, h * 0.28, w * 0.33, h * 0.18]
+          ], 28);
+          const echo = sampleBezierChain([
+            [-w * 0.34, h * 0.34, -w * 0.1, -h * 0.14, w * 0.18, -h * 0.16, w * 0.32, h * 0.06]
+          ], 22);
+          const halo = Math.max(1.8, h * 0.055);
+          drawCalligraphyStroke(ctx, arc, h * 0.072, "#fffefb", { halo, profile: (t) => Math.sin(t * Math.PI) * (1 - 0.3 * t) });
+          drawCalligraphyStroke(ctx, echo, h * 0.032, "#fffefb", { halo: halo * 0.75 });
+          drawCalligraphyStroke(ctx, echo, h * 0.032, c.pinkMid, { minFrac: 0.15 });
+          drawCalligraphyStroke(ctx, arc, h * 0.072, c.accent, {
+            minFrac: 0.12,
+            profile: (t) => Math.sin(t * Math.PI) * (1 - 0.3 * t),
+            finialEnd: h * 0.032
+          });
+          // Constellation of 4-point stars + pearls hugging the swoosh
+          const stars = [
+            [-w * 0.3, -h * 0.04, h * 0.09, h * 0.13, c.pink],
+            [-w * 0.06, -h * 0.26, h * 0.12, h * 0.17, c.accent],
+            [w * 0.18, -h * 0.24, h * 0.08, h * 0.12, c.greenMid],
+            [w * 0.38, -h * 0.18, h * 0.07, h * 0.1, c.pink]
+          ];
+          stars.forEach(([x, y, rx, ry, col]) => {
+            dieCut(ctx, () => {
+              const kx = rx * 0.14;
+              const ky = ry * 0.14;
+              ctx.beginPath();
+              ctx.moveTo(x, y - ry);
+              ctx.quadraticCurveTo(x + kx, y - ky, x + rx, y);
+              ctx.quadraticCurveTo(x + kx, y + ky, x, y + ry);
+              ctx.quadraticCurveTo(x - kx, y + ky, x - rx, y);
+              ctx.quadraticCurveTo(x - kx, y - ky, x, y - ry);
+              ctx.closePath();
+            }, h * 0.04, c);
+            drawTallSparkle(ctx, x, y, rx, ry, col);
+          });
+          drawPearl(ctx, -w * 0.16, h * 0.14, h * 0.045, c);
+          drawPearl(ctx, w * 0.06, -h * 0.02, h * 0.042, c);
+          fillDot(ctx, w * 0.26, h * 0.24, h * 0.035, c.pink);
+        }
+      },
+      "vine-swash": {
+        name: "botanical berry swash", group: "swashes", aspect: 3.1, size: 0.4,
+        draw: (ctx, w, h, c) => {
+          // Graceful curling organic stem with sage leaves, tiny blossoms & berry clusters
+          const stem = sampleBezierChain([
+            [-w * 0.44, h * 0.1, -w * 0.25, -h * 0.3, -w * 0.05, h * 0.3, w * 0.14, -h * 0.08],
+            [w * 0.14, -h * 0.08, w * 0.28, -h * 0.32, w * 0.42, h * 0.16, w * 0.46, -h * 0.06]
+          ], 26);
+          const halo = Math.max(1.8, h * 0.06);
+          drawCalligraphyStroke(ctx, stem, h * 0.048, "#fffefb", { halo });
+          const nodes = resampleByArcLength(stem, 9, false);
+          // White halo behind leaves & flowers first
+          nodes.slice(1, -1).forEach(({ x, y, ang }, idx) => {
+            const side = idx % 2 === 0 ? -1 : 1;
+            drawTeardrop(ctx, x, y, h * 0.27, h * 0.11, ang + side * 0.72, "#fffefb");
+            drawTeardrop(ctx, x, y, h * 0.21, h * 0.085, ang - side * 0.85, "#fffefb");
+          });
+          drawCalligraphyStroke(ctx, stem, h * 0.048, c.green, { minFrac: 0.25, finialStart: h * 0.024, finialEnd: h * 0.024 });
+          nodes.slice(1, -1).forEach(({ x, y, ang }, idx) => {
+            const side = idx % 2 === 0 ? -1 : 1;
+            drawTeardrop(ctx, x, y, h * 0.23, h * 0.082, ang + side * 0.72, idx % 3 === 0 ? c.green : c.greenMid);
+            drawTeardrop(ctx, x, y, h * 0.17, h * 0.065, ang - side * 0.85, c.greenSoft, hexToRgba(c.green, 0.55));
+            if (idx % 2 === 1) {
+              const bx = x + Math.cos(ang + side * 1.3) * h * 0.14;
+              const by = y + Math.sin(ang + side * 1.3) * h * 0.14;
+              fillDot(ctx, bx, by, h * 0.055, c.pink);
+              fillDot(ctx, bx - h * 0.016, by - h * 0.016, h * 0.018, "#ffffff");
+              fillDot(ctx, bx + h * 0.065, by + h * 0.025, h * 0.042, c.accent);
+            } else {
+              const fx = x + Math.cos(ang - side * 1.35) * h * 0.15;
+              const fy = y + Math.sin(ang - side * 1.35) * h * 0.15;
+              drawPearl(ctx, fx, fy, h * 0.046, c);
             }
-            return pts;
-          };
-          const a = wave(0, h * 0.22);
-          const b = wave(Math.PI, h * 0.22);
-          const lw = Math.max(1.5, h * 0.17);
-          dieCutLine(ctx, () => strokePolyline(ctx, a), lw, lw * 0.6, c);
-          dieCutLine(ctx, () => strokePolyline(ctx, b), lw, lw * 0.6, c);
-          shinyStroke(ctx, () => strokePolyline(ctx, a), c.greenMid, lw);
-          shinyStroke(ctx, () => strokePolyline(ctx, b), c.pink, lw);
+          });
         }
       },
       "loop-arrow": {
-        name: "loopy doodle arrow", group: "swashes", aspect: 1.7, size: 0.26,
+        name: "calligraphy loop arrow", group: "swashes", aspect: 1.8, size: 0.27,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.4, h * 0.065);
-          const r = h * 0.17;
-          const [p1x, p1y] = [-w * 0.04, h * 0.08];
-          const [qx, qy, ex, ey] = [w * 0.22, h * 0.14, w * 0.38, -h * 0.14];
-          const ang = Math.atan2(ey - qy, ex - qx);
-          const trace = () => {
-            ctx.beginPath();
-            ctx.moveTo(-w * 0.42, h * 0.3);
-            ctx.quadraticCurveTo(-w * 0.28, h * 0.02, p1x, p1y);
-            ctx.ellipse(p1x, p1y - r, r * 1.15, r, 0, Math.PI / 2, Math.PI / 2 - Math.PI * 2, true);
-            ctx.quadraticCurveTo(qx, qy, ex, ey);
-            const L = h * 0.2;
-            ctx.moveTo(ex + Math.cos(ang + Math.PI - 0.5) * L, ey + Math.sin(ang + Math.PI - 0.5) * L);
-            ctx.lineTo(ex, ey);
-            ctx.lineTo(ex + Math.cos(ang + Math.PI + 0.5) * L, ey + Math.sin(ang + Math.PI + 0.5) * L);
-          };
-          dieCutLine(ctx, trace, lw, lw * 0.9, c);
-          trace();
-          ink(ctx, c.accent, lw);
-          const hs = h * 0.1;
-          dieCut(ctx, () => traceHeart(ctx, hs, -w * 0.42, h * 0.3), h * 0.04, c);
-          traceHeart(ctx, hs, -w * 0.42, h * 0.3);
+          // Fluid continuous cubic Bezier brush loop (zero kink!) + flared calligraphic arrowhead
+          const shaft = sampleBezierChain([
+            [-w * 0.4, h * 0.28, -w * 0.22, h * 0.16, -w * 0.02, h * 0.1, w * 0.03, -h * 0.12],
+            [w * 0.03, -h * 0.12, w * 0.07, -h * 0.34, -w * 0.12, -h * 0.34, -w * 0.1, -h * 0.1],
+            [-w * 0.1, -h * 0.1, -w * 0.08, h * 0.16, w * 0.18, h * 0.18, w * 0.37, -h * 0.14]
+          ], 24);
+          const end = shaft[shaft.length - 1];
+          const prev = shaft[shaft.length - 3];
+          const ang = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
+          const L = h * 0.22;
+          const headA = sampleBezierChain([[end[0] + Math.cos(ang + Math.PI - 0.55) * L, end[1] + Math.sin(ang + Math.PI - 0.55) * L, end[0] + Math.cos(ang + Math.PI - 0.2) * L * 0.5, end[1] + Math.sin(ang + Math.PI - 0.2) * L * 0.5, end[0], end[1], end[0], end[1]]], 10);
+          const headB = sampleBezierChain([[end[0] + Math.cos(ang + Math.PI + 0.55) * L, end[1] + Math.sin(ang + Math.PI + 0.55) * L, end[0] + Math.cos(ang + Math.PI + 0.2) * L * 0.5, end[1] + Math.sin(ang + Math.PI + 0.2) * L * 0.5, end[0], end[1], end[0], end[1]]], 10);
+          const halo = Math.max(1.8, h * 0.055);
+          drawCalligraphyStroke(ctx, shaft, h * 0.048, "#fffefb", { halo, profile: (t) => 0.45 + 0.55 * Math.sin(t * Math.PI) });
+          drawCalligraphyStroke(ctx, headA, h * 0.042, "#fffefb", { halo });
+          drawCalligraphyStroke(ctx, headB, h * 0.042, "#fffefb", { halo });
+          drawCalligraphyStroke(ctx, shaft, h * 0.048, c.accent, { minFrac: 0.25, profile: (t) => 0.45 + 0.55 * Math.sin(t * Math.PI) });
+          drawCalligraphyStroke(ctx, headA, h * 0.042, c.accent, { minFrac: 0.25 });
+          drawCalligraphyStroke(ctx, headB, h * 0.042, c.accent, { minFrac: 0.25 });
+          const hs = h * 0.11;
+          dieCut(ctx, () => traceHeart(ctx, hs, -w * 0.4, h * 0.28), h * 0.04, c);
+          traceHeart(ctx, hs, -w * 0.4, h * 0.28);
           ctx.fillStyle = c.pink;
           ctx.fill();
+          drawTallSparkle(ctx, w * 0.22, -h * 0.28, h * 0.075, h * 0.11, c.pink);
+          drawPearl(ctx, -w * 0.25, -h * 0.14, h * 0.036, c);
         }
       },
       "dash-arrow": {
-        name: "dashed doodle arrow", group: "swashes", aspect: 1.3, size: 0.22,
+        name: "stitched heart arrow", group: "swashes", aspect: 1.4, size: 0.24,
         draw: (ctx, w, h, c) => {
-          const lw = Math.max(1.4, h * 0.07);
-          const [sx, sy, qx, qy, ex, ey] = [-w * 0.36, h * 0.32, -w * 0.25, -h * 0.48, w * 0.34, -h * 0.12];
+          const lw = Math.max(1.4, h * 0.062);
+          const [sx, sy, qx, qy, ex, ey] = [-w * 0.36, h * 0.3, -w * 0.22, -h * 0.46, w * 0.32, -h * 0.1];
           const ang = Math.atan2(ey - qy, ex - qx);
           const curve = () => {
             ctx.beginPath();
@@ -3046,251 +3390,759 @@ document.addEventListener("DOMContentLoaded", () => {
           };
           dieCutLine(ctx, curve, lw, lw * 0.9, c);
           curve();
-          ctx.setLineDash([lw * 1.8, lw * 1.5]);
+          ctx.setLineDash([lw * 1.9, lw * 1.45]);
           ink(ctx, c.pink, lw);
           ctx.setLineDash([]);
-          const L = h * 0.24;
-          const head = () => tracePolygon(ctx, [
-            [ex + Math.cos(ang) * L * 0.35, ey + Math.sin(ang) * L * 0.35],
-            [ex + Math.cos(ang + Math.PI - 0.55) * L, ey + Math.sin(ang + Math.PI - 0.55) * L],
-            [ex + Math.cos(ang + Math.PI + 0.55) * L, ey + Math.sin(ang + Math.PI + 0.55) * L]
-          ]);
-          dieCut(ctx, head, lw * 0.7, c);
-          head();
-          ctx.fillStyle = c.pink;
-          ctx.fill();
-          fillSparkle(ctx, sx - w * 0.04, sy + h * 0.06, h * 0.1, c.accent);
+          // Cute heart-tipped arrowhead aligned forward along the curve tangent
+          ctx.save();
+          ctx.translate(ex + Math.cos(ang) * h * 0.05, ey + Math.sin(ang) * h * 0.05);
+          ctx.rotate(ang - Math.PI / 2);
+          const hs = h * 0.145;
+          dieCut(ctx, () => traceHeart(ctx, hs, 0, -hs * 0.05), lw * 0.65, c);
+          withClip(ctx, () => traceHeart(ctx, hs, 0, -hs * 0.05), () => fillPolka(ctx, w, h, c.pink, c.cream, h * 0.1, h * 0.018));
+          traceHeart(ctx, hs, 0, -hs * 0.05);
+          ink(ctx, c.pink, Math.max(1, h * 0.02));
+          ctx.restore();
+          drawTallSparkle(ctx, sx - w * 0.03, sy + h * 0.04, h * 0.09, h * 0.13, c.accent);
+          drawPearl(ctx, -w * 0.16, -h * 0.24, h * 0.042, c);
+          drawTallSparkle(ctx, w * 0.08, -h * 0.32, h * 0.06, h * 0.09, c.greenMid);
         }
       },
       "stitch-line": {
-        name: "stitched ribbon", group: "swashes", aspect: 6, size: 0.4,
+        name: "scalloped lace trim", group: "swashes", aspect: 4.4, size: 0.42,
         draw: (ctx, w, h, c) => {
-          const rect = () => {
+          // Scrapbook eyelet lace trim with a woven gingham ribbon & mini center bow
+          const n = 14;
+          const bw = w * 0.92;
+          const step = bw / n;
+          const r = step * 0.56;
+          const lacePath = () => {
             ctx.beginPath();
-            ctx.rect(-w * 0.47, -h * 0.32, w * 0.94, h * 0.64);
+            ctx.moveTo(-bw / 2, -h * 0.2);
+            for (let i = 0; i < n; i++) {
+              ctx.arc(-bw / 2 + step * (i + 0.5), -h * 0.2, r, Math.PI, 0, false);
+            }
+            ctx.lineTo(bw / 2, h * 0.2);
+            for (let i = n - 1; i >= 0; i--) {
+              ctx.arc(-bw / 2 + step * (i + 0.5), h * 0.2, r, 0, Math.PI, false);
+            }
+            ctx.closePath();
           };
-          dieCut(ctx, rect, h * 0.08, c);
-          withClip(ctx, rect, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.4), hexToRgba(c.pink, 0.3), h * 0.16));
-          [-h * 0.2, h * 0.2].forEach((y) => {
+          const laceWithEyelets = () => {
+            lacePath();
+            for (let i = 0; i < n; i++) {
+              const cx = -bw / 2 + step * (i + 0.5);
+              traceCircle(ctx, cx, -h * 0.25, r * 0.26);
+              traceCircle(ctx, cx, h * 0.25, r * 0.26);
+            }
+          };
+          withClip(ctx, laceWithEyelets, () => {
+            ctx.fillStyle = "#fffefb";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          lacePath();
+          ink(ctx, hexToRgba(c.pink, 0.55), Math.max(0.9, h * 0.032));
+          // Center stitched gingham ribbon band
+          const band = () => {
             ctx.beginPath();
-            ctx.moveTo(-w * 0.45, y);
-            ctx.lineTo(w * 0.45, y);
-            ctx.setLineDash([h * 0.22, h * 0.14]);
-            ink(ctx, c.accent, Math.max(1, h * 0.06));
+            ctx.rect(-bw / 2, -h * 0.18, bw, h * 0.36);
+          };
+          withClip(ctx, band, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), Math.max(2, h * 0.14)));
+          [-h * 0.12, h * 0.12].forEach((y) => {
+            ctx.beginPath();
+            ctx.moveTo(-bw * 0.48, y);
+            ctx.lineTo(bw * 0.48, y);
+            ctx.setLineDash([h * 0.16, h * 0.11]);
+            ink(ctx, c.accent, Math.max(0.9, h * 0.038));
             ctx.setLineDash([]);
           });
+          drawBow(ctx, h * 0.95, h * 0.7, c, "satin", true);
         }
       },
       "stitch-heart": {
-        name: "stitched felt heart", group: "swashes", aspect: 1.1, size: 0.18,
+        name: "plush quilted heart", group: "swashes", aspect: 1.1, size: 0.19,
         draw: (ctx, w, h, c) => {
-          const s = h * 0.46;
-          dieCut(ctx, () => traceHeart(ctx, s, 0, h * 0.02), w * 0.04, c);
-          withClip(ctx, () => traceHeart(ctx, s, 0, h * 0.02), () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.09, w * 0.018));
-          traceHeart(ctx, s * 0.8, 0, h * 0.0);
-          ctx.setLineDash([w * 0.06, w * 0.045]);
-          ink(ctx, c.pink, Math.max(1.2, w * 0.03));
+          const s = h * 0.44;
+          // Cute little gingham fabric tag peeking off top-right
+          ctx.save();
+          ctx.translate(w * 0.34, -h * 0.18);
+          ctx.rotate(0.45);
+          const tag = () => roundRectPath(ctx, -w * 0.08, -h * 0.08, w * 0.18, h * 0.16, w * 0.025);
+          dieCut(ctx, tag, w * 0.025, c);
+          withClip(ctx, tag, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.green, 0.45), hexToRgba(c.green, 0.35), w * 0.03));
+          tag();
+          ink(ctx, c.green, Math.max(0.9, w * 0.014));
+          ctx.restore();
+
+          dieCut(ctx, () => traceHeart(ctx, s, 0, h * 0.02), w * 0.042, c);
+          withClip(ctx, () => traceHeart(ctx, s, 0, h * 0.02), () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.088, w * 0.017));
+          traceHeart(ctx, s, 0, h * 0.02);
+          ink(ctx, hexToRgba(c.pink, 0.7), Math.max(1, w * 0.018));
+          traceHeart(ctx, s * 0.81, 0, h * 0.005);
+          ctx.setLineDash([w * 0.055, w * 0.042]);
+          ink(ctx, c.pink, Math.max(1.2, w * 0.028));
           ctx.setLineDash([]);
-          fillDot(ctx, -w * 0.08, -h * 0.1, w * 0.05, c.accent);
-          fillDot(ctx, -w * 0.08, -h * 0.1, w * 0.018, "#fffefb");
+          // Cute 4-hole pastel button with cross-stitch thread
+          const bx = -w * 0.1;
+          const by = -h * 0.1;
+          const br = w * 0.09;
+          fillDot(ctx, bx, by, br, "#fffefb");
+          ctx.beginPath();
+          traceCircle(ctx, bx, by, br);
+          ink(ctx, c.accent, Math.max(1, w * 0.018));
+          ctx.beginPath();
+          ctx.moveTo(bx - br * 0.35, by - br * 0.35);
+          ctx.lineTo(bx + br * 0.35, by + br * 0.35);
+          ctx.moveTo(bx + br * 0.35, by - br * 0.35);
+          ctx.lineTo(bx - br * 0.35, by + br * 0.35);
+          ink(ctx, c.accent, Math.max(1, w * 0.018));
         }
       },
 
       // ----- frames & clips (see-through windows let taps reach what's underneath) -----
       "polaroid-frame": {
-        name: "polaroid frame", group: "frames", aspect: 0.82, size: 0.34,
-        hole: (fx, fy) => Math.abs(fx) < 0.4 && fy > -0.4 && fy < 0.24,
+        name: "scrapbook polaroid", group: "frames", aspect: 0.82, size: 0.36,
+        hole: (fx, fy) => Math.abs(fx) < 0.38 && fy > -0.39 && fy < 0.21,
         draw: (ctx, w, h, c) => {
           ctx.save();
-          ctx.scale(0.94, 0.94);
-          const m = w * 0.08;
-          const win = [-w / 2 + m, -h / 2 + m, w - m * 2, h - m - h * 0.22];
-          const trace = () => {
+          ctx.scale(0.93, 0.93);
+          const m = w * 0.085;
+          const win = [-w / 2 + m, -h / 2 + m, w - m * 2, h - m - h * 0.245];
+          const outer = () => {
             ctx.beginPath();
-            ctx.rect(-w / 2, -h / 2, w, h);
+            traceRoundRect(ctx, -w / 2, -h / 2, w, h, w * 0.032);
             ctx.rect(...win);
           };
-          withClip(ctx, trace, () => {
-            ctx.fillStyle = "#fffefb";
+          withClip(ctx, outer, () => {
+            ctx.fillStyle = "#fffdf9";
             ctx.fillRect(-w, -h, w * 2, h * 2);
-            ctx.fillStyle = hexToRgba(c.pinkSoft, 0.5);
-            ctx.fillRect(-w, h * 0.28, w * 2, h);
+            // Soft checkered pastel trim along the bottom caption strip
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-w / 2, h * 0.26, w, h * 0.24);
+            ctx.clip();
+            fillGingham(ctx, w, h, c.cream, hexToRgba(c.pinkSoft, 0.72), hexToRgba(c.pinkSoft, 0.52), w * 0.048);
+            ctx.restore();
+            // Subtle vintage cream paper margin lines
+            ctx.fillStyle = hexToRgba(c.pink, 0.25);
+            ctx.fillRect(-w / 2, h * 0.258, w, Math.max(1, w * 0.008));
           }, "evenodd");
-          ctx.lineWidth = Math.max(1, w * 0.01);
-          ctx.strokeStyle = hexToRgba(c.cocoa, 0.2);
+          // Crisp paper rim & inset photo aperture bevel
+          ctx.beginPath();
+          traceRoundRect(ctx, -w / 2, -h / 2, w, h, w * 0.032);
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.38), Math.max(1, w * 0.012));
+          ctx.strokeStyle = hexToRgba(c.cocoa, 0.26);
+          ctx.lineWidth = Math.max(1, w * 0.012);
           ctx.strokeRect(...win);
-          // little doodles on the caption strip
-          const pts = [];
-          for (let i = 0; i <= 30; i++) pts.push([-w * 0.34 + w * 0.36 * (i / 30), h * 0.39 + Math.sin(i * 0.9) * h * 0.012]);
-          strokePolyline(ctx, pts);
-          ink(ctx, hexToRgba(c.cocoaSoft, 0.6), Math.max(1, w * 0.014));
-          traceHeart(ctx, w * 0.05, w * 0.22, h * 0.375);
+          // Delicate stitched accent around the window
+          ctx.save();
+          ctx.setLineDash([w * 0.022, w * 0.018]);
+          ctx.strokeStyle = hexToRgba(c.pink, 0.55);
+          ctx.lineWidth = Math.max(0.8, w * 0.008);
+          ctx.strokeRect(win[0] - w * 0.025, win[1] - w * 0.025, win[2] + w * 0.05, win[3] + w * 0.05);
+          ctx.restore();
+          // Handwritten scrapbook caption on the chin
+          ctx.save();
+          ctx.font = `700 ${Math.round(w * 0.105)}px ${BEAD_FONT}`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = c.cocoa;
+          ctx.fillText("memories ♡", -w * 0.38, h * 0.385);
+          ctx.restore();
+          // Mini puffy heart + sparkle stickers tucked into the bottom-right corner
+          dieCut(ctx, () => traceHeart(ctx, w * 0.06, w * 0.24, h * 0.385), w * 0.018, c);
+          traceHeart(ctx, w * 0.06, w * 0.24, h * 0.385);
           ctx.fillStyle = c.pink;
           ctx.fill();
-          fillSparkle(ctx, w * 0.34, h * 0.37, w * 0.045, c.accent);
-          // washi tape holding it up
-          ctx.translate(0, -h / 2 + h * 0.01);
-          ctx.rotate(-0.09);
-          drawWashi(ctx, w * 0.46, w * 0.13, c, "gingham", 19);
+          drawTallSparkle(ctx, w * 0.36, h * 0.37, w * 0.048, w * 0.068, c.accent);
+          // Two-layer Pinterest washi tape holding the top edge
+          ctx.save();
+          ctx.translate(-w * 0.06, -h / 2 + h * 0.005);
+          ctx.rotate(-0.11);
+          drawWashi(ctx, w * 0.46, w * 0.125, c, "gingham", 19);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(w * 0.14, -h / 2 + h * 0.015);
+          ctx.rotate(0.16);
+          drawWashi(ctx, w * 0.32, w * 0.105, c, "clear-green", 29);
+          ctx.restore();
           ctx.restore();
         }
       },
       "scallop-frame": {
-        name: "scalloped frame", group: "frames", aspect: 1, size: 0.32,
-        hole: (fx, fy) => Math.hypot(fx, fy) < 0.3,
+        name: "coquette scallop frame", group: "frames", aspect: 1, size: 0.34,
+        hole: (fx, fy) => Math.hypot(fx, fy) < 0.29,
         draw: (ctx, w, h, c) => {
-          const outer = () => {
-            ctx.beginPath();
-            traceScallopCircle(ctx, w * 0.41, w * 0.06, 18);
-            traceCircle(ctx, 0, 0, w * 0.3);
+          const R = w * 0.39;
+          const innerR = w * 0.295;
+          // Crisp white die-cut outer scallop rim
+          const haloRing = () => {
+            tracePlushScallopCircle(ctx, R + w * 0.018, 16, w * 0.085);
+            traceCircle(ctx, 0, 0, innerR);
           };
-          withClip(ctx, outer, () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.07, Math.max(1, w * 0.014)), "evenodd");
-          // inner gingham band
-          const band = () => {
-            ctx.beginPath();
-            traceCircle(ctx, 0, 0, w * 0.35);
-            traceCircle(ctx, 0, 0, w * 0.3);
-          };
-          withClip(ctx, band, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.green, 0.4), hexToRgba(c.green, 0.3), w * 0.025), "evenodd");
-          ctx.beginPath();
-          traceScallopCircle(ctx, w * 0.41, w * 0.06, 18);
-          ink(ctx, c.pink, Math.max(1, w * 0.014));
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.3);
-          ink(ctx, c.pinkMid, Math.max(1, w * 0.012));
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.39);
-          ctx.setLineDash([w * 0.028, w * 0.02]);
-          ink(ctx, c.pink, Math.max(1, w * 0.012));
-          ctx.setLineDash([]);
-          // bow at the top
-          ctx.save();
-          ctx.translate(0, -w * 0.4);
-          drawBow(ctx, w * 0.3, w * 0.3 / 1.35, c, "gingham");
-          ctx.restore();
-        }
-      },
-      "lace-doily": {
-        name: "lace doily frame", group: "frames", aspect: 1, size: 0.34,
-        hole: (fx, fy) => Math.hypot(fx, fy) < 0.26,
-        draw: (ctx, w, h, c) => {
-          const trace = () => {
-            ctx.beginPath();
-            traceScallopCircle(ctx, w * 0.44, w * 0.045, 30);
-            for (let i = 0; i < 30; i++) {
-              const a = ((i + 0.5) / 30) * Math.PI * 2;
-              traceCircle(ctx, Math.cos(a) * w * 0.405, Math.sin(a) * w * 0.405, w * 0.014);
-            }
-            for (let i = 0; i < 20; i++) {
-              const a = (i / 20) * Math.PI * 2;
-              traceCircle(ctx, Math.cos(a) * w * 0.335, Math.sin(a) * w * 0.335, w * 0.028);
-            }
-            traceCircle(ctx, 0, 0, w * 0.26);
-          };
-          withClip(ctx, trace, () => {
+          withClip(ctx, haloRing, () => {
             ctx.fillStyle = "#fffefb";
             ctx.fillRect(-w, -h, w * 2, h * 2);
           }, "evenodd");
-          ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.29);
-          ctx.setLineDash([w * 0.02, w * 0.016]);
-          ink(ctx, c.pinkMid, Math.max(1, w * 0.01));
-          ctx.setLineDash([]);
-          // ribbon bow + tails at the bottom
-          ctx.save();
-          ctx.translate(0, w * 0.42);
-          [-1, 1].forEach((s) => {
+          // Plush scalloped polka outer mat
+          const outer = () => {
+            tracePlushScallopCircle(ctx, R, 16, w * 0.075);
+            traceCircle(ctx, 0, 0, innerR);
+          };
+          withClip(ctx, outer, () => fillPolka(ctx, w, h, c.pinkSoft, c.cream, w * 0.065, Math.max(1, w * 0.014)), "evenodd");
+          // Gingham inner ring mat
+          const band = () => {
             ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.quadraticCurveTo(s * w * 0.05, w * 0.06, s * w * 0.09, w * 0.05);
-            ink(ctx, c.pink, Math.max(1, w * 0.02));
-          });
-          drawBow(ctx, w * 0.24, w * 0.24 / 1.35, c, "polka");
+            traceCircle(ctx, 0, 0, w * 0.345);
+            traceCircle(ctx, 0, 0, innerR);
+          };
+          withClip(ctx, band, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.green, 0.42), hexToRgba(c.green, 0.3), w * 0.025), "evenodd");
+          // Outer petal outline + dainty inner embroidery stitch
+          tracePlushScallopCircle(ctx, R, 16, w * 0.075);
+          ink(ctx, c.pink, Math.max(1.1, w * 0.014));
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.375);
+          ctx.setLineDash([w * 0.024, w * 0.018]);
+          ink(ctx, hexToRgba(c.pink, 0.7), Math.max(0.9, w * 0.01));
+          ctx.setLineDash([]);
+          // Luminous pearl ring hugging the photo window
+          const pearlCount = 24;
+          for (let i = 0; i < pearlCount; i++) {
+            const a = (i / pearlCount) * Math.PI * 2;
+            drawPearl(ctx, Math.cos(a) * w * 0.312, Math.sin(a) * w * 0.312, w * 0.019, c);
+          }
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, innerR);
+          ink(ctx, c.pinkMid, Math.max(1, w * 0.01));
+          // Lush coquette bow crowning the top + floating side sparkles
+          ctx.save();
+          ctx.translate(0, -w * 0.39);
+          drawBow(ctx, w * 0.36, w * 0.36 / 1.35, c, "gingham", true);
+          ctx.restore();
+          drawTallSparkle(ctx, w * 0.41, -w * 0.28, w * 0.042, w * 0.062, c.accent);
+          drawTallSparkle(ctx, -w * 0.41, w * 0.28, w * 0.036, w * 0.052, c.pink);
+        }
+      },
+      "lace-doily": {
+        name: "vintage lace doily", group: "frames", aspect: 1, size: 0.36,
+        hole: (fx, fy) => Math.hypot(fx, fy) < 0.255,
+        draw: (ctx, w, h, c) => {
+          const innerR = w * 0.255;
+          // Intricate Victorian doily cutouts (all eyelets & teardrop petals are true see-through holes!)
+          const traceLace = () => {
+            tracePlushScallopCircle(ctx, w * 0.422, 24, w * 0.054);
+            // Outer scalloped picot eyelets
+            for (let i = 0; i < 24; i++) {
+              const a = ((i + 0.5) / 24) * Math.PI * 2;
+              traceCircle(ctx, Math.cos(a) * w * 0.42, Math.sin(a) * w * 0.42, w * 0.013);
+            }
+            // Mid-ring alternating diamond/teardrop lace windows
+            for (let i = 0; i < 16; i++) {
+              const a = (i / 16) * Math.PI * 2;
+              const rMid = w * 0.345;
+              const cx = Math.cos(a) * rMid;
+              const cy = Math.sin(a) * rMid;
+              const ux = Math.cos(a);
+              const uy = Math.sin(a);
+              const px = -uy;
+              const py = ux;
+              ctx.moveTo(cx + ux * w * 0.038, cy + uy * w * 0.038);
+              ctx.quadraticCurveTo(cx + px * w * 0.028, cy + py * w * 0.028, cx - ux * w * 0.036, cy - uy * w * 0.036);
+              ctx.quadraticCurveTo(cx - px * w * 0.028, cy - py * w * 0.028, cx + ux * w * 0.038, cy + uy * w * 0.038);
+              ctx.closePath();
+            }
+            // Inner delicate eyelet stitches
+            for (let i = 0; i < 24; i++) {
+              const a = (i / 24) * Math.PI * 2;
+              traceCircle(ctx, Math.cos(a) * w * 0.285, Math.sin(a) * w * 0.285, w * 0.011);
+            }
+            traceCircle(ctx, 0, 0, innerR);
+          };
+          // Crisp pastel outer scallop rim so the white lace stands out clearly against pale plaid
+          tracePlushScallopCircle(ctx, w * 0.422, 24, w * 0.054);
+          ink(ctx, hexToRgba(c.pink, 0.7), Math.max(1.6, w * 0.022));
+          withClip(ctx, traceLace, () => {
+            ctx.fillStyle = "#fffefb";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          // Fine embroidery thread lines tracing the lace arches & inner rim
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.39);
+          ctx.setLineDash([w * 0.018, w * 0.015]);
+          ink(ctx, hexToRgba(c.pink, 0.65), Math.max(0.8, w * 0.009));
+          ctx.setLineDash([]);
+          // Satin ribbon woven through the inner eyelet ring
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.285);
+          ctx.setLineDash([w * 0.036, w * 0.022]);
+          ink(ctx, hexToRgba(c.pink, 0.78), Math.max(1.2, w * 0.018));
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, innerR);
+          ink(ctx, hexToRgba(c.pink, 0.65), Math.max(1, w * 0.011));
+          // Sweet coquette polka bow pinned at the bottom
+          ctx.save();
+          ctx.translate(0, w * 0.38);
+          drawBow(ctx, w * 0.31, w * 0.31 / 1.35, c, "polka", true);
           ctx.restore();
         }
       },
       "stamp-frame": {
-        name: "postage stamp frame", group: "frames", aspect: 0.82, size: 0.3,
-        hole: (fx, fy) => Math.abs(fx) < 0.34 && Math.abs(fy) < 0.36,
+        name: "vintage postage stamp", group: "frames", aspect: 0.82, size: 0.33,
+        hole: (fx, fy) => Math.abs(fx) < 0.32 && fy > -0.3 && fy < 0.3,
         draw: (ctx, w, h, c) => {
           ctx.save();
           ctx.scale(0.95, 0.95);
-          const pr = Math.min(w, h) * 0.03;
-          const m = w * 0.15;
+          const pr = Math.min(w, h) * 0.028;
+          const mx = w * 0.16;
+          const my = h * 0.185;
+          const win = [-w / 2 + mx, -h / 2 + my, w - mx * 2, h - my * 2];
           const trace = () => {
             ctx.beginPath();
             traceStampEdge(ctx, w, h, pr);
-            ctx.rect(-w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2);
+            ctx.rect(...win);
           };
-          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.accent, 0.22), hexToRgba(c.accent, 0.16), w * 0.035), "evenodd");
-          ctx.lineWidth = Math.max(1, w * 0.02);
-          ctx.strokeStyle = c.accent;
-          ctx.strokeRect(-w / 2 + m * 0.62, -h / 2 + m * 0.62, w - m * 1.24, h - m * 1.24);
-          ctx.lineWidth = Math.max(1, w * 0.01);
-          ctx.strokeStyle = hexToRgba(c.cocoa, 0.25);
-          ctx.strokeRect(-w / 2 + m, -h / 2 + m, w - m * 2, h - m * 2);
-          // postmark: ring + wavy cancel lines over the corner
-          ctx.save();
-          ctx.translate(w * 0.36, -h * 0.36);
+          withClip(ctx, trace, () => {
+            ctx.fillStyle = "#fffdf8";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            // Soft tinted inner mat band between perforations and photo window
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-w / 2 + mx * 0.38, -h / 2 + my * 0.36, w - mx * 0.76, h - my * 0.72);
+            ctx.clip();
+            fillGingham(ctx, w, h, c.cream, hexToRgba(c.accent, 0.2), hexToRgba(c.pink, 0.16), w * 0.036);
+            ctx.restore();
+          }, "evenodd");
+          // Crisp perforated edge outline
           ctx.beginPath();
-          traceCircle(ctx, 0, 0, w * 0.13);
-          ink(ctx, hexToRgba(c.cocoaSoft, 0.7), Math.max(1, w * 0.012));
-          for (let k = -1; k <= 1; k++) {
+          traceStampEdge(ctx, w, h, pr);
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.4), Math.max(0.9, w * 0.01));
+          // Double ornamental stamp border cleanly framing the typography band
+          ctx.strokeStyle = c.accent;
+          ctx.lineWidth = Math.max(1.2, w * 0.016);
+          ctx.strokeRect(-w / 2 + mx * 0.38, -h / 2 + my * 0.36, w - mx * 0.76, h - my * 0.72);
+          ctx.strokeStyle = hexToRgba(c.cocoa, 0.34);
+          ctx.lineWidth = Math.max(0.9, w * 0.01);
+          ctx.strokeRect(...win);
+          // Vintage stamp typography centered cleanly inside top & bottom margin bands
+          ctx.save();
+          ctx.fillStyle = c.accent;
+          ctx.font = `700 ${Math.max(6, Math.round(w * 0.068))}px ${BEAD_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("★ AIR MAIL ★", 0, -h / 2 + my * 0.69);
+          ctx.fillStyle = c.cocoa;
+          ctx.font = `700 ${Math.max(6, Math.round(w * 0.064))}px ${BEAD_FONT}`;
+          ctx.fillText("DEC 25 • 25¢", 0, h / 2 - my * 0.68);
+          ctx.restore();
+          // Authentic tilted vintage circular postmark cancellation over top-right corner
+          ctx.save();
+          ctx.translate(w * 0.32, -h * 0.34);
+          ctx.rotate(-0.18);
+          const inkCol = hexToRgba(c.cocoa, 0.56);
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.135);
+          ink(ctx, inkCol, Math.max(0.9, w * 0.012));
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.095);
+          ink(ctx, inkCol, Math.max(0.7, w * 0.008));
+          ctx.fillStyle = inkCol;
+          ctx.font = `700 ${Math.max(5, Math.round(w * 0.052))}px ${BEAD_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("★25", 0, 0);
+          for (let k = -1.5; k <= 1.5; k += 1) {
             const pts = [];
-            for (let i = 0; i <= 20; i++) pts.push([-w * 0.32 + w * 0.2 * (i / 20), k * w * 0.05 + Math.sin(i * 0.8) * w * 0.015]);
+            for (let i = 0; i <= 22; i++) pts.push([-w * 0.36 + w * 0.21 * (i / 22), k * w * 0.042 + Math.sin(i * 0.85) * w * 0.013]);
             strokePolyline(ctx, pts);
-            ink(ctx, hexToRgba(c.cocoaSoft, 0.7), Math.max(1, w * 0.01));
+            ink(ctx, inkCol, Math.max(0.7, w * 0.009));
           }
           ctx.restore();
-          traceHeart(ctx, w * 0.045, -w / 2 + m * 0.62, h / 2 - m * 0.62);
-          ctx.fillStyle = c.pink;
+          // Tiny heart wax-seal at bottom-left
+          fillDot(ctx, -w / 2 + mx * 0.52, h / 2 - my * 0.5, w * 0.065, c.pink);
+          traceHeart(ctx, w * 0.034, -w / 2 + mx * 0.52, h / 2 - my * 0.49);
+          ctx.fillStyle = "#fffefb";
           ctx.fill();
           ctx.restore();
         }
       },
+      "heart-frame": {
+        name: "coquette heart frame", group: "frames", aspect: 1.06, size: 0.35,
+        hole: (fx, fy) => {
+          const u = fx / 0.29;
+          const v = -(fy - 0.02) / 0.29;
+          const a = u * u + v * v - 1;
+          return a * a * a - u * u * v * v * v < 0;
+        },
+        draw: (ctx, w, h, c) => {
+          const sIn = h * 0.3;
+          const sOut = h * 0.435;
+          const cy = h * 0.04;
+          const lacePts = resampleByArcLength(sampleHeartPoints(sOut, 0, cy, 44), 26, true);
+          // Clip everything outside the inner heart window so the center is 100% see-through!
+          const outsideWindow = () => {
+            ctx.beginPath();
+            ctx.rect(-w, -h, w * 2, h * 2);
+            traceHeartSubpath(ctx, sIn, 0, cy);
+          };
+          withClip(ctx, outsideWindow, () => {
+            // Soft pink lace outline behind white ruffled petals
+            ctx.beginPath();
+            lacePts.forEach(({ x, y }) => traceCircle(ctx, x, y, w * 0.06));
+            ctx.fillStyle = hexToRgba(c.pink, 0.55);
+            ctx.fill();
+            // White scalloped lace ruffle around outer heart
+            ctx.beginPath();
+            lacePts.forEach(({ x, y }) => traceCircle(ctx, x, y, w * 0.051));
+            traceHeartSubpath(ctx, sOut, 0, cy);
+            ctx.fillStyle = "#fffefb";
+            ctx.fill();
+            // Gingham heart mat layer
+            withClip(ctx, () => traceHeart(ctx, sOut * 0.94, 0, cy), () =>
+              fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), w * 0.036)
+            );
+            traceHeart(ctx, sOut * 0.94, 0, cy);
+            ink(ctx, c.pink, Math.max(1, w * 0.013));
+            // Stitched accent line between gingham and pearls
+            traceHeart(ctx, sOut * 0.85, 0, cy);
+            ctx.setLineDash([w * 0.022, w * 0.018]);
+            ink(ctx, "rgba(255, 255, 255, 0.85)", Math.max(0.9, w * 0.01));
+            ctx.setLineDash([]);
+          }, "evenodd");
+          // Evenly-spaced luminous pearls hugging the inner heart window
+          const pearlPts = resampleByArcLength(sampleHeartPoints(sIn * 1.07, 0, cy, 42), 22, true);
+          pearlPts.forEach(({ x, y }) => drawPearl(ctx, x, y, w * 0.019, c));
+          traceHeart(ctx, sIn, 0, cy);
+          ink(ctx, c.pink, Math.max(1, w * 0.012));
+          // Coquette bow perched at the heart dip + sparkles
+          ctx.save();
+          ctx.translate(0, cy - sOut * 0.54);
+          drawBow(ctx, w * 0.35, w * 0.35 / 1.35, c, "satin", true);
+          ctx.restore();
+          drawTallSparkle(ctx, -w * 0.4, -h * 0.32, w * 0.045, w * 0.065, c.accent);
+          drawTallSparkle(ctx, w * 0.4, h * 0.24, w * 0.04, w * 0.058, c.pink);
+        }
+      },
+      "oval-frame": {
+        name: "vintage cameo oval", group: "frames", aspect: 0.82, size: 0.36,
+        hole: (fx, fy) => Math.hypot(fx / 0.32, fy / 0.34) < 1,
+        draw: (ctx, w, h, c) => {
+          const rxOut = w * 0.42;
+          const ryOut = h * 0.415;
+          const rxIn = w * 0.31;
+          const ryIn = h * 0.325;
+          // Ornate baroque crest scrolls crowning top & bottom
+          const crest = sampleBezierChain([
+            [w * 0.02, -ryOut, w * 0.14, -h * 0.5, w * 0.26, -h * 0.47, w * 0.27, -ryOut * 0.86],
+            [w * 0.27, -ryOut * 0.86, w * 0.28, -ryOut * 0.78, w * 0.2, -ryOut * 0.78, w * 0.21, -ryOut * 0.86]
+          ], 20);
+          [1, -1].forEach((sy) => [1, -1].forEach((sx) => {
+            ctx.save();
+            ctx.scale(sx, sy);
+            drawCalligraphyStroke(ctx, crest, w * 0.028, "#fffefb", { halo: w * 0.025 });
+            drawCalligraphyStroke(ctx, crest, w * 0.028, c.accent, { minFrac: 0.2, finialEnd: w * 0.016 });
+            drawTeardrop(ctx, w * 0.15, -ryOut * 1.03, w * 0.09, w * 0.032, -0.35, c.greenMid);
+            ctx.restore();
+          }));
+          // White die-cut oval outer border + polka-dot pastel oval mat
+          const haloRing = () => {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rxOut + w * 0.028, ryOut + w * 0.028, 0, 0, Math.PI * 2);
+            ctx.moveTo(rxIn, 0);
+            ctx.ellipse(0, 0, rxIn, ryIn, 0, 0, Math.PI * 2);
+          };
+          withClip(ctx, haloRing, () => {
+            ctx.fillStyle = "#fffefb";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }, "evenodd");
+          const bodyRing = () => {
+            ctx.beginPath();
+            ctx.ellipse(0, 0, rxOut, ryOut, 0, 0, Math.PI * 2);
+            ctx.moveTo(rxIn, 0);
+            ctx.ellipse(0, 0, rxIn, ryIn, 0, 0, Math.PI * 2);
+          };
+          withClip(ctx, bodyRing, () => fillPolka(ctx, w, h, c.accentSoft, c.cream, w * 0.072, w * 0.014), "evenodd");
+          // Double filigree outlines
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rxOut, ryOut, 0, 0, Math.PI * 2);
+          ink(ctx, c.accent, Math.max(1.2, w * 0.018));
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rxIn, ryIn, 0, 0, Math.PI * 2);
+          ink(ctx, c.accent, Math.max(1, w * 0.014));
+          // Arc-length-even pearl halo around the oval window
+          const ovalPts = [];
+          for (let i = 0; i <= 80; i++) {
+            const a = (i / 80) * Math.PI * 2;
+            ovalPts.push([Math.cos(a) * (rxIn + w * 0.055), Math.sin(a) * (ryIn + h * 0.045)]);
+          }
+          resampleByArcLength(ovalPts, 24, true).forEach(({ x, y }) => drawPearl(ctx, x, y, w * 0.022, c));
+          // Top bow medallion + bottom pearl teardrop
+          ctx.save();
+          ctx.translate(0, -ryOut * 0.96);
+          drawBow(ctx, w * 0.36, w * 0.36 / 1.35, c, "gingham", true);
+          ctx.restore();
+          drawTallSparkle(ctx, 0, ryOut * 1.04, w * 0.055, w * 0.08, c.pink);
+        }
+      },
+      "filmstrip-frame": {
+        name: "retro filmstrip", group: "frames", aspect: 0.9, size: 0.35,
+        hole: (fx, fy) => Math.abs(fx) < 0.31 && Math.abs(fy) < 0.37,
+        draw: (ctx, w, h, c) => {
+          const fw = w * 0.92;
+          const fh = h * 0.94;
+          const mx = fw * 0.165;
+          const my = fh * 0.11;
+          const win = [-fw / 2 + mx, -fh / 2 + my, fw - mx * 2, fh - my * 2];
+          // Film base + sprocket holes punched cleanly via even-odd clip
+          const traceFilm = () => {
+            ctx.beginPath();
+            traceRoundRect(ctx, -fw / 2, -fh / 2, fw, fh, w * 0.025);
+            ctx.rect(...win);
+            const nHoles = 7;
+            const sw = mx * 0.52;
+            const sh = (fh * 0.84) / (nHoles * 1.65);
+            const step = (fh * 0.84) / nHoles;
+            for (let i = 0; i < nHoles; i++) {
+              const y = -fh * 0.42 + step * (i + 0.5) - sh / 2;
+              traceRoundRect(ctx, -fw / 2 + mx * 0.24, y, sw, sh, sw * 0.22);
+              traceRoundRect(ctx, fw / 2 - mx * 0.76, y, sw, sh, sw * 0.22);
+            }
+          };
+          // Crisp white sticker outline ONLY on the outer edge (keeps window + sprocket holes 100% see-through!)
+          ctx.beginPath();
+          traceRoundRect(ctx, -fw / 2, -fh / 2, fw, fh, w * 0.025);
+          ink(ctx, "#fffefb", Math.max(2.5, w * 0.036));
+          withClip(ctx, traceFilm, () => {
+            ctx.fillStyle = c.cocoa;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            // Warm subtle film grain stripes along sprocket rails
+            ctx.fillStyle = hexToRgba(c.accent, 0.14);
+            ctx.fillRect(-fw / 2, -fh / 2, mx, fh);
+            ctx.fillRect(fw / 2 - mx, -fh / 2, mx, fh);
+          }, "evenodd");
+          // Crisp cream film markings & frame numbers
+          ctx.strokeStyle = hexToRgba(c.cream, 0.55);
+          ctx.lineWidth = Math.max(0.9, w * 0.01);
+          ctx.strokeRect(win[0] - w * 0.012, win[1] - w * 0.012, win[2] + w * 0.024, win[3] + w * 0.024);
+          ctx.save();
+          ctx.fillStyle = c.accentSoft;
+          ctx.font = `700 ${Math.max(6, Math.round(w * 0.062))}px ${BEAD_FONT}`;
+          ctx.textBaseline = "middle";
+          ctx.textAlign = "left";
+          ctx.fillText("◀ 25A", -fw / 2 + mx, -fh / 2 + my * 0.52);
+          ctx.textAlign = "right";
+          ctx.fillText("COZY FILM ♡", fw / 2 - mx, -fh / 2 + my * 0.52);
+          ctx.textAlign = "center";
+          ctx.fillStyle = c.pinkSoft;
+          ctx.fillText("★  12 • 25  ★", 0, fh / 2 - my * 0.52);
+          ctx.restore();
+          // Mini translucent washi tape tab at top-left
+          ctx.save();
+          ctx.translate(-fw * 0.26, -fh / 2 + h * 0.01);
+          ctx.rotate(-0.22);
+          drawWashi(ctx, w * 0.34, w * 0.1, c, "clear-pink", 53);
+          ctx.restore();
+        }
+      },
+      "ticket-frame": {
+        name: "vintage ticket frame", group: "frames", aspect: 1.38, size: 0.38,
+        hole: (fx, fy) => fx > -0.38 && fx < 0.22 && Math.abs(fy) < 0.31,
+        draw: (ctx, w, h, c) => {
+          const tw = w * 0.94;
+          const th = h * 0.9;
+          const nr = th * 0.13;
+          const stubX = tw * 0.28;
+          const win = [-tw * 0.41, -th * 0.34, tw * 0.63, th * 0.68];
+          const traceTicket = () => {
+            ctx.beginPath();
+            ctx.moveTo(-tw / 2 + nr, -th / 2);
+            ctx.lineTo(tw / 2 - nr, -th / 2);
+            ctx.arc(tw / 2, -th / 2, nr, Math.PI, Math.PI / 2, true);
+            ctx.lineTo(tw / 2, th / 2 - nr);
+            ctx.arc(tw / 2, th / 2, nr, -Math.PI / 2, Math.PI, true);
+            ctx.lineTo(-tw / 2 + nr, th / 2);
+            ctx.arc(-tw / 2, th / 2, nr, 0, -Math.PI / 2, true);
+            ctx.lineTo(-tw / 2, -th / 2 + nr);
+            ctx.arc(-tw / 2, -th / 2, nr, Math.PI / 2, 0, true);
+            ctx.closePath();
+          };
+          const ticketWithHole = () => {
+            traceTicket();
+            ctx.rect(...win);
+          };
+          withClip(ctx, ticketWithHole, () => {
+            ctx.fillStyle = c.cream;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            // Colored stub section on the right
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(stubX, -th, tw, th * 2);
+            ctx.clip();
+            fillPolka(ctx, w, h, c.pinkSoft, c.cream, th * 0.13, th * 0.025);
+            ctx.restore();
+          }, "evenodd");
+          traceTicket();
+          ink(ctx, c.accent, Math.max(1.2, th * 0.022));
+          // Inner frame lines + perforated tear line
+          ctx.strokeStyle = hexToRgba(c.accent, 0.55);
+          ctx.lineWidth = Math.max(0.9, th * 0.012);
+          ctx.strokeRect(...win);
+          ctx.beginPath();
+          ctx.moveTo(stubX, -th * 0.46);
+          ctx.lineTo(stubX, th * 0.46);
+          ctx.setLineDash([th * 0.055, th * 0.045]);
+          ink(ctx, c.accent, Math.max(1, th * 0.016));
+          ctx.setLineDash([]);
+          // Micro ticket labels on the right stub
+          ctx.save();
+          ctx.translate(stubX + (tw / 2 - stubX) * 0.5, 0);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = c.cocoa;
+          ctx.font = `700 ${Math.max(6, Math.round(th * 0.115))}px ${BEAD_FONT}`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("ADMIT ONE", 0, -th * 0.055);
+          ctx.fillStyle = c.pink;
+          ctx.font = `700 ${Math.max(5, Math.round(th * 0.095))}px ${BEAD_FONT}`;
+          ctx.fillText("★ 1225 ★", 0, th * 0.065);
+          ctx.restore();
+          // Tiny heart stamp on bottom-left corner
+          traceHeart(ctx, th * 0.065, -tw * 0.44, th * 0.34);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+        }
+      },
+      "window-frame": {
+        name: "kawaii memo window", group: "frames", aspect: 0.94, size: 0.35,
+        hole: (fx, fy) => Math.abs(fx) < 0.39 && fy > -0.25 && fy < 0.39,
+        draw: (ctx, w, h, c) => {
+          const bw = w * 0.92;
+          const bh = h * 0.92;
+          const rad = w * 0.065;
+          const barH = bh * 0.19;
+          const m = bw * 0.065;
+          const win = [-bw / 2 + m, -bh / 2 + barH + m * 0.65, bw - m * 2, bh - barH - m * 1.65];
+          const framePath = () => {
+            ctx.beginPath();
+            traceRoundRect(ctx, -bw / 2, -bh / 2, bw, bh, rad);
+            ctx.rect(...win);
+          };
+          withClip(ctx, framePath, () => {
+            ctx.fillStyle = "#fffdf9";
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            // Pastel gingham title bar across the top
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(-bw / 2, -bh / 2, bw, barH);
+            ctx.clip();
+            fillGingham(ctx, w, h, c.pinkSoft, hexToRgba(c.pink, 0.35), hexToRgba(c.cream, 0.6), w * 0.045);
+            ctx.restore();
+          }, "evenodd");
+          // Crisp pastel outer border & title bar divider
+          ctx.beginPath();
+          traceRoundRect(ctx, -bw / 2, -bh / 2, bw, bh, rad);
+          ink(ctx, c.pink, Math.max(1.3, w * 0.02));
+          ctx.beginPath();
+          ctx.moveTo(-bw / 2, -bh / 2 + barH);
+          ctx.lineTo(bw / 2, -bh / 2 + barH);
+          ink(ctx, c.pink, Math.max(1.1, w * 0.016));
+          ctx.strokeStyle = hexToRgba(c.pink, 0.65);
+          ctx.lineWidth = Math.max(1, w * 0.013);
+          ctx.strokeRect(...win);
+          // Cute titlebar heart + label + 3 pastel window buttons
+          const ty = -bh / 2 + barH * 0.52;
+          traceHeart(ctx, w * 0.045, -bw * 0.38, ty);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          ctx.save();
+          ctx.fillStyle = c.cocoa;
+          ctx.font = `700 ${Math.max(6, Math.round(w * 0.075))}px ${BEAD_FONT}`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText("cute.jpg", -bw * 0.3, ty + w * 0.005);
+          ctx.restore();
+          [[bw * 0.21, c.greenSoft], [bw * 0.3, c.accentSoft], [bw * 0.39, c.pinkMid]].forEach(([bx, col]) => {
+            fillDot(ctx, bx, ty, w * 0.032, col);
+            ctx.beginPath();
+            traceCircle(ctx, bx, ty, w * 0.032);
+            ink(ctx, c.pink, Math.max(0.8, w * 0.009));
+          });
+          drawTallSparkle(ctx, bw * 0.43, bh * 0.42, w * 0.04, w * 0.058, c.accent);
+        }
+      },
       "photo-corner": {
-        name: "photo corner", group: "frames", aspect: 1, size: 0.1,
+        name: "lace photo corner", group: "frames", aspect: 1, size: 0.12,
         draw: (ctx, w, h, c) => {
           ctx.save();
-          ctx.scale(0.85, 0.85);
-          const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [-w / 2, h / 2]];
-          dieCut(ctx, () => tracePolygon(ctx, pts), w * 0.05, c);
-          withClip(ctx, () => tracePolygon(ctx, pts), () =>
-            fillGingham(ctx, w, h, c.accent, hexToRgba("#ffffff", 0.3), hexToRgba("#ffffff", 0.22), Math.max(2, w * 0.09))
+          ctx.scale(0.86, 0.86);
+          // Crisp 90° top & left edges with scalloped diagonal pocket edge
+          const nScallops = 5;
+          const inset = w * 0.09;
+          const x0 = w / 2 - inset;
+          const y0 = -h / 2;
+          const x1 = -w / 2;
+          const y1 = h / 2 - inset;
+          const diagTrace = () => {
+            ctx.beginPath();
+            ctx.moveTo(-w / 2, -h / 2);
+            ctx.lineTo(x0, y0);
+            for (let i = 0; i < nScallops; i++) {
+              const t = (i + 0.5) / nScallops;
+              const cx = x0 + (x1 - x0) * t;
+              const cy = y0 + (y1 - y0) * t;
+              const r = (Math.hypot(x1 - x0, y1 - y0) / nScallops) * 0.52;
+              ctx.arc(cx, cy, r, -Math.PI / 4, Math.PI * 0.75, false);
+            }
+            ctx.lineTo(x1, y1);
+            ctx.closePath();
+          };
+          dieCut(ctx, diagTrace, w * 0.045, c);
+          withClip(ctx, diagTrace, () =>
+            fillGingham(ctx, w, h, c.accent, hexToRgba("#ffffff", 0.32), hexToRgba("#ffffff", 0.22), Math.max(2, w * 0.085))
           );
+          // Stitched inner diagonal & pearl + heart stud
           ctx.beginPath();
-          ctx.moveTo(w * 0.3, -h * 0.4);
-          ctx.lineTo(-w * 0.4, h * 0.3);
-          ctx.setLineDash([w * 0.07, w * 0.05]);
-          ink(ctx, "rgba(255, 255, 255, 0.95)", Math.max(1, w * 0.03));
+          ctx.moveTo(w * 0.28, -h * 0.42);
+          ctx.lineTo(-w * 0.42, h * 0.28);
+          ctx.setLineDash([w * 0.065, w * 0.048]);
+          ink(ctx, "rgba(255, 255, 255, 0.95)", Math.max(1, w * 0.028));
           ctx.setLineDash([]);
-          traceHeart(ctx, w * 0.1, -w * 0.24, -h * 0.26);
-          ctx.fillStyle = c.pinkSoft;
+          diagTrace();
+          ink(ctx, c.accent, Math.max(1, w * 0.02));
+          drawPearl(ctx, -w * 0.25, -h * 0.25, w * 0.095, c);
+          traceHeart(ctx, w * 0.06, -w * 0.25, -h * 0.245);
+          ctx.fillStyle = c.pink;
           ctx.fill();
           ctx.restore();
         }
       },
       "paper-clip": {
-        name: "bow paper clip", group: "frames", aspect: 0.5, size: 0.17,
+        name: "coquette bow clip", group: "frames", aspect: 0.54, size: 0.19,
         draw: (ctx, w, h, c) => {
-          const cw = w * 0.76;
+          const cw = w * 0.74;
           const tracePath = () => {
             ctx.beginPath();
-            ctx.moveTo(cw * 0.08, h * 0.05);
-            ctx.lineTo(cw * 0.08, -h * 0.25);
-            ctx.arc(-cw * 0.07, -h * 0.25, cw * 0.15, 0, Math.PI, true);
-            ctx.lineTo(-cw * 0.22, h * 0.3);
-            ctx.arc(cw * 0.04, h * 0.3, cw * 0.26, Math.PI, 0, true);
-            ctx.lineTo(cw * 0.3, -h * 0.32);
-            ctx.arc(-cw * 0.03, -h * 0.32, cw * 0.33, 0, Math.PI, true);
-            ctx.lineTo(-cw * 0.36, h * 0.12);
+            ctx.moveTo(cw * 0.08, h * 0.08);
+            ctx.lineTo(cw * 0.08, -h * 0.22);
+            ctx.arc(-cw * 0.07, -h * 0.22, cw * 0.15, 0, Math.PI, true);
+            ctx.lineTo(-cw * 0.22, h * 0.31);
+            ctx.arc(cw * 0.04, h * 0.31, cw * 0.26, Math.PI, 0, true);
+            ctx.lineTo(cw * 0.3, -h * 0.3);
+            ctx.arc(-cw * 0.03, -h * 0.3, cw * 0.33, 0, Math.PI, true);
+            ctx.lineTo(-cw * 0.36, h * 0.14);
           };
-          const lw = Math.max(1.5, cw * 0.1);
-          dieCutLine(ctx, tracePath, lw, lw * 0.7, c);
-          shinyStroke(ctx, tracePath, c.accentMid, lw);
+          const lw = Math.max(1.6, cw * 0.115);
+          dieCutLine(ctx, tracePath, lw, lw * 0.65, c);
+          // Smooth metallic/enamel rose-gold wire with clean continuous sheen
+          tracePath();
+          ink(ctx, c.accent, lw);
+          tracePath();
+          ink(ctx, hexToRgba("#ffffff", 0.45), Math.max(0.8, lw * 0.26));
+          // Lush coquette bow at top + tiny pearl drop
           ctx.save();
-          ctx.translate(0, -h * 0.38);
-          drawBow(ctx, w * 0.92, w * 0.92 / 1.35, c, "gingham");
+          ctx.translate(0, -h * 0.34);
+          drawBow(ctx, w * 0.92, w * 0.92 / 1.35, c, "gingham", true);
+          drawPearl(ctx, 0, h * 0.01, w * 0.075, c);
           ctx.restore();
         }
       },
@@ -3511,7 +4363,9 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.beginPath();
             puffs.forEach(([x, y, r]) => traceCircle(ctx, x, y, r));
           };
-          dieCut(ctx, trace, h * 0.05, c);
+          dieCut(ctx, trace, h * 0.065, c);
+          trace();
+          ink(ctx, hexToRgba(c.pink, 0.55), Math.max(1.2, h * 0.045));
           withClip(ctx, trace, () => {
             fillPolka(ctx, w, h, "#fffefb", hexToRgba(c.accentSoft, 0.9), h * 0.12, h * 0.02);
             ctx.fillStyle = hexToRgba(c.pinkSoft, 0.7);
