@@ -331,6 +331,14 @@ const THEMES = {
     snow: ["#ffffff", "#fff4e6", "#ffe1e4", "#effad0"],
     seed: { main: "#e87234", secondary: "#a8d848", accent: "#f06d88" }
   },
+  "blood-moon": {
+    label: "blood moon",
+    fruit: "🐺",
+    editionText: "werewolf × gothic romantasy edition",
+    footerText: "bound by moonlight, fangs & forbidden love 🥀",
+    snow: ["#f486a0", "#d9ad68", "#d94b6b", "#b89ce6"],
+    seed: { main: "#b8324f", secondary: "#7e60b0", accent: "#d9ad68" }
+  },
   custom: {
     label: "custom",
     fruit: "★",
@@ -444,6 +452,31 @@ class CozyAudioEngine {
     [587.33, 739.99, 880.0, 1174.66].forEach((n, i) => {
       this.playTone(n, 0.22, "sine", 0.08, i * 0.06);
     });
+  }
+
+  // Mystical gothic minor harp + soft distant wolf-howl glide for Blood Moon mode
+  playMoonHowl() {
+    if (!this.sfxEnabled) return;
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime;
+    // Enchanted D-minor / Phrygian arpeggio
+    [293.66, 349.23, 440.0, 554.37, 587.33].forEach((n, i) => {
+      this.playTone(n, 0.36, "triangle", 0.075, i * 0.065);
+    });
+    // Ethereal soft howling glide
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(310, now + 0.14);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.48);
+    osc.frequency.exponentialRampToValueAtTime(390, now + 0.88);
+    gain.gain.setValueAtTime(0.0001, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.36);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.92);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + 0.14);
+    osc.stop(now + 0.95);
   }
 
   setDockPlaying(on) {
@@ -614,16 +647,22 @@ class PixelSnow {
   initFlakes() {
     const count = Math.min(60, Math.max(28, Math.floor(this.width / 22)));
     const colors = ["#ffffff", "#fffdf6", "#ffe3ec", "#e5f4d6"];
-    this.flakes = Array.from({ length: count }, () => ({
+    this.mode = "snow";
+    this.flakes = Array.from({ length: count }, (_, idx) => ({
       x: Math.random() * this.width,
       y: Math.random() * this.height,
       size: Math.random() > 0.72 ? 6 : 4,
       speedY: 0.45 + Math.random() * 0.9,
       drift: (Math.random() - 0.5) * 0.45,
       phase: Math.random() * Math.PI * 2,
-      isSparkle: Math.random() > 0.8,
+      isBat: idx % 7 === 0,
+      isSparkle: Math.random() > 0.75,
       color: colors[Math.floor(Math.random() * colors.length)]
     }));
+  }
+
+  setMode(mode) {
+    this.mode = mode === "blood-moon" ? "blood-moon" : "snow";
   }
 
   setEnabled(on) {
@@ -635,7 +674,31 @@ class PixelSnow {
     this.ctx.clearRect(0, 0, this.width, this.height);
 
     if (this.enabled) {
+      const gothic = this.mode === "blood-moon";
       for (const f of this.flakes) {
+        if (gothic && f.isBat) {
+          // Tiny silhouetted pixel bats gliding across the moonlit screen
+          f.x += (f.drift >= 0 ? 0.65 : -0.65) + Math.sin(f.phase * 1.4) * 0.4;
+          f.y += Math.sin(f.phase * 2.2) * 0.45;
+          f.phase += 0.04;
+          if (f.x > this.width + 18) f.x = -18;
+          if (f.x < -18) f.x = this.width + 18;
+          if (f.y > this.height + 18) f.y = -18;
+          if (f.y < -18) f.y = this.height + 18;
+
+          const px = Math.round(f.x);
+          const py = Math.round(f.y);
+          const flap = Math.sin(f.phase * 3.5) > 0 ? -2 : 2;
+          this.ctx.fillStyle = "rgba(217, 173, 104, 0.75)";
+          this.ctx.fillRect(px - 2, py - 1, 4, 3);
+          this.ctx.fillStyle = "rgba(184, 50, 79, 0.85)";
+          this.ctx.fillRect(px - 6, py + flap - 1, 4, 2);
+          this.ctx.fillRect(px + 2, py + flap - 1, 4, 2);
+          this.ctx.fillRect(px - 8, py + flap, 2, 2);
+          this.ctx.fillRect(px + 6, py + flap, 2, 2);
+          continue;
+        }
+
         f.y += f.speedY;
         f.phase += 0.015;
         f.x += f.drift + Math.sin(f.phase) * 0.35;
@@ -650,7 +713,13 @@ class PixelSnow {
         this.ctx.fillStyle = f.color;
         const px = Math.round(f.x);
         const py = Math.round(f.y);
-        this.ctx.fillRect(px, py, f.size, f.size);
+        if (gothic && f.isSparkle) {
+          // Tiny twinkling gold/rose stardust cross
+          this.ctx.fillRect(px, py - 2, 2, 6);
+          this.ctx.fillRect(px - 2, py, 6, 2);
+        } else {
+          this.ctx.fillRect(px, py, f.size, gothic ? Math.max(3, f.size - 1) : f.size);
+        }
       }
     }
 
@@ -1587,22 +1656,91 @@ document.addEventListener("DOMContentLoaded", () => {
     if (pickAccent) pickAccent.value = colors.accent;
   };
 
+  const secretMoonBtn = document.getElementById("secret-moon-btn");
+  const bloodMoonVeil = document.getElementById("blood-moon-veil");
+  const secretMoonToast = document.getElementById("secret-moon-toast");
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+  let bloodMoonUnlocked = false;
+  let lastDaylightTheme = GIFT_CONFIG.defaultTheme;
+  try {
+    bloodMoonUnlocked = localStorage.getItem("gift-blood-moon-unlocked") === "1";
+    const storedDaylight = localStorage.getItem("gift-daylight-theme");
+    if (storedDaylight && storedDaylight !== "blood-moon") lastDaylightTheme = storedDaylight;
+  } catch (e) {}
+
+  let moonToastTimer = null;
+  const showMoonToast = (msg) => {
+    if (!secretMoonToast) return;
+    secretMoonToast.textContent = msg;
+    secretMoonToast.hidden = false;
+    requestAnimationFrame(() => secretMoonToast.classList.add("is-show"));
+    clearTimeout(moonToastTimer);
+    moonToastTimer = setTimeout(() => {
+      secretMoonToast.classList.remove("is-show");
+      setTimeout(() => {
+        if (!secretMoonToast.classList.contains("is-show")) secretMoonToast.hidden = true;
+      }, 260);
+    }, 2800);
+  };
+
+  const flashBloodMoonVeil = () => {
+    if (!bloodMoonVeil || snow.reducedMotion) return;
+    bloodMoonVeil.classList.add("is-flash");
+    setTimeout(() => bloodMoonVeil.classList.remove("is-flash"), 360);
+  };
+
+  const applyRomantasyFlavor = (isGothic) => {
+    const startBadge = document.querySelector(".start-card__ribbon .pixel-badge");
+    const startEyebrow = document.getElementById("start-eyebrow");
+    const startTitle = document.getElementById("start-title");
+    const startSubtitle = document.getElementById("start-subtitle");
+    const startBtnLabel = document.querySelector("#press-start-btn span:nth-child(2)");
+    const addressEl = document.getElementById("address-text");
+    const footerRight = document.getElementById("footer-right");
+
+    if (startBadge) startBadge.textContent = isGothic ? "☾ FORBIDDEN CHAPTER • SECRET SANTA ☾" : "★ SECRET SANTA SPECIAL ★";
+    if (startEyebrow) startEyebrow.textContent = isGothic ? "a moonlit romantasy secret santa tale for you" : GIFT_CONFIG.startEyebrow;
+    if (startTitle) startTitle.textContent = isGothic ? "BLOOD MOON NOEL" : GIFT_CONFIG.startTitle;
+    if (startSubtitle) {
+      startSubtitle.textContent = isGothic
+        ? "enter the forbidden chapter: fangs, spells, characters & playlist…"
+        : GIFT_CONFIG.startSubtitle;
+    }
+    if (startBtnLabel) startBtnLabel.textContent = isGothic ? "ENTER THE NIGHT" : "PRESS START";
+    if (addressEl) addressEl.textContent = isGothic ? "blood-moon/jackjack" : "merry-christmas/jackjack";
+    if (footerRight) footerRight.textContent = isGothic ? "howl at the moon, jackjack! 🐺" : "merry christmas jackjack!";
+    if (themeColorMeta) themeColorMeta.setAttribute("content", isGothic ? "#120b16" : "#e4e3ad");
+
+    if (secretMoonBtn) {
+      secretMoonBtn.setAttribute("aria-pressed", String(isGothic));
+      secretMoonBtn.title = isGothic ? "Return to cozy daylight ☀" : "psst… howl at the moon? ☾";
+      secretMoonBtn.setAttribute("aria-label", isGothic ? "Return to cozy daylight theme" : "Unlock secret Blood Moon romantasy theme");
+      const glyph = secretMoonBtn.querySelector(".secret-moon-btn__glyph");
+      if (glyph) glyph.textContent = isGothic ? "🐺" : "☾";
+    }
+  };
+
   const renderThemePills = () => {
     if (!themePresetsWrap) return;
     themePresetsWrap.innerHTML = "";
 
-    // 2 permanent default themes (no remove button!)
+    // 2 permanent default themes (+ secret Blood Moon once discovered!)
     const defaults = [
       { key: "citrus-sherbet", label: "🍊 Citrus Sherbet" },
       { key: "strawberry-matcha", label: "🍓 Strawberry Matcha" }
     ];
+    if (bloodMoonUnlocked || activeThemeKey === "blood-moon") {
+      defaults.push({ key: "blood-moon", label: "🐺 Blood Moon (Gothic)" });
+    }
     defaults.forEach((item) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `theme-preset-btn${activeThemeKey === item.key ? " is-active" : ""}`;
       btn.textContent = item.label;
       btn.addEventListener("click", () => {
-        audio.playBoop();
+        if (item.key === "blood-moon") audio.playMoonHowl();
+        else audio.playBoop();
         applyTheme(item.key);
       });
       themePresetsWrap.appendChild(btn);
@@ -1661,7 +1799,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const applyTheme = (key) => {
     const savedMatch = savedThemes.find((t) => t.id === key);
-    const isBuiltIn = key === "citrus-sherbet" || key === "strawberry-matcha";
+    const isBuiltIn = key === "citrus-sherbet" || key === "strawberry-matcha" || key === "blood-moon";
     const isLiveCustom = key === "custom";
 
     let safeKey = "citrus-sherbet";
@@ -1669,6 +1807,12 @@ document.addEventListener("DOMContentLoaded", () => {
     else if (savedMatch) safeKey = savedMatch.id;
 
     activeThemeKey = safeKey;
+    const isGothic = safeKey === "blood-moon";
+    if (isGothic) {
+      bloodMoonUnlocked = true;
+    } else {
+      lastDaylightTheme = safeKey;
+    }
 
     let label = "";
     let fruit = "★";
@@ -1712,18 +1856,43 @@ document.addEventListener("DOMContentLoaded", () => {
     startThemeBtn.querySelector(".pill-label").textContent = `theme: ${label}`;
     mainThemeBtn.title = `Theme: ${label} (click to customize)`;
 
+    snow.setMode(isGothic ? "blood-moon" : "snow");
     snow.flakes.forEach((f, i) => {
       f.color = snowColors[i % snowColors.length];
     });
+    applyRomantasyFlavor(isGothic);
 
     try {
       localStorage.setItem("gift-theme", safeKey);
+      if (bloodMoonUnlocked) localStorage.setItem("gift-blood-moon-unlocked", "1");
+      if (!isGothic) localStorage.setItem("gift-daylight-theme", lastDaylightTheme);
       saveThemesToStorage();
     } catch (e) {}
 
     renderThemePills();
     onThemeUpdated(safeKey);
   };
+
+  if (secretMoonBtn) {
+    secretMoonBtn.addEventListener("click", () => {
+      const enteringGothic = activeThemeKey !== "blood-moon";
+      flashBloodMoonVeil();
+      if (enteringGothic) {
+        const firstTime = !bloodMoonUnlocked;
+        audio.playMoonHowl();
+        applyTheme("blood-moon");
+        showMoonToast(
+          firstTime
+            ? "☾ secret unlocked: blood moon romantasy + gothic shapes! 🐺🥀"
+            : "☾ blood moon rising… welcome back to the night 🐺🥀"
+        );
+      } else {
+        audio.playStartChime();
+        applyTheme(lastDaylightTheme || GIFT_CONFIG.defaultTheme);
+        showMoonToast("☀ returning to cozy daylight…");
+      }
+    });
+  }
 
   const openThemeModal = () => {
     audio.playClick();
@@ -1793,7 +1962,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initialTheme = localStorage.getItem("gift-theme") || initialTheme;
   } catch (e) {}
   const urlTheme = new URLSearchParams(window.location.search).get("theme");
-  if (urlTheme && (urlTheme === "citrus-sherbet" || urlTheme === "strawberry-matcha")) {
+  if (urlTheme && (urlTheme === "citrus-sherbet" || urlTheme === "strawberry-matcha" || urlTheme === "blood-moon")) {
     initialTheme = urlTheme;
   }
   applyTheme(initialTheme);
@@ -2031,6 +2200,25 @@ document.addEventListener("DOMContentLoaded", () => {
         cocoa: "#6b4e3d",
         cocoaSoft: "#967764",
         badgeText: "STRAWBERRY × MATCHA ★"
+      },
+      "blood-moon": {
+        bg: "#160d1c",
+        plaid1: "rgba(176, 40, 74, 0.3)",
+        plaid2: "rgba(116, 82, 168, 0.28)",
+        ginghamBase: "#351526",
+        ginghamStripe: "rgba(196, 56, 88, 0.42)",
+        accent: "#b52b4c",
+        accentSoft: "#421b2c",
+        pink: "#d94b6b",
+        pinkSoft: "#4a1f32",
+        lime: "#9d7ed4",
+        limeSoft: "#2d1f42",
+        limeDeep: "#8a68c4",
+        gold: "#e3b566",
+        cream: "#f8ede3",
+        cocoa: "#381829",
+        cocoaSoft: "#73425a",
+        badgeText: "BLOOD MOON × ROMANTASY ☾"
       }
     };
 
@@ -2179,6 +2367,7 @@ document.addEventListener("DOMContentLoaded", () => {
         greenSoft: mixWithWhite(green, 0.58),
         greenMid: mixWithWhite(green, 0.26),
         butter: mixWithWhite(accent, 0.66),
+        gold: toHex(pal.gold, mixWithWhite(accent, 0.22)),
         cream: toHex(pal.cream, "#fffdf6"),
         cocoa: toHex(pal.cocoa, "#6b4e3d"),
         cocoaSoft: toHex(pal.cocoaSoft, "#967764")
@@ -5373,6 +5562,349 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => drawPixelBubble(ctx, w, h, c, "LOVE", c.greenSoft, c.cocoa)
       },
 
+      // ----- secret gothic / werewolf / romantasy shapes (unlocked via Blood Moon ☾) -----
+      "wolf-moon": {
+        name: "werewolf & blood moon", group: "gothic", aspect: 1, size: 0.26,
+        draw: (ctx, w, h, c) => {
+          const R = w * 0.41;
+          // Glowing crimson/gold full moon disc with delicate crater & misty ring
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.02, R);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.02, R);
+          ink(ctx, c.gold, Math.max(1.2, w * 0.022));
+          fillDot(ctx, -w * 0.14, -h * 0.16, w * 0.08, hexToRgba(c.cream, 0.2));
+          fillDot(ctx, w * 0.18, -h * 0.1, w * 0.055, hexToRgba(c.cream, 0.18));
+          // Howling werewolf silhouette perched on a craggy ridge inside the moon
+          withClip(ctx, () => {
+            ctx.beginPath();
+            traceCircle(ctx, 0, -h * 0.02, R);
+          }, () => {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.45, h * 0.42);
+            ctx.lineTo(-w * 0.45, h * 0.22);
+            ctx.quadraticCurveTo(-w * 0.22, h * 0.14, -w * 0.08, h * 0.18);
+            // Wolf back & haunches rising to howling head
+            ctx.bezierCurveTo(-w * 0.06, h * 0.02, -w * 0.02, -h * 0.08, w * 0.04, -h * 0.15);
+            // Pointed wolf ears
+            ctx.lineTo(w * 0.04, -h * 0.24);
+            ctx.lineTo(w * 0.09, -h * 0.18);
+            ctx.lineTo(w * 0.12, -h * 0.26);
+            ctx.lineTo(w * 0.15, -h * 0.17);
+            // Upward-tilted howling muzzle
+            ctx.lineTo(w * 0.26, -h * 0.28);
+            ctx.lineTo(w * 0.28, -h * 0.23);
+            ctx.lineTo(w * 0.2, -h * 0.13);
+            // Open lower jaw + furry ruff chest
+            ctx.lineTo(w * 0.25, -h * 0.11);
+            ctx.lineTo(w * 0.16, -h * 0.04);
+            ctx.quadraticCurveTo(w * 0.18, h * 0.08, w * 0.14, h * 0.18);
+            ctx.quadraticCurveTo(w * 0.28, h * 0.18, w * 0.46, h * 0.28);
+            ctx.lineTo(w * 0.46, h * 0.44);
+            ctx.closePath();
+            ctx.fillStyle = c.cocoa;
+            ctx.fill();
+          });
+          // Delicate moonlit stars around the halo
+          drawTallSparkle(ctx, -w * 0.36, -h * 0.34, w * 0.06, w * 0.09, c.gold);
+          drawTallSparkle(ctx, w * 0.38, -h * 0.3, w * 0.045, w * 0.068, c.cream);
+          fillDot(ctx, -w * 0.24, -h * 0.42, w * 0.022, c.gold);
+        }
+      },
+      "gothic-rose": {
+        name: "thorned velvet rose", group: "gothic", aspect: 0.9, size: 0.22,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.2, w * 0.032);
+          // Curling thorny stem
+          const stem = sampleBezierChain([[0, -h * 0.02, -w * 0.12, h * 0.16, w * 0.1, h * 0.32, -w * 0.04, h * 0.45]], 20);
+          drawCalligraphyStroke(ctx, stem, w * 0.036, c.cocoa, { minFrac: 0.55 });
+          // Little thorns along stem
+          [[-w * 0.04, h * 0.14, -2.5], [w * 0.04, h * 0.28, -0.5]].forEach(([tx, ty, ang]) => {
+            drawTeardrop(ctx, tx, ty, w * 0.11, w * 0.035, ang, c.cocoa);
+          });
+          // Dark gothic leaves
+          drawTeardrop(ctx, -w * 0.03, h * 0.18, w * 0.28, w * 0.1, -2.65, c.green, c.cocoa);
+          drawTeardrop(ctx, w * 0.03, h * 0.24, w * 0.26, w * 0.095, -0.45, c.green, c.cocoa);
+          // Layered velvet rose petals
+          const cy = -h * 0.16;
+          for (let i = 0; i < 6; i++) {
+            const a = (i / 6) * Math.PI * 2;
+            ctx.beginPath();
+            traceCircle(ctx, Math.cos(a) * w * 0.16, cy + Math.sin(a) * w * 0.14, w * 0.19);
+            ctx.fillStyle = c.pink;
+            ctx.fill();
+            ink(ctx, c.cocoa, lw * 0.85);
+          }
+          // Inner deeper rose spiral
+          fillDot(ctx, 0, cy, w * 0.19, c.accent);
+          ctx.beginPath();
+          traceCircle(ctx, 0, cy, w * 0.19);
+          ink(ctx, c.cocoa, lw * 0.85);
+          const swirl = [];
+          for (let i = 0; i <= 60; i++) {
+            const t = i / 60;
+            const a = t * Math.PI * 4.2;
+            const r = t * w * 0.16;
+            swirl.push([Math.cos(a) * r, cy + Math.sin(a) * r]);
+          }
+          strokePolyline(ctx, swirl);
+          ink(ctx, hexToRgba(c.cream, 0.72), Math.max(1, w * 0.022));
+          drawTallSparkle(ctx, w * 0.34, -h * 0.34, w * 0.055, w * 0.08, c.gold);
+        }
+      },
+      "romantasy-dagger": {
+        name: "jeweled dagger & rose", group: "gothic", aspect: 0.72, size: 0.27,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.1, w * 0.028);
+          // Gleaming silver/parchment double-edged blade
+          const blade = () => tracePolygon(ctx, [
+            [0, h * 0.46],
+            [-w * 0.13, -h * 0.08],
+            [0, -h * 0.12],
+            [w * 0.13, -h * 0.08]
+          ]);
+          blade();
+          ctx.fillStyle = c.cream;
+          ctx.fill();
+          // Darker steel half-facet down right side
+          tracePolygon(ctx, [[0, h * 0.46], [0, -h * 0.12], [w * 0.13, -h * 0.08]]);
+          ctx.fillStyle = hexToRgba(c.cocoaSoft, 0.32);
+          ctx.fill();
+          blade();
+          ink(ctx, c.cocoa, lw);
+          // Ornate gilded curved crossguard
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.38, -h * 0.14);
+          ctx.quadraticCurveTo(0, -h * 0.02, w * 0.38, -h * 0.14);
+          ctx.quadraticCurveTo(0, -h * 0.18, -w * 0.38, -h * 0.14);
+          ctx.closePath();
+          ctx.fillStyle = c.gold;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Wrapped velvet grip + gilded ruby pommel
+          roundRectPath(ctx, -w * 0.065, -h * 0.36, w * 0.13, h * 0.24, w * 0.04);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          fillDot(ctx, 0, -h * 0.4, w * 0.095, c.gold);
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.4, w * 0.095);
+          ink(ctx, c.cocoa, lw);
+          fillDot(ctx, 0, -h * 0.4, w * 0.048, c.accent);
+          // Tiny romantasy vine + crimson rose entwining the blade
+          const vine = sampleBezierChain([
+            [-w * 0.18, h * 0.04, w * 0.26, h * 0.1, -w * 0.24, h * 0.24, w * 0.16, h * 0.32]
+          ], 22);
+          drawCalligraphyStroke(ctx, vine, w * 0.028, c.green, { minFrac: 0.4 });
+          fillDot(ctx, -w * 0.14, h * 0.06, w * 0.11, c.pink);
+          ctx.beginPath();
+          traceCircle(ctx, -w * 0.14, h * 0.06, w * 0.11);
+          ink(ctx, c.cocoa, lw * 0.85);
+          fillDot(ctx, -w * 0.14, h * 0.06, w * 0.05, c.accent);
+          drawTallSparkle(ctx, w * 0.3, -h * 0.3, w * 0.06, w * 0.09, c.gold);
+        }
+      },
+      "gothic-bats": {
+        name: "midnight bat trio", group: "gothic", aspect: 1.55, size: 0.24,
+        draw: (ctx, w, h, c) => {
+          const drawBat = (cx, cy, s, rot, fillCol) => {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            // Center head + twin pointed ears
+            ctx.moveTo(0, -s * 0.2);
+            ctx.lineTo(s * 0.1, -s * 0.42);
+            ctx.lineTo(s * 0.18, -s * 0.22);
+            // Right scalloped bat wing
+            ctx.bezierCurveTo(s * 0.42, -s * 0.56, s * 0.84, -s * 0.42, s, -s * 0.08);
+            ctx.quadraticCurveTo(s * 0.72, -s * 0.04, s * 0.62, s * 0.22);
+            ctx.quadraticCurveTo(s * 0.42, s * 0.04, s * 0.26, s * 0.26);
+            ctx.quadraticCurveTo(s * 0.1, s * 0.14, 0, s * 0.36);
+            // Left scalloped bat wing
+            ctx.quadraticCurveTo(-s * 0.1, s * 0.14, -s * 0.26, s * 0.26);
+            ctx.quadraticCurveTo(-s * 0.42, s * 0.04, -s * 0.62, s * 0.22);
+            ctx.quadraticCurveTo(-s * 0.72, -s * 0.04, -s, -s * 0.08);
+            ctx.bezierCurveTo(-s * 0.84, -s * 0.42, -s * 0.42, -s * 0.56, -s * 0.18, -s * 0.22);
+            ctx.lineTo(-s * 0.1, -s * 0.42);
+            ctx.closePath();
+            ctx.fillStyle = fillCol;
+            ctx.fill();
+            ink(ctx, c.gold, Math.max(0.8, s * 0.045));
+            ctx.restore();
+          };
+          drawBat(-w * 0.24, -h * 0.16, w * 0.22, -0.18, c.cocoa);
+          drawBat(w * 0.24, -h * 0.08, w * 0.19, 0.22, c.pink);
+          drawBat(0, h * 0.2, w * 0.25, -0.06, c.cocoa);
+          drawTallSparkle(ctx, 0, -h * 0.32, w * 0.055, w * 0.085, c.gold);
+          drawTallSparkle(ctx, -w * 0.38, h * 0.22, w * 0.038, w * 0.055, c.pink);
+        }
+      },
+      "wolf-claws": {
+        name: "werewolf claw marks", group: "gothic", aspect: 1.15, size: 0.22,
+        draw: (ctx, w, h, c) => {
+          const slashes = [
+            [[-w * 0.36, -h * 0.34, -w * 0.12, -h * 0.18, w * 0.1, h * 0.06, w * 0.28, h * 0.38], 0.062],
+            [[-w * 0.14, -h * 0.42, w * 0.06, -h * 0.2, w * 0.24, h * 0.02, w * 0.4, h * 0.3], 0.072],
+            [[-w * 0.42, -h * 0.08, -w * 0.22, h * 0.08, -w * 0.04, h * 0.24, w * 0.1, h * 0.44], 0.052]
+          ];
+          slashes.forEach(([seg, wid]) => {
+            const pts = sampleBezierChain([seg], 24);
+            drawCalligraphyStroke(ctx, pts, w * wid, c.pink, {
+              minFrac: 0.04,
+              profile: (t) => Math.sin(t * Math.PI) * (1.15 - 0.55 * t)
+            });
+          });
+          drawTallSparkle(ctx, w * 0.32, -h * 0.32, w * 0.05, w * 0.075, c.gold);
+        }
+      },
+      "moon-phases": {
+        name: "lunar phase swash", group: "gothic", aspect: 3.4, size: 0.42,
+        draw: (ctx, w, h, c) => {
+          // Slender gold connecting filigree line
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.44, 0);
+          ctx.lineTo(w * 0.44, 0);
+          ink(ctx, c.gold, Math.max(1.1, h * 0.032));
+          const r = h * 0.22;
+          // Full moon in center
+          fillDot(ctx, 0, 0, r * 1.18, c.gold);
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, r * 1.18);
+          ink(ctx, c.cocoa, Math.max(1, h * 0.024));
+          drawTallSparkle(ctx, 0, 0, r * 0.55, r * 0.78, c.cream);
+          // Waxing & waning crescents flanking the full moon
+          const drawMoonPhase = (cx, shiftX, rad) => {
+            ctx.save();
+            ctx.beginPath();
+            traceCircle(ctx, cx, 0, rad);
+            ctx.fillStyle = c.cocoa;
+            ctx.fill();
+            ctx.clip();
+            ctx.beginPath();
+            ctx.rect(cx - rad * 2, -rad * 2, rad * 4, rad * 4);
+            traceCircle(ctx, cx + shiftX, 0, rad * 0.92);
+            ctx.clip("evenodd");
+            ctx.fillStyle = c.gold;
+            ctx.fillRect(cx - rad * 2, -rad * 2, rad * 4, rad * 4);
+            ctx.restore();
+            ctx.beginPath();
+            traceCircle(ctx, cx, 0, rad);
+            ink(ctx, c.gold, Math.max(0.9, h * 0.022));
+          };
+          drawMoonPhase(-w * 0.2, -r * 0.48, r * 0.92);
+          drawMoonPhase(w * 0.2, r * 0.48, r * 0.92);
+          drawMoonPhase(-w * 0.36, -r * 0.22, r * 0.72);
+          drawMoonPhase(w * 0.36, r * 0.22, r * 0.72);
+          drawTallSparkle(ctx, -w * 0.46, 0, h * 0.08, h * 0.12, c.pink);
+          drawTallSparkle(ctx, w * 0.46, 0, h * 0.08, h * 0.12, c.pink);
+          fillDot(ctx, -w * 0.1, -h * 0.28, h * 0.036, c.pink);
+          fillDot(ctx, w * 0.1, h * 0.28, h * 0.036, c.pink);
+        }
+      },
+      spellbook: {
+        name: "romantasy grimoire", group: "gothic", aspect: 0.86, size: 0.22,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.2, w * 0.032);
+          const bw = w * 0.78;
+          const bh = h * 0.84;
+          // Trailing velvet ribbon bookmark
+          tracePolygon(ctx, [[w * 0.08, bh * 0.36], [w * 0.2, bh * 0.36], [w * 0.2, h * 0.48], [w * 0.14, h * 0.41], [w * 0.08, h * 0.48]]);
+          ctx.fillStyle = c.pink;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw * 0.8);
+          // Cream page edges peeking at bottom/right
+          roundRectPath(ctx, -bw / 2 + w * 0.06, -bh / 2 + h * 0.04, bw, bh, w * 0.06);
+          ctx.fillStyle = c.cream;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Hardcover crimson/plum book cover
+          roundRectPath(ctx, -bw / 2, -bh / 2, bw, bh, w * 0.06);
+          ctx.fillStyle = c.cocoa;
+          ctx.fill();
+          ink(ctx, c.gold, lw);
+          // Spine band & gilded inner cover frame
+          ctx.fillStyle = c.pink;
+          ctx.fillRect(-bw / 2, -bh / 2 + h * 0.02, bw * 0.16, bh - h * 0.04);
+          ctx.strokeStyle = c.gold;
+          ctx.lineWidth = Math.max(1, w * 0.02);
+          ctx.strokeRect(-bw / 2 + bw * 0.22, -bh / 2 + bh * 0.1, bw * 0.68, bh * 0.8);
+          // Gilded crescent moon & sparkle emblem on cover
+          const cx = w * 0.06;
+          const cy = -h * 0.02;
+          ctx.save();
+          ctx.beginPath();
+          traceCircle(ctx, cx, cy, w * 0.14);
+          ctx.clip();
+          ctx.beginPath();
+          ctx.rect(-w, -h, w * 2, h * 2);
+          traceCircle(ctx, cx + w * 0.06, cy - h * 0.03, w * 0.12);
+          ctx.clip("evenodd");
+          ctx.fillStyle = c.gold;
+          ctx.fillRect(-w, -h, w * 2, h * 2);
+          ctx.restore();
+          drawTallSparkle(ctx, cx + w * 0.08, cy - h * 0.04, w * 0.055, w * 0.08, c.cream);
+        }
+      },
+      "gothic-frame": {
+        name: "gothic arch frame", group: "gothic", aspect: 0.78, size: 0.36,
+        hole: (fx, fy) => Math.abs(fx) < 0.33 && fy > -0.28 && fy < 0.37,
+        draw: (ctx, w, h, c) => {
+          // Pointed cathedral gothic window arch with filigree & crescent crest
+          const traceArch = (insetX, insetY) => {
+            const aw = w * (0.44 - insetX);
+            const topY = -h * (0.45 - insetY);
+            const springY = -h * (0.06 - insetY * 0.4);
+            const botY = h * (0.44 - insetY);
+            ctx.moveTo(0, topY);
+            ctx.quadraticCurveTo(aw * 0.92, topY + (springY - topY) * 0.35, aw, springY);
+            ctx.lineTo(aw, botY);
+            ctx.lineTo(-aw, botY);
+            ctx.lineTo(-aw, springY);
+            ctx.quadraticCurveTo(-aw * 0.92, topY + (springY - topY) * 0.35, 0, topY);
+            ctx.closePath();
+          };
+          const ring = () => {
+            ctx.beginPath();
+            traceArch(0, 0);
+            traceArch(0.095, 0.075);
+          };
+          withClip(ctx, ring, () => {
+            ctx.fillStyle = c.cocoa;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            // Subtle rose-velvet filigree wash inside border
+            fillPolka(ctx, w, h, c.cocoa, hexToRgba(c.pink, 0.45), w * 0.08, w * 0.015);
+          }, "evenodd");
+          // Double gilded gothic arch trim
+          ctx.beginPath();
+          traceArch(0, 0);
+          ink(ctx, c.gold, Math.max(1.4, w * 0.022));
+          ctx.beginPath();
+          traceArch(0.095, 0.075);
+          ink(ctx, c.gold, Math.max(1.1, w * 0.016));
+          ctx.beginPath();
+          traceArch(0.048, 0.038);
+          ctx.setLineDash([w * 0.025, w * 0.02]);
+          ink(ctx, hexToRgba(c.pink, 0.85), Math.max(0.9, w * 0.012));
+          ctx.setLineDash([]);
+          // Crescent moon + crimson gem crowning the pointed peak
+          fillDot(ctx, 0, -h * 0.42, w * 0.075, c.pink);
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.42, w * 0.075);
+          ink(ctx, c.gold, Math.max(1, w * 0.015));
+          drawTallSparkle(ctx, 0, -h * 0.42, w * 0.042, w * 0.06, c.cream);
+          // Tiny corner roses at bottom
+          [-w * 0.38, w * 0.38].forEach((rx) => {
+            fillDot(ctx, rx, h * 0.4, w * 0.052, c.pink);
+            ctx.beginPath();
+            traceCircle(ctx, rx, h * 0.4, w * 0.052);
+            ink(ctx, c.gold, Math.max(0.9, w * 0.014));
+          });
+        }
+      },
+
       // ----- words & bubbles -----
       "speech-heart": {
         name: "speech bubble ♡", group: "words", aspect: 1.35, size: 0.2,
@@ -5436,6 +5968,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Tray sections (shapes without a group default to "cute basics")
     const SHAPE_GROUPS = [
+      ["gothic", "moonlit romantasy ☾"],
       ["basics", "stars, hearts & bows"],
       ["paper", "washi & paper"],
       ["swashes", "swashes & doodles"],
@@ -5854,6 +6387,9 @@ document.addEventListener("DOMContentLoaded", () => {
         { value: "citrus-sherbet", text: "Citrus Sherbet (Orange × Lime × Pink)" },
         { value: "strawberry-matcha", text: "Strawberry Matcha (Pink × Matcha)" }
       ];
+      if (bloodMoonUnlocked || activeThemeKey === "blood-moon") {
+        baseOpts.push({ value: "blood-moon", text: "🐺 Blood Moon (Gothic × Romantasy)" });
+      }
       baseOpts.forEach((o) => {
         const opt = document.createElement("option");
         opt.value = o.value;
@@ -6399,6 +6935,14 @@ document.addEventListener("DOMContentLoaded", () => {
       return btn;
     };
 
+    const syncSecretShapesVisibility = () => {
+      if (!wpShapeTray) return;
+      const showGothic = bloodMoonUnlocked || activeThemeKey === "blood-moon";
+      wpShapeTray.querySelectorAll('[data-secret-group="gothic"]').forEach((el) => {
+        el.hidden = !showGothic;
+      });
+    };
+
     if (wpShapeTray) {
       SHAPE_GROUPS.forEach(([groupId, label]) => {
         const items = Object.entries(SCRAP_SHAPES).filter(([, def]) => (def.group || "basics") === groupId);
@@ -6406,13 +6950,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const head = document.createElement("div");
         head.className = "wp-tray-group";
         head.textContent = label;
+        if (groupId === "gothic") head.dataset.secretGroup = "gothic";
         wpShapeTray.appendChild(head);
         items.forEach(([key, def]) => {
-          wpShapeTray.appendChild(
-            makeTrayButton({ kind: "shape", shape: key, size: def.size }, def.name, "wp-tray-thumb wp-shape-thumb", 48)
-          );
+          const btn = makeTrayButton({ kind: "shape", shape: key, size: def.size }, def.name, "wp-tray-thumb wp-shape-thumb", 48);
+          if (groupId === "gothic") btn.dataset.secretGroup = "gothic";
+          wpShapeTray.appendChild(btn);
         });
       });
+      syncSecretShapesVisibility();
     }
     if (wpBeadTray) {
       "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((letter) => {
@@ -7254,6 +7800,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     onThemeUpdated = (newActiveKey) => {
       syncWallpaperThemeOptions(newActiveKey);
+      syncSecretShapesVisibility();
+      repaintTrayThumbs();
       renderWallpaper();
       if (typeof renderMazeCallback === "function") renderMazeCallback();
     };

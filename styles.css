@@ -3347,6 +3347,11 @@ body {
   margin-top: 0;
 }
 
+.wp-tray-group[hidden],
+.wp-tray-thumb[hidden] {
+  display: none !important;
+}
+
 .wp-shape-thumb {
   width: 56px;
   height: 56px;
@@ -3450,4 +3455,272 @@ body {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* =========================================================
+   SECRET THEME: BLOOD MOON / GOTHIC ROMANTASY / WEREWOLF
+   Unlocked via the hidden crescent moon button (lower right)
+   ========================================================= */
+:root[data-theme="blood-moon"] {
+  --strawberry: #b8324f;
+  --strawberry-soft: #3a1728;
+  --strawberry-deep: #eb5d7c;
+  --accent-pink: #d9607c;
+  --accent-pink-soft: #3c192b;
+  --accent-pink-deep: #f486a0;
+  --matcha: #7e60b0;
+  --matcha-soft: #261938;
+  --matcha-deep: #d9ad68;
+  --cream: #1c1122;
+  --cream-warm: #25172e;
+  --butter: #36203a;
+  --cocoa: #f3e4d8;
+  --cocoa-soft: #c7aebc;
+  --cocoa-faint: rgba(217, 173, 104, 0.3);
+  --shadow-soft: 0 14px 36px rgba(6, 2, 10, 0.62);
+  --shadow-pop: 0 6px 0 rgba(6, 2, 10, 0.55);
+  --font-game: "Cinzel", "Pixelify Sans", Georgia, serif;
+  --font-hand: "Cormorant Garamond", "Gaegu", Georgia, serif;
+
+  --wall-bg: #100815;
+  --plaid-1: rgba(154, 30, 58, 0.26);
+  --plaid-2: rgba(84, 52, 128, 0.3);
+  --gingham-base: #2a1221;
+  --gingham-stripe: rgba(176, 40, 74, 0.38);
+  --title-shadow: rgba(184, 50, 79, 0.72);
+  --btn-grad-top: #8f223d;
+  --btn-grad-bottom: #4b1123;
+  --line-tint: rgba(217, 173, 104, 0.18);
+  --sheet-bg: #170e1f;
+  --caption-bg: #261529;
+  --env-1: #2b1526;
+  --env-2: #201630;
+  --env-3: #2f1d24;
+  --env-4: #24182d;
+}
+
+:root[data-theme="blood-moon"] body {
+  background-image:
+    radial-gradient(circle at 86% 14%, rgba(217, 75, 107, 0.22), transparent 36%),
+    radial-gradient(circle at 16% 84%, rgba(126, 96, 176, 0.18), transparent 42%),
+    repeating-linear-gradient(
+      90deg,
+      var(--plaid-1) 0 18px,
+      transparent 18px 46px,
+      var(--plaid-2) 46px 64px,
+      transparent 64px 92px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      var(--plaid-1) 0 18px,
+      transparent 18px 46px,
+      var(--plaid-2) 46px 64px,
+      transparent 64px 92px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 42px,
+      rgba(217, 173, 104, 0.14) 42px 44px,
+      transparent 44px 92px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 42px,
+      rgba(217, 173, 104, 0.14) 42px 44px,
+      transparent 44px 92px
+    );
+  background-size: 100% 100%, 100% 100%, 92px 92px, 92px 92px, 92px 92px, 92px 92px;
+  background-attachment: fixed, fixed, scroll, scroll, scroll, scroll;
+}
+
+:root[data-theme="blood-moon"] .start-card,
+:root[data-theme="blood-moon"] .game-window,
+:root[data-theme="blood-moon"] .modal-card {
+  border-color: var(--matcha-deep);
+  box-shadow: 0 18px 46px rgba(4, 1, 8, 0.72), 0 0 0 1px rgba(217, 173, 104, 0.28) inset;
+}
+
+:root[data-theme="blood-moon"] .start-card__title {
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 14px rgba(235, 93, 124, 0.5), 3px 3px 0 rgba(58, 16, 36, 0.9);
+}
+
+:root[data-theme="blood-moon"] .press-start-btn {
+  color: #fff3e6;
+  border-color: var(--matcha-deep);
+  box-shadow: 0 6px 0 #260713, 0 0 22px rgba(184, 50, 79, 0.45);
+}
+
+:root[data-theme="blood-moon"] .letter-card {
+  background-color: #211328;
+  border-color: var(--matcha-deep);
+  box-shadow: 0 8px 24px rgba(6, 2, 10, 0.45);
+}
+
+:root[data-theme="blood-moon"] .washi-tape--left,
+:root[data-theme="blood-moon"] .washi-tape--right {
+  border-color: rgba(217, 173, 104, 0.45);
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(184, 50, 79, 0.55) 0 8px,
+    rgba(56, 24, 44, 0.72) 8px 16px
+  );
+}
+
+:root[data-theme="blood-moon"] .polaroid-photo {
+  background: #2b1a33;
+  border-color: var(--matcha-deep);
+}
+
+:root[data-theme="blood-moon"] .sketch-paper {
+  mix-blend-mode: normal;
+  background: #f5e8dc;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+:root[data-theme="blood-moon"] .wp-select,
+:root[data-theme="blood-moon"] .pl-input,
+:root[data-theme="blood-moon"] input,
+:root[data-theme="blood-moon"] select,
+:root[data-theme="blood-moon"] textarea {
+  background-color: #2a1a34;
+  color: var(--cocoa);
+  border-color: rgba(217, 173, 104, 0.48);
+}
+
+:root[data-theme="blood-moon"] .wp-tray-thumb,
+:root[data-theme="blood-moon"] .wp-shape-thumb {
+  background: #2a1b34;
+  border-color: rgba(217, 173, 104, 0.45);
+}
+
+:root[data-theme="blood-moon"] .wp-tray-thumb:hover,
+:root[data-theme="blood-moon"] .wp-shape-thumb:hover {
+  background: #3d2444;
+  border-color: var(--matcha-deep);
+}
+
+:root[data-theme="blood-moon"] .hero-ring {
+  box-shadow: 0 0 28px rgba(217, 75, 107, 0.42), 0 0 0 3px rgba(217, 173, 104, 0.35);
+}
+
+:root[data-theme="blood-moon"] .window-footer,
+:root[data-theme="blood-moon"] .start-card__footer {
+  border-top-color: rgba(217, 173, 104, 0.35);
+  background-color: #261634;
+  background-image: radial-gradient(rgba(217, 173, 104, 0.22) 1.5px, transparent 1.5px);
+}
+
+/* Secret lower-right crescent moon button (quiet watermark until hovered/unlocked) */
+.secret-moon-btn {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 45;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(107, 78, 61, 0.24);
+  background: rgba(255, 250, 242, 0.42);
+  color: var(--cocoa-soft);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.38;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+}
+
+.secret-moon-btn:hover,
+.secret-moon-btn:focus-visible {
+  opacity: 0.98;
+  transform: scale(1.14) rotate(-12deg);
+  border-style: solid;
+  border-color: var(--strawberry-deep);
+  background: var(--cream);
+  color: var(--strawberry-deep);
+  box-shadow: 0 4px 14px rgba(107, 78, 61, 0.22);
+  outline: none;
+}
+
+:root[data-theme="blood-moon"] .secret-moon-btn {
+  opacity: 0.88;
+  border-style: solid;
+  border-color: var(--matcha-deep);
+  background: radial-gradient(circle at 35% 30%, #7a1f36, #280f1e);
+  color: #f8d89c;
+  box-shadow: 0 0 16px rgba(217, 75, 107, 0.55), 0 0 0 1px rgba(217, 173, 104, 0.4);
+}
+
+:root[data-theme="blood-moon"] .secret-moon-btn:hover,
+:root[data-theme="blood-moon"] .secret-moon-btn:focus-visible {
+  opacity: 1;
+  transform: scale(1.15) rotate(12deg);
+  box-shadow: 0 0 24px rgba(235, 93, 124, 0.78);
+}
+
+/* Brief eclipse wash animation when toggling the secret Blood Moon mode */
+.blood-moon-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  opacity: 0;
+  background: radial-gradient(circle at 92% 92%, rgba(184, 34, 68, 0.72), rgba(20, 8, 30, 0.88) 58%, rgba(10, 4, 16, 0.94));
+  transition: opacity 0.45s ease;
+}
+
+.blood-moon-veil.is-flash {
+  opacity: 0.92;
+}
+
+.secret-moon-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 56px;
+  z-index: 65;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 2px solid var(--matcha-deep);
+  background: var(--cream);
+  color: var(--cocoa);
+  font-family: var(--font-game);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.secret-moon-toast[hidden] {
+  display: none;
+}
+
+.secret-moon-toast.is-show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 520px) {
+  .secret-moon-btn {
+    right: 10px;
+    bottom: 10px;
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+  .secret-moon-toast {
+    right: 10px;
+    bottom: 48px;
+    font-size: 11px;
+  }
 }

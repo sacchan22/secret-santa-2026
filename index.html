@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Varela+Round&family=Pixelify+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Gaegu:wght@400;700&family=Varela+Round&family=Pixelify+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="styles.css" />
@@ -964,6 +964,20 @@
 
   <!-- Optional: drop your own assets/bgm.mp3 and enable customMusicFile in script.js! -->
   <audio id="custom-bgm" loop preload="none"></audio>
+
+  <!-- Secret lower-right Blood Moon / Romantasy theme trigger -->
+  <button
+    type="button"
+    class="secret-moon-btn"
+    id="secret-moon-btn"
+    aria-pressed="false"
+    aria-label="Secret Blood Moon mode"
+    title="psst… howl at the moon? ☾"
+  >
+    <span class="secret-moon-btn__glyph" aria-hidden="true">☾</span>
+  </button>
+  <div class="blood-moon-veil" id="blood-moon-veil" aria-hidden="true"></div>
+  <div class="secret-moon-toast" id="secret-moon-toast" role="status" aria-live="polite" hidden></div>
 
   <script src="script.js"></script>
 </body>

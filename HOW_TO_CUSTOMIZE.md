@@ -64,6 +64,8 @@ Beating the Dungeon Maze also adds the prize drawing to ★ stickers and the wal
 (marked "★ won!"). The sticker uses a lighter copy, `assets/prizes/maze-dunmeshi-sticker.jpg`;
 the download button still gives the full-size `assets/prizes/maze-dunmeshi.png`.
 
+- **Secret Blood Moon mode (`☾` lower-right):** A subtle crescent-moon button sits in the lower-right corner. Clicking it transforms the whole site into a gothic / werewolf / romantasy theme (`BLOOD MOON NOEL`, dark crimson-plum plaid, gilded borders, Cinzel + Cormorant Garamond book serif fonts, fluttering pixel bats & crimson/gold stardust, a mystical chime, plus a hidden **Blood Moon** wallpaper palette and 8 unlockable **moonlit romantasy** scrapbook shapes). Clicking it again returns to your previous daylight theme.
+
 ## Scrapbook shapes
 
 All shapes live in `SCRAP_SHAPES` in `script.js` and are drawn in code, so they recolor with
