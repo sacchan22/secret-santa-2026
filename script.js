@@ -68,16 +68,16 @@ const SOHMA_STICKERS = SOHMA_ZODIAC.flatMap((c, i) => [
 
 // Complete character artwork catalog — drives Portraits, ★ Stickers, 📅 Wallpaper, and 🎨 Art Credits!
 const CHARACTER_ARTWORK = [
-  // Original gift avatar
+  // Profile icon (no source credit needed)
   {
     id: "jackjack",
     name: "Jackjack",
     fandom: "jackjack",
     image: "assets/characters/jackjack.png",
-    credit: "original art by macchan",
+    credit: "",
     isPolaroid: false,
     crop: false,
-    caption: "Jackjack ♡ the star of the show! (original art by macchan)"
+    caption: "Jackjack ♡ the star of the show!"
   },
 
   // --- Dungeon Meshi ---
@@ -803,7 +803,7 @@ const GIFT_CONFIG = {
   mazePrize: {
     title: "Ice Cream Picnic ♡",
     image: "assets/prizes/maze-dunmeshi.png",
-    credit: "original art by macchan",
+    credit: "art by macchan",
     downloadName: "jackjack-dunmeshi-picnic.png",
     message: "You helped Laios rescue Falin! Now she's treating him to ice cream ♡ Your secret drawing is saved in the Prize Gallery."
   },
@@ -1713,13 +1713,12 @@ document.addEventListener("DOMContentLoaded", () => {
       })),
       {
         id: "original",
-        title: "Original Secret Santa Art",
+        title: "Secret Santa Prize Art",
         items: [
-          ...CHARACTER_ARTWORK.filter((a) => a.fandom === "jackjack"),
           {
             name: "Ice Cream Picnic (Maze Prize)",
             image: "assets/prizes/maze-dunmeshi-sticker.jpg",
-            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "original art by macchan"
+            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by macchan"
           }
         ]
       }
@@ -8111,10 +8110,11 @@ document.addEventListener("DOMContentLoaded", () => {
         id: "reward-stk-maze",
         name: "Ice Cream Picnic",
         image: "assets/prizes/maze-dunmeshi-sticker.jpg",
+        credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by macchan",
         isWhitePaperSketch: false,
         isPolaroid: true,
         tilt: "2deg",
-        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★"
+        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★ (art by macchan)"
       });
     }
     for (const key of ["memory", "puzzle"]) {
