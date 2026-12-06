@@ -736,6 +736,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const snow = new PixelSnow(document.getElementById("snow-canvas"));
   const openedGifts = new Set();
 
+  let bloodMoonUnlocked = false;
+  try {
+    bloodMoonUnlocked = localStorage.getItem("gift-blood-moon-unlocked") === "1";
+  } catch (e) {}
+  const isBloodMoonUnlocked = () =>
+    bloodMoonUnlocked || document.documentElement.dataset.theme === "blood-moon";
+
   const applyImageStyle = (imgEl, src, { isWhitePaper = false, isPolaroid = false, cropFace = false } = {}) => {
     imgEl.src = src;
     imgEl.classList.toggle("sketch-paper", Boolean(isWhitePaper));
@@ -830,6 +837,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const getAllPortraits = () => {
     const list = GIFT_CONFIG.portraits.map((p) => ({ ...p }));
+    if (isBloodMoonUnlocked()) {
+      list.push({ name: "Blood Moon Werewolf 🐺", image: "assets/characters/werewolf.png", isWhitePaperSketch: false, crop: false });
+    }
     if (profileState.customAvatar) {
       list.push({ name: profileState.player || "My Avatar", image: profileState.customAvatar, crop: true, isCustom: true });
     }
@@ -1017,6 +1027,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const getAllStickers = () => [
     ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: `default-stk-${idx}`, isDefault: true, isReward: false })),
+    ...(isBloodMoonUnlocked()
+      ? [{
+          id: "secret-werewolf-stk",
+          name: "Werewolf 🐺",
+          image: "assets/characters/werewolf.png",
+          isWhitePaperSketch: false,
+          isPolaroid: false,
+          tilt: "-2deg",
+          caption: "Blood Moon guardian 🐺☾ — unlocked from the secret moon!",
+          isDefault: true,
+          isReward: true
+        }]
+      : []),
     ...unlockedRewardStickers.map((s) => ({ ...s, isDefault: true, isReward: true })),
     ...customStickers.map((s) => ({ ...s, isDefault: false, isReward: false }))
   ];
@@ -1661,10 +1684,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const secretMoonToast = document.getElementById("secret-moon-toast");
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 
-  let bloodMoonUnlocked = false;
   let lastDaylightTheme = GIFT_CONFIG.defaultTheme;
   try {
-    bloodMoonUnlocked = localStorage.getItem("gift-blood-moon-unlocked") === "1";
     const storedDaylight = localStorage.getItem("gift-daylight-theme");
     if (storedDaylight && storedDaylight !== "blood-moon") lastDaylightTheme = storedDaylight;
   } catch (e) {}
@@ -1698,6 +1719,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const startBtnLabel = document.querySelector("#press-start-btn span:nth-child(2)");
     const addressEl = document.getElementById("address-text");
     const footerRight = document.getElementById("footer-right");
+    const heroImgEl = document.getElementById("hero-image");
+
+    if (heroImgEl) {
+      if (isGothic) {
+        applyImageStyle(heroImgEl, "assets/characters/werewolf.png", { isWhitePaper: false, cropFace: false });
+        heroImgEl.alt = "Blood Moon werewolf guardian";
+        heroImgEl.classList.add("is-werewolf");
+      } else {
+        applyImageStyle(heroImgEl, GIFT_CONFIG.heroImage, {
+          isWhitePaper: GIFT_CONFIG.heroIsWhitePaperSketch,
+          cropFace: GIFT_CONFIG.heroCropFace
+        });
+        heroImgEl.alt = "Festive holiday character artwork";
+        heroImgEl.classList.remove("is-werewolf");
+      }
+    }
 
     if (startBadge) startBadge.textContent = isGothic ? "☾ FORBIDDEN CHAPTER • SECRET SANTA ☾" : "★ SECRET SANTA SPECIAL ★";
     if (startEyebrow) startEyebrow.textContent = isGothic ? "a moonlit romantasy secret santa tale for you" : GIFT_CONFIG.startEyebrow;
@@ -1870,6 +1907,8 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (e) {}
 
     renderThemePills();
+    renderStickerSheet();
+    if (typeof onStickersUpdated === "function") onStickersUpdated();
     onThemeUpdated(safeKey);
   };
 
@@ -2233,6 +2272,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "fruits-basket": [{ src: "assets/characters/fruits-basket.jpg", isFullBg: true }],
       dimitri: [{ src: "assets/characters/dimitri.png", isChibi: true }],
       fern: [{ src: "assets/characters/fern.png", isChibi: true }],
+      werewolf: [{ src: "assets/characters/werewolf.png", isChibi: true }],
       "chibi-collage": [
         { src: "assets/characters/laios-pan.png" },
         { src: "assets/characters/chibi-falin.png" },
@@ -6956,8 +6996,10 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const syncSecretShapesVisibility = () => {
-      if (!wpShapeTray) return;
       const showGothic = bloodMoonUnlocked || activeThemeKey === "blood-moon";
+      const wolfOpt = document.getElementById("wp-char-werewolf-opt");
+      if (wolfOpt) wolfOpt.hidden = !showGothic;
+      if (!wpShapeTray) return;
       wpShapeTray.querySelectorAll('[data-secret-group="gothic"]').forEach((el) => {
         el.hidden = !showGothic;
       });

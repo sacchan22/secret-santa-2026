@@ -3602,7 +3602,19 @@ body {
 }
 
 :root[data-theme="blood-moon"] .hero-ring {
-  box-shadow: 0 0 28px rgba(217, 75, 107, 0.42), 0 0 0 3px rgba(217, 173, 104, 0.35);
+  background: radial-gradient(circle at 50% 42%, #f4b68c 0%, #cf3658 48%, #4c1127 86%, #1e0c1d 100%);
+  border-color: var(--matcha-deep);
+  box-shadow: 0 0 34px rgba(217, 75, 107, 0.52), 0 0 0 3px rgba(217, 173, 104, 0.42);
+}
+
+:root[data-theme="blood-moon"] .hero-img.is-werewolf {
+  filter: drop-shadow(0 0 10px rgba(244, 182, 140, 0.55));
+  transform: scale(1.06);
+}
+
+:root[data-theme="blood-moon"] .portrait-frame {
+  background: radial-gradient(circle at 50% 42%, rgba(217, 75, 107, 0.36), rgba(38, 22, 52, 0.92) 72%);
+  border-color: var(--matcha-deep);
 }
 
 :root[data-theme="blood-moon"] .window-footer,
