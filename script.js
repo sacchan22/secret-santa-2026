@@ -55,6 +55,33 @@ const SOHMA_STICKERS = SOHMA_ZODIAC.map((c, i) => ({
   caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket (official art)`
 }));
 
+// Gothic art pieces that unlock together with the werewolf (secret Blood Moon mode).
+// No source credit needed, so they stay out of the 🎨 art credits list.
+const GOTHIC_STICKERS = [
+  ["goth-04-wolf", "Snarling Wolf", "a snarling wolf under the blood moon 🐺"],
+  ["goth-08-moon", "Full Moon", "the full moon is out tonight ☾"],
+  ["goth-02-candles", "Candelabra", "candles burning low ♰"],
+  ["goth-03-skulls", "Hanging Skulls", "hanging skulls, very spooky ☠"],
+  ["goth-06-mirror", "Bone Mirror", "a gilded mirror with ribs inside ♱"],
+  ["goth-07-potion", "Potion Bottle", "a little potion... drink at your own risk ✧"],
+  ["goth-09-clouds", "Storm Clouds", "dark clouds rolling in ☁"],
+  ["goth-01-claws", "Claws", "reaching claws ✦"],
+  ["goth-05-claws-green", "Green Claws", "reaching claws, ghoul green ✦"]
+].map(([file, name, caption], i) => ({
+  id: `secret-${file}`,
+  name,
+  fandom: "special",
+  image: `assets/characters/${file}.png`,
+  credit: "",
+  isAnimal: false,
+  isWhitePaperSketch: false,
+  isPolaroid: false,
+  tilt: i % 2 ? "2deg" : "-2deg",
+  caption: `${caption} — unlocked from the secret moon!`,
+  isDefault: true,
+  isReward: true
+}));
+
 // Starter characters available immediately; all other CHARACTER_ARTWORK entries
 // unlock together when the 3x3 Sliding Puzzle is completed!
 const STARTER_ART_IDS = new Set([
@@ -1593,7 +1620,7 @@ document.addEventListener("DOMContentLoaded", () => {
           caption: "Blood Moon guardian 🐺☾ — unlocked from the secret moon!",
           isDefault: true,
           isReward: true
-        }]
+        }, ...GOTHIC_STICKERS]
       : []),
     ...unlockedRewardStickers.map((s) => ({ ...s, fandom: s.fandom || "special", isAnimal: false, isDefault: true, isReward: true })),
     ...customStickers.map((s) => ({ ...s, fandom: "custom", isAnimal: false, isDefault: false, isReward: false }))
