@@ -308,7 +308,8 @@
                 </button>
               </div>
 
-              <div class="portrait-caption" id="portrait-caption">Falin Touden</div>
+              <div class="portrait-caption" id="portrait-caption">Jackjack</div>
+              <div class="portrait-credit" id="portrait-credit" hidden></div>
               <div class="status-tag" id="status-tag">SECRET SANTA VIP ★</div>
 
               <div class="mini-stats">
@@ -466,10 +467,9 @@
             <p class="subgame-blurb">slide tiles next to the open space to unscramble the art &amp; unlock a secret bonus sticker!</p>
             <div class="game-hud-bar">
               <select id="puz-art-select" class="wp-select puz-art-select" aria-label="Choose puzzle artwork">
-                <option value="fruits-basket" selected>Fruits Basket ♡</option>
-                <option value="laios-portrait">Laios (Portrait)</option>
-                <option value="chibi-fern-stark">Chibi Fern &amp; Stark ♡</option>
-                <option value="chibi-falin">Chibi Falin ♡</option>
+                <option value="falin-pizza" selected>Falin (Pizza) ♡</option>
+                <option value="fruits-basket">Fruits Basket ♡</option>
+                <option value="laios-portrait">Laios ♡</option>
               </select>
               <span class="hud-chip">moves: <strong id="puz-moves">0</strong></span>
               <button type="button" class="dock-btn" id="puz-nums-btn">numbers: on</button>
@@ -483,7 +483,8 @@
               </div>
               <aside class="puzzle-ref-card">
                 <span class="puzzle-ref-label">★ goal picture ★</span>
-                <img id="puz-ref-img" src="assets/characters/fruits-basket.jpg" alt="Target puzzle picture" class="puzzle-ref-img" />
+                <img id="puz-ref-img" src="assets/characters/falin-pizza-sasakura34.jpg" alt="Target puzzle picture" class="puzzle-ref-img" />
+                <span class="puzzle-ref-credit" id="puz-ref-credit">art by sasakura34</span>
                 <p class="maze-hint" id="puz-status-text">tap or swipe a tile into the empty square!</p>
               </aside>
             </div>
@@ -513,10 +514,16 @@
               <button type="button" class="mini-pill-btn art-filter-btn" id="art-filter-btn" title="Preview how character images blend with the theme">
                 ✨ art look: soft pastel
               </button>
+              <button type="button" class="mini-pill-btn art-credits-btn" id="sticker-credits-btn" title="View all art and artist credits">
+                🎨 art credits
+              </button>
               <label class="mini-pill-btn sticker-upload-pill" for="sticker-upload-input">
                 + upload sticker
               </label>
               <input type="file" id="sticker-upload-input" accept="image/*" hidden />
+            </div>
+            <div class="fandom-filter-bar" id="sticker-filter-bar" role="tablist" aria-label="Filter stickers by series">
+              <!-- Populated by script.js -->
             </div>
           </div>
 
@@ -784,6 +791,9 @@
                   <span>★ tap a sticker to add to wallpaper</span>
                   <label class="mini-pill-btn wp-tray-add-btn" for="sticker-upload-input">+ upload</label>
                 </div>
+                <div class="fandom-filter-bar fandom-filter-bar--compact" id="wp-sticker-filter-bar" role="tablist" aria-label="Filter wallpaper stickers by series">
+                  <!-- Populated by script.js -->
+                </div>
                 <div class="wp-sticker-tray" id="wp-sticker-tray">
                   <!-- Populated by script.js -->
                 </div>
@@ -819,7 +829,12 @@
       <!-- Bottom Polka-Dot Footer -->
       <footer class="window-footer">
         <span id="footer-left">made with love, strawberries &amp; matcha ♡</span>
-        <span id="footer-right">merry christmas jackjack!</span>
+        <div class="window-footer__right">
+          <button type="button" class="footer-credits-btn" id="footer-credits-btn" title="View artist &amp; source credits">
+            🎨 art credits
+          </button>
+          <span id="footer-right">merry christmas jackjack!</span>
+        </div>
       </footer>
     </div>
     </div>
@@ -947,6 +962,24 @@
       <div class="theme-modal-actions prize-modal-btns">
         <button type="button" class="press-start-btn prize-dl-btn" id="prize-download-btn">⬇ DOWNLOAD</button>
         <button type="button" class="dock-btn" id="prize-gallery-jump-btn">🏆 view gallery</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Art & Artist Credits Modal -->
+  <div class="modal-backdrop" id="credits-modal" role="dialog" aria-modal="true" aria-labelledby="credits-modal-title" hidden>
+    <div class="modal-card credits-modal-card">
+      <button type="button" class="modal-close" id="credits-modal-close" aria-label="Close art credits">×</button>
+      <div class="modal-ribbon">🎨 ART &amp; SOURCE CREDITS ★</div>
+      <h3 class="modal-title" id="credits-modal-title">Artwork &amp; Artist Credits</h3>
+      <p class="credits-modal-intro">
+        all fanart belongs to their wonderful artists — official character art &amp; nendoroid photos belong to their respective creators &amp; publishers ♡
+      </p>
+      <div class="credits-list" id="credits-list">
+        <!-- Populated by script.js -->
+      </div>
+      <div class="theme-modal-actions">
+        <button type="button" class="modal-ok-btn" id="credits-done-btn">close ♡</button>
       </div>
     </div>
   </div>

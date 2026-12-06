@@ -4,9 +4,19 @@
    the file paths below.
    ========================================================= */
 
+// Fandom groups used for filter pills, wallpaper dropdown groups, and Art Credits modal.
+const FANDOM_GROUPS = [
+  { id: "dunmeshi", label: "Dungeon Meshi", short: "dunmeshi" },
+  { id: "frieren", label: "Frieren: Beyond Journey's End", short: "frieren" },
+  { id: "86", label: "86 — Eighty-Six", short: "86" },
+  { id: "miku", label: "Hatsune Miku", short: "miku" },
+  { id: "fire-emblem", label: "Fire Emblem: Three Houses", short: "fire emblem" },
+  { id: "fruits-basket", label: "Fruits Basket", short: "fruits basket" }
+];
+
 // Fruits Basket zodiac: each Sohma + the animal they turn into.
-// Used for the Memory Match pairs AND the ★ stickers / 📅 wallpaper tray.
-// Images live in assets/memory/<id>.png and assets/memory/<id>-<animal>.png
+// Used for the Memory Match pairs AND the ★ stickers tab.
+// Note: Animal forms are excluded from the 📅 wallpaper studio!
 const SOHMA_ZODIAC = [
   ["yuki", "Yuki", "Rat"],
   ["hatsuharu", "Hatsuharu", "Ox"],
@@ -31,22 +41,597 @@ const SOHMA_ZODIAC = [
 
 const SOHMA_STICKERS = SOHMA_ZODIAC.flatMap((c, i) => [
   {
+    id: `sohma-${c.id}`,
     name: c.name,
+    fandom: "fruits-basket",
     image: c.img,
+    credit: "official art",
+    isAnimal: false,
     isWhitePaperSketch: false,
     isPolaroid: false,
     tilt: i % 2 ? "2deg" : "-2deg",
-    caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket`
+    caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket (official art)`
   },
   {
+    id: `sohma-${c.id}-animal`,
     name: c.animal,
+    fandom: "fruits-basket",
     image: c.animalImg,
+    credit: "official art",
+    isAnimal: true,
     isWhitePaperSketch: false,
     isPolaroid: false,
     tilt: i % 2 ? "-3deg" : "3deg",
-    caption: `${c.name}'s zodiac form — the ${c.animal} ★ Fruits Basket`
+    caption: `${c.name}'s zodiac form — the ${c.animal} ★ Fruits Basket (official art)`
   }
 ]);
+
+// Complete character artwork catalog — drives Portraits, ★ Stickers, 📅 Wallpaper, and 🎨 Art Credits!
+const CHARACTER_ARTWORK = [
+  // Original gift avatar
+  {
+    id: "jackjack",
+    name: "Jackjack",
+    fandom: "jackjack",
+    image: "assets/characters/jackjack.png",
+    credit: "original art by macchan",
+    isPolaroid: false,
+    crop: false,
+    caption: "Jackjack ♡ the star of the show! (original art by macchan)"
+  },
+
+  // --- Dungeon Meshi ---
+  {
+    id: "chibi-falin",
+    name: "Falin (Chibi)",
+    fandom: "dunmeshi",
+    image: "assets/characters/chibi-falin.png",
+    credit: "art by @road94",
+    isPolaroid: false,
+    crop: false,
+    caption: "Falin — Dungeon Meshi ♡ (art by @road94)"
+  },
+  {
+    id: "laios-pan",
+    name: "Laios (Frying Pan)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-pan.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "falin-pizza",
+    name: "Falin (Pizza)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-pizza-sasakura34.jpg",
+    credit: "art by sasakura34",
+    isPolaroid: true,
+    crop: true,
+    caption: "Falin enjoying pizza — Dungeon Meshi ♡ (art by sasakura34)"
+  },
+  {
+    id: "laios-portrait",
+    name: "Laios (Portrait)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-portrait.jpg",
+    credit: "art by Trafalgar D Raw (小红书)",
+    isPolaroid: true,
+    crop: true,
+    caption: "Laios — Dungeon Meshi ★ (art by Trafalgar D Raw / 小红书)"
+  },
+  {
+    id: "falin-sketch",
+    name: "Falin (Manga)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-sketch.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
+  },
+  {
+    id: "falin-dragon",
+    name: "Falin (Dragon)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-dragon-uh5yj.png",
+    credit: "art by @uh_5yj",
+    isPolaroid: false,
+    crop: true,
+    caption: "Falin in a dragon onesie — Dungeon Meshi ♡ (art by @uh_5yj)"
+  },
+  {
+    id: "falin-hat",
+    name: "Falin (Sun Hat)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-hat-savaralyn2.png",
+    credit: "art by @savaralyn2",
+    isPolaroid: false,
+    crop: true,
+    caption: "Falin bug-catching — Dungeon Meshi ♡ (art by @savaralyn2)"
+  },
+  {
+    id: "falin-wave",
+    name: "Falin (Wave)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-wave.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Falin waving — Dungeon Meshi ♡ (official art)"
+  },
+  {
+    id: "falin-cabbage",
+    name: "Falin (Cabbage)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-cabbage.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
+  },
+  {
+    id: "falin-blush",
+    name: "Falin (Blush)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-blush.jpg",
+    credit: "official art",
+    isPolaroid: true,
+    crop: true,
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
+  },
+  {
+    id: "falin-pink-spoon",
+    name: "Falin (Spoon)",
+    fandom: "dunmeshi",
+    image: "assets/characters/falin-pink-spoon.jpg",
+    credit: "official art",
+    isPolaroid: true,
+    crop: true,
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
+  },
+  {
+    id: "laios-ladle",
+    name: "Laios (Ladle)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-ladle.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: false,
+    caption: "Laios in a soup ladle — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "laios-party",
+    name: "Dungeon Party",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-party-miba.png",
+    credit: "art by @miba",
+    isPolaroid: false,
+    crop: false,
+    caption: "Laios & party in monster suits — Dungeon Meshi ★ (art by @miba)"
+  },
+  {
+    id: "laios-flex",
+    name: "Laios (Flex)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-flex-ngreentail.png",
+    credit: "art by NGreentail",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios flexing — Dungeon Meshi ★ (art by NGreentail)"
+  },
+  {
+    id: "laios-cloak-color",
+    name: "Laios (Cloak)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-cloak-color.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "laios-sword",
+    name: "Laios (Kensuke)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-sword.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios with Kensuke — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "laios-cloak-manga",
+    name: "Laios (Manga)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-cloak-manga.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "laios-pan-full",
+    name: "Laios (Cooking)",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-pan-full.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Laios ready to cook — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "laios-manga-panel",
+    name: "It's Laios.",
+    fandom: "dunmeshi",
+    image: "assets/characters/laios-manga-panel.jpg",
+    credit: "official art",
+    isPolaroid: true,
+    crop: true,
+    caption: "\"It's Laios.\" — Dungeon Meshi ★ (official art)"
+  },
+  {
+    id: "dunmeshi-mushroom",
+    name: "Walking Mushroom",
+    fandom: "dunmeshi",
+    image: "assets/characters/dunmeshi-mushroom.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: false,
+    caption: "Walking Mushroom — Dungeon Meshi ★ (official art)"
+  },
+
+  // --- Frieren: Beyond Journey's End ---
+  {
+    id: "chibi-fern-stark",
+    name: "Fern & Stark (Hug)",
+    fandom: "frieren",
+    image: "assets/characters/chibi-fern-stark.png",
+    credit: "art by @kmtakpk",
+    isPolaroid: false,
+    crop: false,
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
+  },
+  {
+    id: "fern-stark-dding13",
+    name: "Fern & Stark (Squish)",
+    fandom: "frieren",
+    image: "assets/characters/fern-stark-dding13.png",
+    credit: "art by @dding__13",
+    isPolaroid: false,
+    crop: false,
+    caption: "Fern & Stark cheek squish — Frieren ♡ (art by @dding__13)"
+  },
+  {
+    id: "fern-stark-kmtakpk-01",
+    name: "Fern & Stark (Cheeks)",
+    fandom: "frieren",
+    image: "assets/characters/fern-stark-kmtakpk-01.png",
+    credit: "art by @kmtakpk",
+    isPolaroid: false,
+    crop: false,
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
+  },
+  {
+    id: "fern-stark-kmtakpk-02",
+    name: "Fern & Stark (Heart)",
+    fandom: "frieren",
+    image: "assets/characters/fern-stark-kmtakpk-02.png",
+    credit: "art by @kmtakpk",
+    isPolaroid: false,
+    crop: false,
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
+  },
+  {
+    id: "fern",
+    name: "Fern",
+    fandom: "frieren",
+    image: "assets/characters/fern.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Fern — Frieren ♡ (official art)"
+  },
+  {
+    id: "fern-01",
+    name: "Fern (Staff)",
+    fandom: "frieren",
+    image: "assets/characters/fern-01-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Fern — Frieren ♡ (official art)"
+  },
+  {
+    id: "fern-02",
+    name: "Fern (Chibi)",
+    fandom: "frieren",
+    image: "assets/characters/fern-02-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: false,
+    caption: "Chibi Fern — Frieren ♡ (official art)"
+  },
+  {
+    id: "fern-03",
+    name: "Fern (Pout)",
+    fandom: "frieren",
+    image: "assets/characters/fern-03-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Pouting Fern — Frieren ♡ (official art)"
+  },
+  {
+    id: "fern-nendo",
+    name: "Fern (Nendo)",
+    fandom: "frieren",
+    image: "assets/characters/fern-nendo.png",
+    credit: "Good Smile Nendoroid",
+    isPolaroid: false,
+    crop: false,
+    caption: "Fern Nendoroid — Frieren ♡ (Good Smile Nendoroid)"
+  },
+  {
+    id: "stark-01",
+    name: "Stark (Axe)",
+    fandom: "frieren",
+    image: "assets/characters/stark-01-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Stark — Frieren ★ (official art)"
+  },
+  {
+    id: "stark-02",
+    name: "Stark (Chibi)",
+    fandom: "frieren",
+    image: "assets/characters/stark-02-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: false,
+    caption: "Chibi Stark — Frieren ★ (official art)"
+  },
+  {
+    id: "stark-03",
+    name: "Stark (Crying)",
+    fandom: "frieren",
+    image: "assets/characters/stark-03-official.jpg",
+    credit: "official art",
+    isPolaroid: true,
+    crop: true,
+    caption: "Stark — Frieren ★ (official art)"
+  },
+  {
+    id: "stark-nendo",
+    name: "Stark (Nendo)",
+    fandom: "frieren",
+    image: "assets/characters/stark-nendo.png",
+    credit: "Good Smile Nendoroid",
+    isPolaroid: false,
+    crop: false,
+    caption: "Stark Nendoroid — Frieren ★ (Good Smile Nendoroid)"
+  },
+
+  // --- 86 — Eighty-Six ---
+  {
+    id: "shin-lena-shirabi",
+    name: "Shin & Lena",
+    fandom: "86",
+    image: "assets/characters/shin-lena-shirabi.png",
+    credit: "art by しらび",
+    isPolaroid: false,
+    crop: true,
+    caption: "Shinei Nouzen & Vladilena Milize — 86 ♡ (art by しらび)"
+  },
+  {
+    id: "shin-lena-minoha",
+    name: "Shin & Lena (Chibi)",
+    fandom: "86",
+    image: "assets/characters/shin-lena-minoha.png",
+    credit: "art by みのは",
+    isPolaroid: false,
+    crop: false,
+    caption: "Shin & Lena — 86 ♡ (art by みのは)"
+  },
+  {
+    id: "shin-lena-hareum",
+    name: "Shin & Lena (Cat)",
+    fandom: "86",
+    image: "assets/characters/shin-lena-hareum.png",
+    credit: "art by 하름",
+    isPolaroid: false,
+    crop: false,
+    caption: "Bunny Lena & cat Shin — 86 ♡ (art by 하름)"
+  },
+  {
+    id: "shin-01",
+    name: "Shinei Nouzen",
+    fandom: "86",
+    image: "assets/characters/shin-01-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Shinei Nouzen — 86 ★ (official art)"
+  },
+  {
+    id: "shin-02",
+    name: "Shin (Standing)",
+    fandom: "86",
+    image: "assets/characters/shin-02-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Shinei Nouzen — 86 ★ (official art)"
+  },
+  {
+    id: "shin-02-shirabi",
+    name: "Shin (Jacket)",
+    fandom: "86",
+    image: "assets/characters/shin-02-shirabi.png",
+    credit: "art by しらび",
+    isPolaroid: false,
+    crop: true,
+    caption: "Shinei Nouzen — 86 ★ (art by しらび)"
+  },
+  {
+    id: "shin-03-shirabi",
+    name: "Shin (Portrait)",
+    fandom: "86",
+    image: "assets/characters/shin-03-shirabi.png",
+    credit: "art by しらび",
+    isPolaroid: false,
+    crop: true,
+    caption: "Shinei Nouzen — 86 ★ (art by しらび)"
+  },
+  {
+    id: "lena-01",
+    name: "Vladilena Milize",
+    fandom: "86",
+    image: "assets/characters/lena-01-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Vladilena Milize — 86 ♡ (official art)"
+  },
+  {
+    id: "lena-02",
+    name: "Lena (Standing)",
+    fandom: "86",
+    image: "assets/characters/lena-02-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Vladilena Milize — 86 ♡ (official art)"
+  },
+  {
+    id: "lena-01-lim",
+    name: "Lena (Bunny)",
+    fandom: "86",
+    image: "assets/characters/lena-01-lim.png",
+    credit: "art by lim",
+    isPolaroid: false,
+    crop: false,
+    caption: "Chibi Lena — 86 ♡ (art by lim)"
+  },
+
+  // --- Hatsune Miku ---
+  {
+    id: "chibi-miku",
+    name: "Hatsune Miku",
+    fandom: "miku",
+    image: "assets/characters/chibi-miku.png",
+    credit: "art by @miratsu169",
+    isPolaroid: false,
+    crop: false,
+    caption: "Hatsune Miku ♪ (art by @miratsu169)"
+  },
+  {
+    id: "miku-channelcaststation",
+    name: "Miku (Peek)",
+    fandom: "miku",
+    image: "assets/characters/miku-channelcaststation.png",
+    credit: "art by @channelcaststation",
+    isPolaroid: false,
+    crop: false,
+    caption: "Hatsune Miku ♪ (art by @channelcaststation)"
+  },
+  {
+    id: "miku-nendo",
+    name: "Miku (Nendo)",
+    fandom: "miku",
+    image: "assets/characters/miku-nendo.png",
+    credit: "Good Smile Nendoroid",
+    isPolaroid: false,
+    crop: false,
+    caption: "Hatsune Miku Nendoroid ♪ (Good Smile Nendoroid)"
+  },
+  {
+    id: "miku-kayoy",
+    name: "Miku (Smile)",
+    fandom: "miku",
+    image: "assets/characters/miku-kayoy.png",
+    credit: "art by I-Am-Kayoy (DeviantArt)",
+    isPolaroid: false,
+    crop: false,
+    caption: "Hatsune Miku ♪ (art by I-Am-Kayoy / DeviantArt)"
+  },
+  {
+    id: "miku-sasapan",
+    name: "Miku (Pigtails)",
+    fandom: "miku",
+    image: "assets/characters/miku-sasapan.png",
+    credit: "art by @ささぱん",
+    isPolaroid: false,
+    crop: true,
+    caption: "Hatsune Miku ♪ (art by @ささぱん)"
+  },
+
+  // --- Fire Emblem: Three Houses ---
+  {
+    id: "dimitri",
+    name: "Dimitri",
+    fandom: "fire-emblem",
+    image: "assets/characters/dimitri.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (official art)"
+  },
+  {
+    id: "dimitri-02",
+    name: "Dimitri (Lance)",
+    fandom: "fire-emblem",
+    image: "assets/characters/dimitri-02-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Dimitri Blaiddyd — Fire Emblem: Three Houses ★ (official art)"
+  },
+  {
+    id: "dimitri-03",
+    name: "Dimitri (Chibi)",
+    fandom: "fire-emblem",
+    image: "assets/characters/dimitri-03-official.png",
+    credit: "official art",
+    isPolaroid: false,
+    crop: false,
+    caption: "Chibi Dimitri — Fire Emblem: Three Houses ★ (official art)"
+  },
+  {
+    id: "dimitri-kyudred",
+    name: "Dimitri (Fanart)",
+    fandom: "fire-emblem",
+    image: "assets/characters/dimitri-kyudred.png",
+    credit: "art by Kyudred Art",
+    isPolaroid: false,
+    crop: true,
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (art by Kyudred Art)"
+  },
+  {
+    id: "dimitri-zatsu7wy",
+    name: "Dimitri (Blue Lion)",
+    fandom: "fire-emblem",
+    image: "assets/characters/dimitri-zatsu7wy.png",
+    credit: "art by @zatsu7wy",
+    isPolaroid: false,
+    crop: true,
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (art by @zatsu7wy)"
+  },
+
+  // --- Fruits Basket ---
+  {
+    id: "fruits-basket",
+    name: "Fruits Basket",
+    fandom: "fruits-basket",
+    image: "assets/characters/fruits-basket.jpg",
+    credit: "art by @optipessimistic",
+    isPolaroid: true,
+    crop: true,
+    caption: "Tohru, Yuki & Kyo — Fruits Basket ♡ (art by @optipessimistic)"
+  }
+];
 
 const GIFT_CONFIG = {
   // Color theme shown first: "strawberry-matcha" or "citrus-sherbet"
@@ -73,19 +658,15 @@ const GIFT_CONFIG = {
   heroIsWhitePaperSketch: false,
   heroCropFace: false,
 
-  // Switchable character portraits on the Letter tab!
-  portraits: [
-    { name: "Jackjack", image: "assets/characters/jackjack.png", crop: false },
-    { name: "Falin", image: "assets/characters/chibi-falin.png", crop: false },
-    { name: "Laios", image: "assets/characters/laios-pan.png", crop: true },
-    { name: "Hatsune Miku", image: "assets/characters/chibi-miku.png", crop: false },
-    { name: "Fern & Stark", image: "assets/characters/chibi-fern-stark.png", crop: false },
-    { name: "Fruits Basket", image: "assets/characters/fruits-basket.jpg", crop: true },
-    { name: "Laios (Portrait)", image: "assets/characters/laios-portrait.jpg", crop: true },
-    { name: "Falin (Sketch)", image: "assets/characters/falin-sketch.png", crop: true },
-    { name: "Dimitri", image: "assets/characters/dimitri.png", crop: true },
-    { name: "Fern", image: "assets/characters/fern.png", crop: true }
-  ],
+  // Switchable character portraits on the Letter tab (auto-built from CHARACTER_ARTWORK!)
+  portraits: CHARACTER_ARTWORK.map((art) => ({
+    id: art.id,
+    name: art.name,
+    image: art.image,
+    credit: art.credit,
+    crop: art.crop,
+    isWhitePaperSketch: Boolean(art.isWhitePaperSketch)
+  })),
 
   // Main Letter tab text (replace these paragraphs with your own message!)
   // Letter greeting — {name} is swapped for the player name
@@ -169,7 +750,7 @@ const GIFT_CONFIG = {
       label: "note #2",
       theme: "matcha",
       image: "assets/characters/falin-sketch.png",
-      isWhitePaperSketch: true,
+      isWhitePaperSketch: false,
       isPolaroid: false,
       title: "Gift #2 Title",
       message: "Write your second note (or book/manga recs!) here in script.js!"
@@ -198,89 +779,21 @@ const GIFT_CONFIG = {
     }
   ],
 
-  // Tab 3: Sticker Sheet (edit any caption in script.js!)
+  // Tab 3: Sticker Sheet (auto-built from CHARACTER_ARTWORK + SOHMA_STICKERS!)
   stickers: [
-    {
-      name: "Jackjack",
-      image: "assets/characters/jackjack.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "2deg",
-      caption: "Jackjack ♡ the star of the show!"
-    },
-    {
-      name: "Falin",
-      image: "assets/characters/chibi-falin.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "-3deg",
-      caption: "Falin — Dungeon Meshi ♡"
-    },
-    {
-      name: "Laios",
-      image: "assets/characters/laios-pan.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "3deg",
-      caption: "Laios — Dungeon Meshi ★"
-    },
-    {
-      name: "Hatsune Miku",
-      image: "assets/characters/chibi-miku.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "-2deg",
-      caption: "Hatsune Miku ♪"
-    },
-    {
-      name: "Fern & Stark",
-      image: "assets/characters/chibi-fern-stark.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "3deg",
-      caption: "Fern & Stark — Frieren ♡"
-    },
-    {
-      name: "Fruits Basket",
-      image: "assets/characters/fruits-basket.jpg",
-      isWhitePaperSketch: false,
-      isPolaroid: true,
-      tilt: "-3deg",
-      caption: "Tohru, Yuki & Kyo — Fruits Basket ♡"
-    },
-    {
-      name: "Laios",
-      image: "assets/characters/laios-portrait.jpg",
-      isWhitePaperSketch: false,
-      isPolaroid: true,
-      tilt: "2deg",
-      caption: "Laios — Dungeon Meshi ★"
-    },
-    {
-      name: "Falin",
-      image: "assets/characters/falin-sketch.png",
-      isWhitePaperSketch: true,
-      isPolaroid: false,
-      tilt: "-2deg",
-      caption: "Falin — Dungeon Meshi ♡"
-    },
-    {
-      name: "Dimitri",
-      image: "assets/characters/dimitri.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "3deg",
-      caption: "Dimitri — Fire Emblem: Three Houses ★"
-    },
-    {
-      name: "Fern",
-      image: "assets/characters/fern.png",
-      isWhitePaperSketch: false,
-      isPolaroid: false,
-      tilt: "-3deg",
-      caption: "Fern — Frieren ♡"
-    },
-    // All 13 Sohmas + their zodiac animals (see SOHMA_ZODIAC above)
+    ...CHARACTER_ARTWORK.map((art, i) => ({
+      id: art.id,
+      name: art.name,
+      fandom: art.fandom,
+      image: art.image,
+      credit: art.credit,
+      isAnimal: false,
+      isWhitePaperSketch: Boolean(art.isWhitePaperSketch),
+      isPolaroid: Boolean(art.isPolaroid),
+      tilt: i % 2 ? "-2.5deg" : "2.5deg",
+      caption: art.caption
+    })),
+    // All 13 Sohmas + their zodiac animals (animals excluded on 📅 wallpaper!)
     ...SOHMA_STICKERS
   ],
 
@@ -290,6 +803,7 @@ const GIFT_CONFIG = {
   mazePrize: {
     title: "Ice Cream Picnic ♡",
     image: "assets/prizes/maze-dunmeshi.png",
+    credit: "original art by macchan",
     downloadName: "jackjack-dunmeshi-picnic.png",
     message: "You helped Laios rescue Falin! Now she's treating him to ice cream ♡ Your secret drawing is saved in the Prize Gallery."
   },
@@ -850,6 +1364,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const heroImgEl = document.getElementById("hero-image");
   const heroTagEl = document.getElementById("hero-tag");
   const portraitCaption = document.getElementById("portrait-caption");
+  const portraitCredit = document.getElementById("portrait-credit");
   const statusTagEl = document.getElementById("status-tag");
   const statPlayerEl = document.getElementById("stat-player");
   const statFaveEl = document.getElementById("stat-fave");
@@ -866,11 +1381,16 @@ document.addEventListener("DOMContentLoaded", () => {
       profileImg.alt = item.name;
       profileImg.classList.toggle("portrait-img--crop", Boolean(item.crop));
       portraitCaption.textContent = `★ ${item.name} ★`;
+      if (portraitCredit) {
+        const creditText = item.credit || "";
+        portraitCredit.textContent = creditText;
+        portraitCredit.hidden = !creditText;
+      }
 
       // Mirror the selected portrait (or custom avatar) onto the Home / Start Screen hero ring!
       if (heroImgEl) {
         applyImageStyle(heroImgEl, item.image, {
-          isWhitePaper: item.image.includes("falin-sketch"),
+          isWhitePaper: Boolean(item.isWhitePaperSketch),
           cropFace: Boolean(item.crop)
         });
         heroImgEl.alt = item.name;
@@ -1026,12 +1546,15 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getAllStickers = () => [
-    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: `default-stk-${idx}`, isDefault: true, isReward: false })),
+    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: s.id || `default-stk-${idx}`, isDefault: true, isReward: false })),
     ...(isBloodMoonUnlocked()
       ? [{
           id: "secret-werewolf-stk",
           name: "Werewolf 🐺",
+          fandom: "special",
           image: "assets/characters/werewolf.png",
+          credit: "blood moon unlock",
+          isAnimal: false,
           isWhitePaperSketch: false,
           isPolaroid: false,
           tilt: "-2deg",
@@ -1040,18 +1563,59 @@ document.addEventListener("DOMContentLoaded", () => {
           isReward: true
         }]
       : []),
-    ...unlockedRewardStickers.map((s) => ({ ...s, isDefault: true, isReward: true })),
-    ...customStickers.map((s) => ({ ...s, isDefault: false, isReward: false }))
+    ...unlockedRewardStickers.map((s) => ({ ...s, fandom: s.fandom || "special", isAnimal: false, isDefault: true, isReward: true })),
+    ...customStickers.map((s) => ({ ...s, fandom: "custom", isAnimal: false, isDefault: false, isReward: false }))
   ];
 
+  const stickerFilterBar = document.getElementById("sticker-filter-bar");
+  let activeStickerFilter = "all";
+
+  const renderStickerFilterBar = () => {
+    if (!stickerFilterBar) return;
+    const all = getAllStickers();
+    const hasSpecial = all.some((s) => s.fandom === "special" || s.fandom === "custom");
+    const pills = [
+      { id: "all", label: `all (${all.length})` },
+      ...FANDOM_GROUPS.map((g) => ({
+        id: g.id,
+        label: g.short
+      })),
+      ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
+    ];
+    stickerFilterBar.innerHTML = "";
+    pills.forEach((p) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "fandom-filter-pill" + (activeStickerFilter === p.id ? " is-active" : "");
+      btn.textContent = p.label;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(activeStickerFilter === p.id));
+      btn.addEventListener("click", () => {
+        audio.playClick();
+        activeStickerFilter = p.id;
+        renderStickerSheet();
+      });
+      stickerFilterBar.appendChild(btn);
+    });
+  };
+
   const renderStickerSheet = () => {
+    renderStickerFilterBar();
     stickerSheet.innerHTML = "";
-    getAllStickers().forEach((item) => {
+    const filtered = getAllStickers().filter((item) => {
+      if (activeStickerFilter === "all") return true;
+      if (activeStickerFilter === "special") {
+        return item.fandom === "special" || item.fandom === "custom" || item.fandom === "jackjack";
+      }
+      return item.fandom === activeStickerFilter;
+    });
+    filtered.forEach((item) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "sticker-item";
       btn.style.position = "relative";
       btn.style.setProperty("--tilt", item.tilt || "0deg");
+      if (item.credit) btn.title = `${item.name} — ${item.credit}`;
       const imgClass = item.isPolaroid
         ? "polaroid-photo"
         : item.isWhitePaperSketch
@@ -1061,6 +1625,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const img = document.createElement("img");
       img.src = item.image;
       img.alt = item.name || "Sticker";
+      img.loading = "lazy";
       img.className = imgClass;
 
       const label = document.createElement("span");
@@ -1068,6 +1633,12 @@ document.addEventListener("DOMContentLoaded", () => {
       label.textContent = item.name || "Custom";
 
       btn.append(img, label);
+      if (item.credit) {
+        const creditEl = document.createElement("span");
+        creditEl.className = "sticker-item__credit";
+        creditEl.textContent = item.credit;
+        btn.appendChild(creditEl);
+      }
       if (item.isReward) {
         const badge = document.createElement("span");
         badge.className = "sticker-reward-tag";
@@ -1112,6 +1683,148 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   renderStickerSheet();
+
+  // Art & Source Credits Modal (accessible from the footer & Stickers tab!)
+  const creditsModal = document.getElementById("credits-modal");
+  const creditsListEl = document.getElementById("credits-list");
+  const creditsCloseBtn = document.getElementById("credits-modal-close");
+  const creditsDoneBtn = document.getElementById("credits-done-btn");
+  const footerCreditsBtn = document.getElementById("footer-credits-btn");
+  const stickerCreditsBtn = document.getElementById("sticker-credits-btn");
+
+  const renderCreditsModal = () => {
+    if (!creditsListEl) return;
+    creditsListEl.innerHTML = "";
+
+    const sections = [
+      ...FANDOM_GROUPS.map((g) => ({
+        id: g.id,
+        title: g.label,
+        items: [
+          ...CHARACTER_ARTWORK.filter((a) => a.fandom === g.id),
+          ...(g.id === "fruits-basket"
+            ? SOHMA_ZODIAC.map((z) => ({
+                name: `${z.name} Sohma (+ ${z.animal})`,
+                image: z.img,
+                credit: "official art"
+              }))
+            : [])
+        ]
+      })),
+      {
+        id: "original",
+        title: "Original Secret Santa Art",
+        items: [
+          ...CHARACTER_ARTWORK.filter((a) => a.fandom === "jackjack"),
+          {
+            name: "Ice Cream Picnic (Maze Prize)",
+            image: "assets/prizes/maze-dunmeshi-sticker.jpg",
+            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "original art by macchan"
+          }
+        ]
+      }
+    ];
+
+    sections.forEach((sec) => {
+      if (!sec.items.length) return;
+      // Group items within this fandom by artist/source credit
+      const byCredit = new Map();
+      sec.items.forEach((item) => {
+        const key = item.credit || "official art";
+        if (!byCredit.has(key)) byCredit.set(key, []);
+        byCredit.get(key).push(item);
+      });
+      // Show fan artists first, then Nendoroid, then official art
+      const creditOrder = (c) => {
+        const lc = c.toLowerCase();
+        if (lc.startsWith("art by") || lc.startsWith("original")) return 0;
+        if (lc.includes("nendoroid")) return 1;
+        return 2;
+      };
+      const sortedCredits = [...byCredit.entries()].sort((a, b) => creditOrder(a[0]) - creditOrder(b[0]));
+
+      const groupEl = document.createElement("section");
+      groupEl.className = "credits-group";
+
+      const titleEl = document.createElement("h4");
+      titleEl.className = "credits-group__title";
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = sec.title;
+      const countSpan = document.createElement("span");
+      countSpan.className = "credits-group__count";
+      countSpan.textContent = `${sec.items.length} ${sec.items.length === 1 ? "piece" : "pieces"}`;
+      titleEl.append(titleSpan, countSpan);
+
+      const rowsEl = document.createElement("div");
+      rowsEl.className = "credits-rows";
+
+      sortedCredits.forEach(([credit, items]) => {
+        const row = document.createElement("div");
+        row.className = "credits-row";
+
+        const info = document.createElement("div");
+        info.className = "credits-row__info";
+
+        const artistEl = document.createElement("span");
+        artistEl.className = "credits-row__artist";
+        artistEl.textContent = credit;
+
+        const namesEl = document.createElement("span");
+        namesEl.className = "credits-row__items";
+        namesEl.textContent = items.length > 6
+          ? `${items.slice(0, 5).map((x) => x.name).join(", ")} + ${items.length - 5} more`
+          : items.map((x) => x.name).join(", ");
+
+        info.append(artistEl, namesEl);
+
+        const thumbs = document.createElement("div");
+        thumbs.className = "credits-row__thumbs";
+        items.slice(0, 4).forEach((it) => {
+          const im = document.createElement("img");
+          im.src = it.image;
+          im.alt = it.name;
+          im.loading = "lazy";
+          thumbs.appendChild(im);
+        });
+        if (items.length > 4) {
+          const more = document.createElement("span");
+          more.className = "credits-row__more";
+          more.textContent = `+${items.length - 4}`;
+          thumbs.appendChild(more);
+        }
+
+        row.append(info, thumbs);
+        rowsEl.appendChild(row);
+      });
+
+      groupEl.append(titleEl, rowsEl);
+      creditsListEl.appendChild(groupEl);
+    });
+  };
+
+  const openCreditsModal = () => {
+    if (!creditsModal) return;
+    audio.playClick();
+    renderCreditsModal();
+    creditsModal.hidden = false;
+  };
+  const closeCreditsModal = () => {
+    if (!creditsModal) return;
+    audio.playClick();
+    creditsModal.hidden = true;
+  };
+  if (footerCreditsBtn) footerCreditsBtn.addEventListener("click", openCreditsModal);
+  if (stickerCreditsBtn) stickerCreditsBtn.addEventListener("click", openCreditsModal);
+  if (creditsCloseBtn) creditsCloseBtn.addEventListener("click", closeCreditsModal);
+  if (creditsDoneBtn) creditsDoneBtn.addEventListener("click", closeCreditsModal);
+  if (creditsModal) {
+    creditsModal.addEventListener("click", (e) => {
+      if (e.target === creditsModal) closeCreditsModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && creditsModal && !creditsModal.hidden) closeCreditsModal();
+  });
 
   if (stickerUploadInput) {
     stickerUploadInput.addEventListener("change", () => {
@@ -2261,26 +2974,67 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     };
 
+    // Build wallpaper frame character map from CHARACTER_ARTWORK (no Sohma animals!)
     const WP_CHARACTERS = {
-      jackjack: [{ src: "assets/characters/jackjack.png", isChibi: true }],
-      "chibi-fern-stark": [{ src: "assets/characters/chibi-fern-stark.png", isChibi: true }],
-      "chibi-falin": [{ src: "assets/characters/chibi-falin.png", isChibi: true }],
-      "chibi-miku": [{ src: "assets/characters/chibi-miku.png", isChibi: true }],
-      "laios-pan": [{ src: "assets/characters/laios-pan.png", isChibi: true }],
-      "falin-sketch": [{ src: "assets/characters/falin-sketch.png", isChibi: true }],
-      "laios-portrait": [{ src: "assets/characters/laios-portrait.jpg", isFullBg: true }],
-      "fruits-basket": [{ src: "assets/characters/fruits-basket.jpg", isFullBg: true }],
-      dimitri: [{ src: "assets/characters/dimitri.png", isChibi: true }],
-      fern: [{ src: "assets/characters/fern.png", isChibi: true }],
+      ...Object.fromEntries(
+        CHARACTER_ARTWORK.map((art) => [
+          art.id,
+          [{ src: art.image, isFullBg: Boolean(art.isPolaroid), isChibi: !art.isPolaroid }]
+        ])
+      ),
       werewolf: [{ src: "assets/characters/werewolf.png", isChibi: true }],
       "chibi-collage": [
         { src: "assets/characters/laios-pan.png" },
         { src: "assets/characters/chibi-falin.png" },
         { src: "assets/characters/chibi-miku.png" },
         { src: "assets/characters/chibi-fern-stark.png" },
-        { src: "assets/characters/falin-sketch.png" }
+        { src: "assets/characters/shin-lena-minoha.png" }
       ]
     };
+
+    // Populate #wp-char dropdown with grouped fandom optgroups (zero animals!)
+    if (wpCharEl) {
+      const prevVal = wpCharEl.value || "jackjack";
+      const existingWolfOpt = document.getElementById("wp-char-werewolf-opt");
+      wpCharEl.innerHTML = "";
+      const addOpt = (parent, value, text, attrs = {}) => {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = text;
+        Object.entries(attrs).forEach(([k, v]) => {
+          if (k === "hidden") opt.hidden = Boolean(v);
+          else opt.setAttribute(k, v);
+        });
+        parent.appendChild(opt);
+      };
+
+      addOpt(wpCharEl, "jackjack", "Jackjack ♡");
+      FANDOM_GROUPS.forEach((grp) => {
+        const items = CHARACTER_ARTWORK.filter((a) => a.fandom === grp.id);
+        if (!items.length) return;
+        const og = document.createElement("optgroup");
+        og.label = grp.label;
+        items.forEach((a) => addOpt(og, a.id, a.name));
+        wpCharEl.appendChild(og);
+      });
+      const specialGroup = document.createElement("optgroup");
+      specialGroup.label = "Special";
+      addOpt(specialGroup, "chibi-collage", "Chibi Collage ★");
+      if (existingWolfOpt) {
+        existingWolfOpt.hidden = !(bloodMoonUnlocked || activeThemeKey === "blood-moon");
+        specialGroup.appendChild(existingWolfOpt);
+      } else {
+        addOpt(specialGroup, "werewolf", "🐺 Blood Moon Werewolf", {
+          id: "wp-char-werewolf-opt",
+          hidden: !(bloodMoonUnlocked || activeThemeKey === "blood-moon")
+        });
+      }
+      if (wpUploadedOpt) {
+        specialGroup.appendChild(wpUploadedOpt);
+      }
+      wpCharEl.appendChild(specialGroup);
+      wpCharEl.value = WP_CHARACTERS[prevVal] ? prevVal : "jackjack";
+    }
 
     const MONTH_NAMES = [
       "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
@@ -6055,30 +6809,71 @@ document.addEventListener("DOMContentLoaded", () => {
       paintWallpaperSync(false);
     };
 
-    const renderWpStickerTray = () => {
-      if (!wpStickerTray) return;
-      wpStickerTray.innerHTML = "";
-      getAllStickers().forEach((item) => {
+    const wpStickerFilterBar = document.getElementById("wp-sticker-filter-bar");
+    let activeWpStickerFilter = "all";
+
+    const renderWpStickerFilterBar = (wallStickers) => {
+      if (!wpStickerFilterBar) return;
+      const hasSpecial = wallStickers.some((s) => s.fandom === "special" || s.fandom === "custom");
+      const pills = [
+        { id: "all", label: "all" },
+        ...FANDOM_GROUPS.map((g) => ({ id: g.id, label: g.short })),
+        ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
+      ];
+      wpStickerFilterBar.innerHTML = "";
+      pills.forEach((p) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "wp-tray-thumb";
-        btn.title = `Add ${item.name} to wallpaper`;
-        btn.setAttribute("aria-label", `Add ${item.name} to wallpaper`);
-
-        const img = document.createElement("img");
-        img.src = item.image;
-        img.alt = item.name || "Sticker";
-        btn.appendChild(img);
-
-        btn.addEventListener("click", async () => {
-          audio.playBoop();
-          const loaded = await loadImg(item.image);
-          if (!loaded) return;
-          addPlacedItem({ kind: "image", src: item.image, img: loaded });
+        btn.className = "fandom-filter-pill" + (activeWpStickerFilter === p.id ? " is-active" : "");
+        btn.textContent = p.label;
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(activeWpStickerFilter === p.id));
+        btn.addEventListener("click", () => {
+          audio.playClick();
+          activeWpStickerFilter = p.id;
+          renderWpStickerTray();
         });
-
-        wpStickerTray.appendChild(btn);
+        wpStickerFilterBar.appendChild(btn);
       });
+    };
+
+    const renderWpStickerTray = () => {
+      if (!wpStickerTray) return;
+      // Exclude Sohma animal forms from the wallpaper studio!
+      const wallStickers = getAllStickers().filter((item) => !item.isAnimal);
+      renderWpStickerFilterBar(wallStickers);
+      wpStickerTray.innerHTML = "";
+      wallStickers
+        .filter((item) => {
+          if (activeWpStickerFilter === "all") return true;
+          if (activeWpStickerFilter === "special") {
+            return item.fandom === "special" || item.fandom === "custom" || item.fandom === "jackjack";
+          }
+          return item.fandom === activeWpStickerFilter;
+        })
+        .forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "wp-tray-thumb";
+          const tipCredit = item.credit ? ` (${item.credit})` : "";
+          btn.title = `Add ${item.name}${tipCredit} to wallpaper`;
+          btn.setAttribute("aria-label", `Add ${item.name} to wallpaper`);
+
+          const img = document.createElement("img");
+          img.src = item.image;
+          img.alt = item.name || "Sticker";
+          img.loading = "lazy";
+          btn.appendChild(img);
+
+          btn.addEventListener("click", async () => {
+            audio.playBoop();
+            const loaded = await loadImg(item.image);
+            if (!loaded) return;
+            addPlacedItem({ kind: "image", src: item.image, img: loaded });
+          });
+
+          wpStickerTray.appendChild(btn);
+        });
     };
 
     onStickersUpdated = () => {
@@ -8308,14 +9103,26 @@ document.addEventListener("DOMContentLoaded", () => {
   const puzNumsBtn = document.getElementById("puz-nums-btn");
   const puzResetBtn = document.getElementById("puz-reset-btn");
   const puzRefImg = document.getElementById("puz-ref-img");
+  const puzRefCredit = document.getElementById("puz-ref-credit");
   const puzStatusText = document.getElementById("puz-status-text");
 
   if (puzzleBoardEl) {
     const PUZ_ARTS = {
-      "fruits-basket": { src: "assets/characters/fruits-basket.jpg", fullBg: true },
-      "laios-portrait": { src: "assets/characters/laios-portrait.jpg", fullBg: true },
-      "chibi-fern-stark": { src: "assets/characters/chibi-fern-stark.png", fullBg: false },
-      "chibi-falin": { src: "assets/characters/chibi-falin.png", fullBg: false }
+      "falin-pizza": {
+        src: "assets/characters/falin-pizza-sasakura34.jpg",
+        fullBg: true,
+        credit: "art by sasakura34"
+      },
+      "fruits-basket": {
+        src: "assets/characters/fruits-basket.jpg",
+        fullBg: true,
+        credit: "art by @optipessimistic"
+      },
+      "laios-portrait": {
+        src: "assets/characters/laios-portrait.jpg",
+        fullBg: true,
+        credit: "art by Trafalgar D Raw (小红书)"
+      }
     };
 
     let puzTiles = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // 8 = empty
@@ -8325,8 +9132,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let showTileNums = true;
 
     const buildPuzzleSlices = async (artKey) => {
-      const art = PUZ_ARTS[artKey] || PUZ_ARTS["fruits-basket"];
+      const art = PUZ_ARTS[artKey] || PUZ_ARTS["falin-pizza"];
       if (puzRefImg) puzRefImg.src = art.src;
+      if (puzRefCredit) puzRefCredit.textContent = art.credit || "";
       const img = await loadSimpleImg(art.src);
       if (!img) return;
 
@@ -8498,7 +9306,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const shufflePuzzle = async () => {
-      await buildPuzzleSlices(puzArtSelect ? puzArtSelect.value : "fruits-basket");
+      await buildPuzzleSlices(puzArtSelect ? puzArtSelect.value : "falin-pizza");
       puzTiles = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       let emptyIdx = 8;
       let prevEmpty = -1;

@@ -3736,3 +3736,258 @@ body {
     font-size: 11px;
   }
 }
+
+/* =========================================================
+   ARTIST / SOURCE CREDITS & FANDOM FILTER PILLS
+   ========================================================= */
+
+.portrait-credit {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--cocoa-soft);
+  margin-top: -6px;
+  text-align: center;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.puzzle-ref-credit {
+  font-family: var(--font-game);
+  font-size: 11px;
+  color: var(--cocoa);
+  background: var(--cream);
+  border: 2px solid var(--cocoa-faint);
+  border-radius: 999px;
+  padding: 2px 10px;
+  text-align: center;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.sticker-item__credit {
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--cocoa-soft);
+  max-width: 116px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fandom-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.fandom-filter-bar--compact {
+  justify-content: flex-start;
+  margin-top: 0;
+  margin-bottom: 8px;
+  gap: 5px;
+}
+
+.fandom-filter-pill {
+  font-family: var(--font-game);
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--cocoa);
+  background: var(--cream);
+  color: var(--cocoa);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fandom-filter-bar--compact .fandom-filter-pill {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.fandom-filter-pill:hover {
+  transform: translateY(-1px);
+  background: var(--butter);
+}
+
+.fandom-filter-pill.is-active {
+  background: var(--strawberry);
+  color: var(--cream);
+  border-color: var(--cocoa);
+}
+
+.window-footer__right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-credits-btn {
+  font-family: var(--font-game);
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--cocoa);
+  background: var(--cream);
+  color: var(--cocoa);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.footer-credits-btn:hover {
+  transform: translateY(-1px);
+  background: var(--butter);
+}
+
+.credits-modal-card {
+  max-width: 580px;
+  width: min(580px, calc(100vw - 28px));
+  max-height: min(84vh, 680px);
+  display: flex;
+  flex-direction: column;
+}
+
+.credits-modal-intro {
+  font-size: 16px;
+  color: var(--cocoa-soft);
+  margin: 0 0 12px;
+  text-align: center;
+}
+
+.credits-list {
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+  margin-bottom: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.credits-group {
+  background: var(--cream);
+  border: 2px dashed var(--cocoa-faint);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+
+.credits-group__title {
+  font-family: var(--font-game);
+  font-size: 13px;
+  color: var(--strawberry-deep);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.credits-group__count {
+  font-size: 11px;
+  color: var(--cocoa-soft);
+  font-weight: 400;
+}
+
+.credits-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.credits-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: var(--cream-warm);
+}
+
+.credits-row__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.credits-row__artist {
+  font-family: var(--font-game);
+  font-size: 12px;
+  color: var(--cocoa);
+  word-break: break-word;
+}
+
+.credits-row__items {
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--cocoa-soft);
+  word-break: break-word;
+}
+
+.credits-row__thumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.credits-row__thumbs img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1.5px solid var(--cocoa-faint);
+  background: var(--cream);
+  padding: 2px;
+}
+
+.credits-row__more {
+  font-family: var(--font-game);
+  font-size: 11px;
+  color: var(--cocoa-soft);
+  padding: 0 2px;
+}
+
+:root[data-theme="blood-moon"] .fandom-filter-pill.is-active {
+  background: var(--strawberry);
+  color: #fff6f8;
+  border-color: var(--matcha-deep);
+}
+
+:root[data-theme="blood-moon"] .footer-credits-btn {
+  background: var(--cream);
+  color: var(--cocoa);
+  border-color: var(--matcha-deep);
+}
+
+:root[data-theme="blood-moon"] .credits-group {
+  background: rgba(25, 11, 24, 0.85);
+  border-color: rgba(217, 173, 104, 0.45);
+}
+
+:root[data-theme="blood-moon"] .credits-row {
+  background: rgba(46, 20, 38, 0.72);
+}
+
+:root[data-theme="blood-moon"] .credits-row__thumbs img {
+  background: rgba(255, 245, 248, 0.1);
+  border-color: rgba(217, 173, 104, 0.4);
+}
+
+@media (max-width: 520px) {
+  .sticker-item__credit {
+    font-size: 10px;
+    max-width: 92px;
+  }
+  .credits-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
