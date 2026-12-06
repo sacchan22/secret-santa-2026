@@ -58,6 +58,7 @@ const SOHMA_STICKERS = SOHMA_ZODIAC.map((c, i) => ({
 // Gothic art pieces that unlock together with the werewolf (secret Blood Moon mode).
 // No source credit needed, so they stay out of the 🎨 art credits list.
 const GOTHIC_STICKERS = [
+  ["goth-10-werewolf-moon", "Moonlit Werewolf", "crouched on the rocks under the full moon 🐺☾"],
   ["goth-04-wolf", "Snarling Wolf", "a snarling wolf under the blood moon 🐺"],
   ["goth-08-moon", "Full Moon", "the full moon is out tonight ☾"],
   ["goth-02-candles", "Candelabra", "candles burning low ♰"],
@@ -70,16 +71,16 @@ const GOTHIC_STICKERS = [
 ].map(([file, name, caption], i) => ({
   id: `secret-${file}`,
   name,
-  fandom: "special",
+  fandom: "blood-moon",
   image: `assets/characters/${file}.png`,
   credit: "",
   isAnimal: false,
   isWhitePaperSketch: false,
   isPolaroid: false,
   tilt: i % 2 ? "2deg" : "-2deg",
-  caption: `${caption} — unlocked from the secret moon!`,
+  caption: `${caption} — part of the secret blood moon set ☾`,
   isDefault: true,
-  isReward: true
+  isReward: false
 }));
 
 // Starter characters available immediately; all other CHARACTER_ARTWORK entries
@@ -1610,16 +1611,16 @@ document.addEventListener("DOMContentLoaded", () => {
       ? [{
           id: "secret-werewolf-stk",
           name: "Werewolf 🐺",
-          fandom: "special",
+          fandom: "blood-moon",
           image: "assets/characters/werewolf.png",
-          credit: "blood moon unlock",
+          credit: "",
           isAnimal: false,
           isWhitePaperSketch: false,
           isPolaroid: false,
           tilt: "-2deg",
-          caption: "Blood Moon guardian 🐺☾ — unlocked from the secret moon!",
+          caption: "Blood Moon guardian 🐺☾ — part of the secret blood moon set ☾",
           isDefault: true,
-          isReward: true
+          isReward: false
         }, ...GOTHIC_STICKERS]
       : []),
     ...unlockedRewardStickers.map((s) => ({ ...s, fandom: s.fandom || "special", isAnimal: false, isDefault: true, isReward: true })),
@@ -1641,6 +1642,7 @@ document.addEventListener("DOMContentLoaded", () => {
         id: g.id,
         label: g.short
       })),
+      ...(all.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "☾ blood moon" }] : []),
       ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
     ];
     if (!pills.some((p) => p.id === activeStickerFilter)) {
@@ -6902,6 +6904,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const pills = [
         { id: "all", label: "all" },
         ...activeFandoms.map((g) => ({ id: g.id, label: g.short })),
+        ...(wallStickers.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "☾ blood moon" }] : []),
         ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
       ];
       if (!pills.some((p) => p.id === activeWpStickerFilter)) {
