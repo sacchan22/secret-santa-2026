@@ -853,7 +853,7 @@ const THEMES = {
     label: "blood moon",
     fruit: "🐺",
     editionText: "werewolf × gothic edition",
-    footerText: "made with love & late-night reads ☾",
+    footerText: "made with love, roses & starlight ☾",
     snow: ["#f486a0", "#d9ad68", "#d94b6b", "#b89ce6"],
     seed: { main: "#b8324f", secondary: "#7e60b0", accent: "#d9ad68" }
   },
