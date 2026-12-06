@@ -849,7 +849,7 @@ const THEMES = {
     label: "blood moon",
     fruit: "🐺",
     editionText: "werewolf × gothic edition",
-    footerText: "made with love, moonlight & werewolves 🐺",
+    footerText: "made with love & late-night reads ☾",
     snow: ["#f486a0", "#d9ad68", "#d94b6b", "#b89ce6"],
     seed: { main: "#b8324f", secondary: "#7e60b0", accent: "#d9ad68" }
   },
@@ -1332,8 +1332,9 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     setText("letter-greeting", (GIFT_CONFIG.letterGreeting || "Dear {name},").split("{name}").join(name));
     setText("hero-tag", `to: ${name} ♡`);
-    setText("address-text", withPlayerSlug(GIFT_CONFIG.addressBarText));
-    setText("footer-right", `merry christmas ${name.toLowerCase()}!`);
+    const isGothicNow = document.documentElement.dataset.theme === "blood-moon";
+    setText("address-text", isGothicNow ? `blood-moon/${getPlayerSlug()}` : withPlayerSlug(GIFT_CONFIG.addressBarText));
+    setText("footer-right", isGothicNow ? `howl at the moon, ${name.toLowerCase()}! 🐺` : `merry christmas ${name.toLowerCase()}!`);
     setText("sticker-sheet-title", `★ ${name.toLowerCase()}'s fave sticker sheet ★`);
     document.title = `Merry Christmas ${name}! ★ Cozy Gift`;
 
@@ -2458,7 +2459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (startBtnLabel) startBtnLabel.textContent = "PRESS START";
     if (addressEl) addressEl.textContent = isGothic ? `blood-moon/${getPlayerSlug()}` : withPlayerSlug(GIFT_CONFIG.addressBarText);
-    if (footerRight) footerRight.textContent = isGothic ? `merry christmas ${getPlayerName().toLowerCase()}! 🐺` : `merry christmas ${getPlayerName().toLowerCase()}!`;
+    if (footerRight) footerRight.textContent = isGothic ? `howl at the moon, ${getPlayerName().toLowerCase()}! 🐺` : `merry christmas ${getPlayerName().toLowerCase()}!`;
     if (themeColorMeta) themeColorMeta.setAttribute("content", isGothic ? "#120b16" : "#e4e3ad");
 
     if (secretMoonBtn) {
