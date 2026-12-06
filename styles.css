@@ -3991,3 +3991,20 @@ body {
     align-items: flex-start;
   }
 }
+
+.sticker-unlock-hint {
+  margin-top: 10px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  border: 2px dashed var(--cocoa-faint);
+  background: var(--cream-warm);
+  font-family: var(--font-game);
+  font-size: 12px;
+  color: var(--cocoa-soft);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.sticker-unlock-hint[hidden] {
+  display: none;
+}

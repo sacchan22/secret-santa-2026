@@ -446,7 +446,7 @@
 
           <!-- GAME 2: CHARACTER MEMORY MATCH -->
           <div class="subgame-view" id="subgame-memory" hidden>
-            <p class="subgame-blurb">match each Sohma to the zodiac animal they turn into (yuki ↔ rat, kyo ↔ cat…) &amp; unlock a secret bonus sticker!</p>
+            <p class="subgame-blurb">match each Sohma to the zodiac animal they turn into (yuki ↔ rat, kyo ↔ cat…) to unlock all 13 Fruits Basket characters for ★ stickers &amp; 📅 wallpaper!</p>
             <div class="game-hud-bar">
               <span class="hud-chip">moves: <strong id="mem-moves">0</strong></span>
               <span class="hud-chip">pairs: <strong id="mem-pairs">0 / 6</strong></span>
@@ -464,7 +464,7 @@
 
           <!-- GAME 3: 3x3 SLIDING PICTURE PUZZLE -->
           <div class="subgame-view" id="subgame-puzzle" hidden>
-            <p class="subgame-blurb">slide tiles next to the open space to unscramble the art &amp; unlock a secret bonus sticker!</p>
+            <p class="subgame-blurb">slide tiles next to the open space to unscramble the art &amp; unlock all bonus character artworks for ★ stickers &amp; 📅 wallpaper!</p>
             <div class="game-hud-bar">
               <select id="puz-art-select" class="wp-select puz-art-select" aria-label="Choose puzzle artwork">
                 <option value="falin-pizza" selected>Falin (Pizza) ♡</option>
@@ -492,7 +492,7 @@
 
           <!-- PRIZE GALLERY -->
           <div class="subgame-view" id="subgame-gallery" hidden>
-            <p class="subgame-blurb">your unlocked maze drawing &amp; bonus stickers live here! unlocked stickers are also added to ★ stickers &amp; 📅 wallpaper!</p>
+            <p class="subgame-blurb">your unlocked maze drawing &amp; character packs live here! beat the mini games to unlock new characters for ★ stickers &amp; 📅 wallpaper!</p>
             <div class="gallery-grid" id="prize-gallery-grid">
               <!-- Populated by script.js -->
             </div>
@@ -514,9 +514,6 @@
               <button type="button" class="mini-pill-btn art-filter-btn" id="art-filter-btn" title="Preview how character images blend with the theme">
                 ✨ art look: soft pastel
               </button>
-              <button type="button" class="mini-pill-btn art-credits-btn" id="sticker-credits-btn" title="View all art and artist credits">
-                🎨 art credits
-              </button>
               <label class="mini-pill-btn sticker-upload-pill" for="sticker-upload-input">
                 + upload sticker
               </label>
@@ -535,6 +532,8 @@
             <span class="caption-badge">★ note</span>
             <span id="sticker-caption-text">click any character above to say hi!</span>
           </div>
+
+          <div class="sticker-unlock-hint" id="sticker-unlock-hint" hidden></div>
         </section>
 
         <!-- ================= TAB 4: CUSTOM PLAYLIST ================= -->

@@ -39,31 +39,35 @@ const SOHMA_ZODIAC = [
   animalImg: `assets/memory/${id}-${animal.toLowerCase()}.png`
 }));
 
-const SOHMA_STICKERS = SOHMA_ZODIAC.flatMap((c, i) => [
-  {
-    id: `sohma-${c.id}`,
-    name: c.name,
-    fandom: "fruits-basket",
-    image: c.img,
-    credit: "official art",
-    isAnimal: false,
-    isWhitePaperSketch: false,
-    isPolaroid: false,
-    tilt: i % 2 ? "2deg" : "-2deg",
-    caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket (official art)`
-  },
-  {
-    id: `sohma-${c.id}-animal`,
-    name: c.animal,
-    fandom: "fruits-basket",
-    image: c.animalImg,
-    credit: "official art",
-    isAnimal: true,
-    isWhitePaperSketch: false,
-    isPolaroid: false,
-    tilt: i % 2 ? "-3deg" : "3deg",
-    caption: `${c.name}'s zodiac form — the ${c.animal} ★ Fruits Basket (official art)`
-  }
+// Human Sohma characters unlocked for ★ stickers & 📅 wallpaper when Memory Match is cleared.
+// (Animal forms stay in Memory Match only — never added to stickers or wallpaper!)
+const SOHMA_STICKERS = SOHMA_ZODIAC.map((c, i) => ({
+  id: `sohma-${c.id}`,
+  name: `${c.name} Sohma`,
+  fandom: "fruits-basket",
+  image: c.img,
+  credit: "official art",
+  unlockBy: "memory",
+  isAnimal: false,
+  isWhitePaperSketch: false,
+  isPolaroid: false,
+  tilt: i % 2 ? "2deg" : "-2deg",
+  caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket (official art)`
+}));
+
+// Starter characters available immediately; all other CHARACTER_ARTWORK entries
+// unlock together when the 3x3 Sliding Puzzle is completed!
+const STARTER_ART_IDS = new Set([
+  "jackjack",
+  "chibi-falin",
+  "laios-pan",
+  "chibi-miku",
+  "chibi-fern-stark",
+  "fruits-basket",
+  "laios-portrait",
+  "falin-sketch",
+  "dimitri",
+  "fern"
 ]);
 
 // Complete character artwork catalog — drives Portraits, ★ Stickers, 📅 Wallpaper, and 🎨 Art Credits!
@@ -664,6 +668,7 @@ const GIFT_CONFIG = {
     name: art.name,
     image: art.image,
     credit: art.credit,
+    unlockBy: STARTER_ART_IDS.has(art.id) ? null : "puzzle",
     crop: art.crop,
     isWhitePaperSketch: Boolean(art.isWhitePaperSketch)
   })),
@@ -787,19 +792,18 @@ const GIFT_CONFIG = {
       fandom: art.fandom,
       image: art.image,
       credit: art.credit,
+      unlockBy: STARTER_ART_IDS.has(art.id) ? null : "puzzle",
       isAnimal: false,
       isWhitePaperSketch: Boolean(art.isWhitePaperSketch),
       isPolaroid: Boolean(art.isPolaroid),
       tilt: i % 2 ? "-2.5deg" : "2.5deg",
       caption: art.caption
     })),
-    // All 13 Sohmas + their zodiac animals (animals excluded on 📅 wallpaper!)
+    // All 13 human Sohmas (unlocked by clearing Memory Match!)
     ...SOHMA_STICKERS
   ],
 
   // Tab 2: Mini Games Prizes!
-  // Swap mazePrize.image to your finished drawing anytime — and you can optionally set
-  // customImage on memory/puzzle too (leave "" to use the built-in collectible die-cut stickers!).
   mazePrize: {
     title: "Ice Cream Picnic ♡",
     image: "assets/prizes/maze-dunmeshi.png",
@@ -810,19 +814,19 @@ const GIFT_CONFIG = {
   gamePrizes: {
     memory: {
       ribbon: "★ MEMORY MATCH CLEAR! ★",
-      title: "Bonus Sticker: Cozy Duo ★",
-      stickerName: "Cozy Duo ★",
+      title: "Fruits Basket Character Pack ♡",
+      stickerName: "Fruits Basket Pack ♡",
       customImage: "",
-      downloadName: "jackjack-cozy-duo-sticker.png",
-      message: "You matched every pair! This secret bonus sticker has been added to ★ stickers, 📅 wallpaper, & your Prize Gallery!"
+      downloadName: "jackjack-fruits-basket-pack.png",
+      message: "You matched the zodiac pairs! All 13 Fruits Basket characters are now unlocked in ★ stickers & 📅 wallpaper!"
     },
     puzzle: {
       ribbon: "★ SLIDING PUZZLE CLEAR! ★",
-      title: "Bonus Sticker: Dungeon Chef ♡",
-      stickerName: "Dungeon Chef ♡",
+      title: "Bonus Character Pack ★",
+      stickerName: "Bonus Character Pack ★",
       customImage: "",
-      downloadName: "jackjack-dungeon-chef-sticker.png",
-      message: "You unscrambled the picture! This secret bonus sticker has been added to ★ stickers, 📅 wallpaper, & your Prize Gallery!"
+      downloadName: "jackjack-bonus-character-pack.png",
+      message: "You unscrambled the picture! All 45 bonus character artworks are now unlocked in ★ stickers & 📅 wallpaper!"
     }
   }
 };
@@ -1257,6 +1261,31 @@ document.addEventListener("DOMContentLoaded", () => {
   const isBloodMoonUnlocked = () =>
     bloodMoonUnlocked || document.documentElement.dataset.theme === "blood-moon";
 
+  // Persistent Unlocked Prizes (Maze Drawing + Memory Match Sohma Pack + Sliding Puzzle Character Pack!)
+  let unlockedPrizes = { maze: false, memory: false, puzzle: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem("gift-unlocked-prizes") || "null");
+    if (saved && typeof saved === "object") {
+      unlockedPrizes = {
+        maze: Boolean(saved.maze),
+        memory: Boolean(saved.memory),
+        puzzle: Boolean(saved.puzzle)
+      };
+    }
+    if (localStorage.getItem("gift-maze-won") === "1") {
+      unlockedPrizes.maze = true;
+    }
+  } catch (e) {}
+
+  const saveUnlockedPrizes = () => {
+    try {
+      localStorage.setItem("gift-unlocked-prizes", JSON.stringify(unlockedPrizes));
+      if (unlockedPrizes.maze) localStorage.setItem("gift-maze-won", "1");
+    } catch (e) {}
+  };
+
+  const isItemUnlocked = (item) => !item || !item.unlockBy || Boolean(unlockedPrizes[item.unlockBy]);
+
   const applyImageStyle = (imgEl, src, { isWhitePaper = false, isPolaroid = false, cropFace = false } = {}) => {
     imgEl.src = src;
     imgEl.classList.toggle("sketch-paper", Boolean(isWhitePaper));
@@ -1351,7 +1380,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getAllPortraits = () => {
-    const list = GIFT_CONFIG.portraits.map((p) => ({ ...p }));
+    const list = GIFT_CONFIG.portraits.filter(isItemUnlocked).map((p) => ({ ...p }));
     if (isBloodMoonUnlocked()) {
       list.push({ name: "Blood Moon Werewolf 🐺", image: "assets/characters/werewolf.png", isWhitePaperSketch: false, crop: false });
     }
@@ -1547,7 +1576,9 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const getAllStickers = () => [
-    ...GIFT_CONFIG.stickers.map((s, idx) => ({ ...s, id: s.id || `default-stk-${idx}`, isDefault: true, isReward: false })),
+    ...GIFT_CONFIG.stickers
+      .filter((s) => !s.isAnimal && isItemUnlocked(s))
+      .map((s, idx) => ({ ...s, id: s.id || `default-stk-${idx}`, isDefault: true, isReward: false })),
     ...(isBloodMoonUnlocked()
       ? [{
           id: "secret-werewolf-stk",
@@ -1569,20 +1600,25 @@ document.addEventListener("DOMContentLoaded", () => {
   ];
 
   const stickerFilterBar = document.getElementById("sticker-filter-bar");
+  const stickerUnlockHint = document.getElementById("sticker-unlock-hint");
   let activeStickerFilter = "all";
 
   const renderStickerFilterBar = () => {
     if (!stickerFilterBar) return;
     const all = getAllStickers();
     const hasSpecial = all.some((s) => s.fandom === "special" || s.fandom === "custom");
+    const activeFandoms = FANDOM_GROUPS.filter((g) => all.some((s) => s.fandom === g.id));
     const pills = [
       { id: "all", label: `all (${all.length})` },
-      ...FANDOM_GROUPS.map((g) => ({
+      ...activeFandoms.map((g) => ({
         id: g.id,
         label: g.short
       })),
       ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
     ];
+    if (!pills.some((p) => p.id === activeStickerFilter)) {
+      activeStickerFilter = "all";
+    }
     stickerFilterBar.innerHTML = "";
     pills.forEach((p) => {
       const btn = document.createElement("button");
@@ -1634,12 +1670,6 @@ document.addEventListener("DOMContentLoaded", () => {
       label.textContent = item.name || "Custom";
 
       btn.append(img, label);
-      if (item.credit) {
-        const creditEl = document.createElement("span");
-        creditEl.className = "sticker-item__credit";
-        creditEl.textContent = item.credit;
-        btn.appendChild(creditEl);
-      }
       if (item.isReward) {
         const badge = document.createElement("span");
         badge.className = "sticker-reward-tag";
@@ -1681,23 +1711,50 @@ document.addEventListener("DOMContentLoaded", () => {
         stickerSheet.appendChild(wrap);
       }
     });
+
+    if (stickerUnlockHint) {
+      const needMem = !unlockedPrizes.memory;
+      const needPuz = !unlockedPrizes.puzzle;
+      if (needMem && needPuz) {
+        stickerUnlockHint.textContent = "🔒 beat Memory Match (+13 Fruits Basket characters) & Sliding Puzzle (+45 bonus characters) in 🎮 mini games to unlock more stickers for here & 📅 wallpaper!";
+        stickerUnlockHint.hidden = false;
+      } else if (needMem) {
+        stickerUnlockHint.textContent = "🔒 beat Memory Match in 🎮 mini games to unlock all 13 Fruits Basket characters for here & 📅 wallpaper!";
+        stickerUnlockHint.hidden = false;
+      } else if (needPuz) {
+        stickerUnlockHint.textContent = "🔒 beat Sliding Puzzle in 🎮 mini games to unlock 45 more character stickers for here & 📅 wallpaper!";
+        stickerUnlockHint.hidden = false;
+      } else {
+        stickerUnlockHint.hidden = true;
+      }
+    }
   };
 
   renderStickerSheet();
 
-  // Art & Source Credits Modal (accessible from the footer & Stickers tab!)
+  // Art & Source Credits Modal (accessible from the window footer!)
   const creditsModal = document.getElementById("credits-modal");
   const creditsListEl = document.getElementById("credits-list");
   const creditsCloseBtn = document.getElementById("credits-modal-close");
   const creditsDoneBtn = document.getElementById("credits-done-btn");
   const footerCreditsBtn = document.getElementById("footer-credits-btn");
-  const stickerCreditsBtn = document.getElementById("sticker-credits-btn");
 
   const renderCreditsModal = () => {
     if (!creditsListEl) return;
     creditsListEl.innerHTML = "";
 
     const sections = [
+      {
+        id: "original",
+        title: "Secret Santa Prize Art",
+        items: [
+          {
+            name: "Ice Cream Picnic (Maze Prize)",
+            image: "assets/prizes/maze-dunmeshi-sticker.jpg",
+            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by me, macchan"
+          }
+        ]
+      },
       ...FANDOM_GROUPS.map((g) => ({
         id: g.id,
         title: g.label,
@@ -1711,18 +1768,7 @@ document.addEventListener("DOMContentLoaded", () => {
               }))
             : [])
         ]
-      })),
-      {
-        id: "original",
-        title: "Secret Santa Prize Art",
-        items: [
-          {
-            name: "Ice Cream Picnic (Maze Prize)",
-            image: "assets/prizes/maze-dunmeshi-sticker.jpg",
-            credit: (GIFT_CONFIG.mazePrize && GIFT_CONFIG.mazePrize.credit) || "art by me, macchan"
-          }
-        ]
-      }
+      }))
     ];
 
     sections.forEach((sec) => {
@@ -1814,7 +1860,6 @@ document.addEventListener("DOMContentLoaded", () => {
     creditsModal.hidden = true;
   };
   if (footerCreditsBtn) footerCreditsBtn.addEventListener("click", openCreditsModal);
-  if (stickerCreditsBtn) stickerCreditsBtn.addEventListener("click", openCreditsModal);
   if (creditsCloseBtn) creditsCloseBtn.addEventListener("click", closeCreditsModal);
   if (creditsDoneBtn) creditsDoneBtn.addEventListener("click", closeCreditsModal);
   if (creditsModal) {
@@ -2974,7 +3019,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     };
 
-    // Build wallpaper frame character map from CHARACTER_ARTWORK (no Sohma animals!)
+    // Build wallpaper frame character map from CHARACTER_ARTWORK + human Sohmas (no animals!)
     const WP_CHARACTERS = {
       ...Object.fromEntries(
         CHARACTER_ARTWORK.map((art) => [
@@ -2982,18 +3027,22 @@ document.addEventListener("DOMContentLoaded", () => {
           [{ src: art.image, isFullBg: Boolean(art.isPolaroid), isChibi: !art.isPolaroid }]
         ])
       ),
+      ...Object.fromEntries(
+        SOHMA_STICKERS.map((s) => [s.id, [{ src: s.image, isFullBg: false, isChibi: true }]])
+      ),
       werewolf: [{ src: "assets/characters/werewolf.png", isChibi: true }],
       "chibi-collage": [
         { src: "assets/characters/laios-pan.png" },
         { src: "assets/characters/chibi-falin.png" },
         { src: "assets/characters/chibi-miku.png" },
         { src: "assets/characters/chibi-fern-stark.png" },
-        { src: "assets/characters/shin-lena-minoha.png" }
+        { src: "assets/characters/falin-sketch.png" }
       ]
     };
 
-    // Populate #wp-char dropdown with grouped fandom optgroups (zero animals!)
-    if (wpCharEl) {
+    // Populate #wp-char dropdown with currently unlocked characters grouped by series (zero animals!)
+    const renderWpCharSelect = () => {
+      if (!wpCharEl) return;
       const prevVal = wpCharEl.value || "jackjack";
       const existingWolfOpt = document.getElementById("wp-char-werewolf-opt");
       wpCharEl.innerHTML = "";
@@ -3010,7 +3059,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       addOpt(wpCharEl, "jackjack", "Jackjack ♡");
       FANDOM_GROUPS.forEach((grp) => {
-        const items = CHARACTER_ARTWORK.filter((a) => a.fandom === grp.id);
+        const items = [
+          ...CHARACTER_ARTWORK.filter(
+            (a) => a.fandom === grp.id && isItemUnlocked({ unlockBy: STARTER_ART_IDS.has(a.id) ? null : "puzzle" })
+          ),
+          ...(grp.id === "fruits-basket" ? SOHMA_STICKERS.filter(isItemUnlocked) : [])
+        ];
         if (!items.length) return;
         const og = document.createElement("optgroup");
         og.label = grp.label;
@@ -3033,8 +3087,10 @@ document.addEventListener("DOMContentLoaded", () => {
         specialGroup.appendChild(wpUploadedOpt);
       }
       wpCharEl.appendChild(specialGroup);
-      wpCharEl.value = WP_CHARACTERS[prevVal] ? prevVal : "jackjack";
-    }
+      const hasPrev = [...wpCharEl.options].some((o) => o.value === prevVal);
+      wpCharEl.value = hasPrev ? prevVal : "jackjack";
+    };
+    renderWpCharSelect();
 
     const MONTH_NAMES = [
       "JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE",
@@ -6815,11 +6871,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const renderWpStickerFilterBar = (wallStickers) => {
       if (!wpStickerFilterBar) return;
       const hasSpecial = wallStickers.some((s) => s.fandom === "special" || s.fandom === "custom");
+      const activeFandoms = FANDOM_GROUPS.filter((g) => wallStickers.some((s) => s.fandom === g.id));
       const pills = [
         { id: "all", label: "all" },
-        ...FANDOM_GROUPS.map((g) => ({ id: g.id, label: g.short })),
+        ...activeFandoms.map((g) => ({ id: g.id, label: g.short })),
         ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
       ];
+      if (!pills.some((p) => p.id === activeWpStickerFilter)) {
+        activeWpStickerFilter = "all";
+      }
       wpStickerFilterBar.innerHTML = "";
       pills.forEach((p) => {
         const btn = document.createElement("button");
@@ -6877,6 +6937,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     onStickersUpdated = () => {
+      renderWpCharSelect();
       renderWpStickerTray();
     };
     renderWpStickerTray();
@@ -7851,28 +7912,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Persistent Unlocked Prizes (Maze Drawing + 2 Bonus Die-Cut Stickers!)
-  let unlockedPrizes = { maze: false, memory: false, puzzle: false };
-  try {
-    const saved = JSON.parse(localStorage.getItem("gift-unlocked-prizes") || "null");
-    if (saved && typeof saved === "object") {
-      unlockedPrizes = {
-        maze: Boolean(saved.maze),
-        memory: Boolean(saved.memory),
-        puzzle: Boolean(saved.puzzle)
-      };
-    }
-    if (localStorage.getItem("gift-maze-won") === "1") {
-      unlockedPrizes.maze = true;
-    }
-  } catch (e) {}
-
-  const saveUnlockedPrizes = () => {
-    try {
-      localStorage.setItem("gift-unlocked-prizes", JSON.stringify(unlockedPrizes));
-      if (unlockedPrizes.maze) localStorage.setItem("gift-maze-won", "1");
-    } catch (e) {}
-  };
+  // unlockedPrizes & saveUnlockedPrizes are hoisted near top of DOMContentLoaded!
 
   const loadSimpleImg = (src) =>
     new Promise((resolve) => {
@@ -7934,7 +7974,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     if (key === "memory") {
-      // Scalloped Pastel Strawberry × Cream Die-Cut Sticker featuring Falin & Miku!
+      // Pastel Strawberry × Cream Preview Badge for the 13 Fruits Basket Sohma Characters!
       const cx = 180;
       const cy = 166;
       const r = 136;
@@ -7955,24 +7995,30 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.setLineDash([]);
       ctx.restore();
 
-      const [falinImg, mikuImg] = await Promise.all([
-        loadSimpleImg("assets/characters/chibi-falin.png"),
-        loadSimpleImg("assets/characters/chibi-miku.png")
+      const imgs = await Promise.all([
+        loadSimpleImg("assets/memory/yuki.png"),
+        loadSimpleImg("assets/memory/kyo.png"),
+        loadSimpleImg("assets/memory/momiji.png"),
+        loadSimpleImg("assets/memory/hatsuharu.png")
       ]);
-      if (falinImg) {
-        const sc = Math.min(165 / falinImg.width, 195 / falinImg.height);
-        ctx.drawImage(falinImg, cx - 54 - (falinImg.width * sc) / 2, cy - 10 - (falinImg.height * sc) / 2, falinImg.width * sc, falinImg.height * sc);
-      }
-      if (mikuImg) {
-        const sc = Math.min(165 / mikuImg.width, 195 / mikuImg.height);
-        ctx.drawImage(mikuImg, cx + 54 - (mikuImg.width * sc) / 2, cy - 8 - (mikuImg.height * sc) / 2, mikuImg.width * sc, mikuImg.height * sc);
-      }
+      const spots = [
+        [cx - 64, cy - 38, 108],
+        [cx + 64, cy - 38, 108],
+        [cx - 46, cy + 40, 106],
+        [cx + 46, cy + 40, 106]
+      ];
+      imgs.forEach((im, idx) => {
+        if (!im) return;
+        const [sx, sy, box] = spots[idx];
+        const sc = Math.min(box / im.width, box / im.height);
+        ctx.drawImage(im, sx - (im.width * sc) / 2, sy - (im.height * sc) / 2, im.width * sc, im.height * sc);
+      });
       drawSparkle(68, 66, 16, "#ff9eb5");
       drawSparkle(296, 74, 14, "#a8d848");
       drawSparkle(282, 244, 12, "#f06d88");
-      drawRibbonBanner("COZY DUO ★", "#eb7896", "#6b4232");
+      drawRibbonBanner("13 SOHMA PACK ♡", "#eb7896", "#6b4232");
     } else {
-      // Pastel Sherbet × Matcha Die-Cut Sticker featuring Laios with Frying Pan!
+      // Pastel Sherbet × Matcha Preview Badge for the 45 Bonus Character Artworks!
       const cx = 180;
       const cy = 166;
       const r = 136;
@@ -7993,15 +8039,28 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.setLineDash([]);
       ctx.restore();
 
-      const laiosImg = await loadSimpleImg("assets/characters/laios-pan.png");
-      if (laiosImg) {
-        const sc = Math.min(230 / laiosImg.width, 230 / laiosImg.height);
-        ctx.drawImage(laiosImg, cx - (laiosImg.width * sc) / 2, cy - 10 - (laiosImg.height * sc) / 2, laiosImg.width * sc, laiosImg.height * sc);
-      }
+      const imgs = await Promise.all([
+        loadSimpleImg("assets/characters/shin-lena-minoha.png"),
+        loadSimpleImg("assets/characters/falin-dragon-uh5yj.png"),
+        loadSimpleImg("assets/characters/fern-stark-dding13.png"),
+        loadSimpleImg("assets/characters/miku-nendo.png")
+      ]);
+      const spots = [
+        [cx - 58, cy - 34, 110],
+        [cx + 58, cy - 34, 110],
+        [cx - 50, cy + 44, 112],
+        [cx + 54, cy + 42, 102]
+      ];
+      imgs.forEach((im, idx) => {
+        if (!im) return;
+        const [sx, sy, box] = spots[idx];
+        const sc = Math.min(box / im.width, box / im.height);
+        ctx.drawImage(im, sx - (im.width * sc) / 2, sy - (im.height * sc) / 2, im.width * sc, im.height * sc);
+      });
       drawSparkle(74, 68, 16, "#e87234");
       drawSparkle(290, 74, 15, "#f06d88");
       drawSparkle(80, 240, 12, "#7eb01e");
-      drawRibbonBanner("DUNGEON CHEF ♡", "#e87234", "#6b4232");
+      drawRibbonBanner("45 BONUS ART ★", "#e87234", "#6b4232");
     }
 
     const url = c.toDataURL("image/png");
@@ -8029,17 +8088,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const imgUrl = await buildRewardStickerUrl(key);
     return {
       key,
-      ribbon: cfg.ribbon || "★ BONUS STICKER UNLOCKED! ★",
-      badge: key === "memory" ? "🃏 Memory Sticker" : "🧩 Puzzle Sticker",
-      title: cfg.title || "Secret Bonus Sticker ★",
-      stickerName: cfg.stickerName || "Bonus Sticker",
+      ribbon: cfg.ribbon || "★ STICKER PACK UNLOCKED! ★",
+      badge: key === "memory" ? "🃏 Fruits Basket Pack" : "🧩 Bonus Art Pack",
+      title: cfg.title || "Sticker Pack Unlocked ★",
+      stickerName: cfg.stickerName || "Sticker Pack",
       image: imgUrl,
-      downloadName: withPlayerSlug(cfg.downloadName || `jackjack-${key}-sticker.png`),
-      message: cfg.message || "Added to ★ stickers, 📅 wallpaper, & your Prize Gallery!",
+      downloadName: withPlayerSlug(cfg.downloadName || `jackjack-${key}-pack.png`),
+      message: cfg.message || "Unlocked & ready to use in ★ stickers & 📅 wallpaper!",
       lockedHint:
         key === "memory"
-          ? "Match every Sohma to their zodiac animal in Memory Match to unlock this bonus sticker!"
-          : "Solve the 3×3 Sliding Puzzle to unlock this bonus sticker!"
+          ? "Match every Sohma to their zodiac animal in Memory Match to unlock all 13 Fruits Basket characters for ★ stickers & 📅 wallpaper!"
+          : "Solve the 3×3 Sliding Puzzle to unlock all 45 bonus character artworks for ★ stickers & 📅 wallpaper!"
     };
   };
 
@@ -8061,6 +8120,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (prizeTitleEl) prizeTitleEl.textContent = meta.title;
     if (prizeImgEl) prizeImgEl.src = meta.image;
     if (prizeMsgEl) prizeMsgEl.textContent = meta.message;
+    if (prizeDownloadBtn) {
+      prizeDownloadBtn.textContent = meta.key === "maze" ? "⬇ DOWNLOAD" : "★ VIEW STICKERS";
+    }
     prizeModal.hidden = false;
   };
 
@@ -8083,7 +8145,13 @@ document.addEventListener("DOMContentLoaded", () => {
   if (prizeDownloadBtn) {
     prizeDownloadBtn.addEventListener("click", () => {
       if (!currentModalPrize) return;
-      triggerDownloadUrl(currentModalPrize.image, currentModalPrize.downloadName);
+      if (currentModalPrize.key === "maze") {
+        triggerDownloadUrl(currentModalPrize.image, currentModalPrize.downloadName);
+      } else {
+        closePrizeModal();
+        const stkTab = document.getElementById("tab-stickers");
+        if (stkTab) stkTab.click();
+      }
     });
   }
 
@@ -8104,7 +8172,7 @@ document.addEventListener("DOMContentLoaded", () => {
       mazePrizeBtn.hidden = !unlockedPrizes.maze;
     }
 
-    // 2. Sync bonus stickers into ★ stickers + 📅 wallpaper sticker tray!
+    // 2. Sync Maze drawing into ★ stickers + 📅 wallpaper, and refresh unlocked character packs!
     const nextRewards = [];
     if (unlockedPrizes.maze) {
       nextRewards.push({
@@ -8118,21 +8186,8 @@ document.addEventListener("DOMContentLoaded", () => {
         caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★ (art by me, macchan)"
       });
     }
-    for (const key of ["memory", "puzzle"]) {
-      if (unlockedPrizes[key]) {
-        const meta = await getPrizeMeta(key);
-        nextRewards.push({
-          id: `reward-stk-${key}`,
-          name: meta.stickerName,
-          image: meta.image,
-          isWhitePaperSketch: false,
-          isPolaroid: false,
-          tilt: key === "memory" ? "-2deg" : "2deg",
-          caption: `${meta.stickerName} — unlocked in Mini Games ★`
-        });
-      }
-    }
     unlockedRewardStickers = nextRewards;
+    renderProfileCard();
     renderStickerSheet();
     if (typeof onStickersUpdated === "function") onStickersUpdated();
 
@@ -8173,18 +8228,40 @@ document.addEventListener("DOMContentLoaded", () => {
       desc.textContent = isUnlocked
         ? meta.key === "maze"
           ? "Saved forever in your gallery — download anytime ♡"
-          : "Unlocked & ready to use in ★ stickers and 📅 wallpaper!"
+          : meta.key === "memory"
+            ? "All 13 Fruits Basket characters are unlocked in ★ stickers & 📅 wallpaper!"
+            : "All 45 bonus character artworks are unlocked in ★ stickers & 📅 wallpaper!"
         : meta.lockedHint;
 
       const actions = document.createElement("div");
       actions.className = "gallery-actions";
       if (isUnlocked) {
-        const dlBtn = document.createElement("button");
-        dlBtn.type = "button";
-        dlBtn.className = "dock-btn dock-btn--primary";
-        dlBtn.textContent = "⬇ download";
-        dlBtn.addEventListener("click", () => triggerDownloadUrl(meta.image, meta.downloadName));
-        actions.appendChild(dlBtn);
+        if (meta.key === "maze") {
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "dock-btn dock-btn--primary";
+          dlBtn.textContent = "⬇ download";
+          dlBtn.addEventListener("click", () => triggerDownloadUrl(meta.image, meta.downloadName));
+          actions.appendChild(dlBtn);
+        } else {
+          const stkBtn = document.createElement("button");
+          stkBtn.type = "button";
+          stkBtn.className = "dock-btn dock-btn--primary";
+          stkBtn.textContent = "★ stickers";
+          stkBtn.addEventListener("click", () => {
+            const tab = document.getElementById("tab-stickers");
+            if (tab) tab.click();
+          });
+          const wpBtn = document.createElement("button");
+          wpBtn.type = "button";
+          wpBtn.className = "dock-btn";
+          wpBtn.textContent = "📅 wallpaper";
+          wpBtn.addEventListener("click", () => {
+            const tab = document.getElementById("tab-wallpaper");
+            if (tab) tab.click();
+          });
+          actions.append(stkBtn, wpBtn);
+        }
       } else {
         const playBtn = document.createElement("button");
         playBtn.type = "button";
