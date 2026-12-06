@@ -2329,11 +2329,251 @@ document.addEventListener("DOMContentLoaded", () => {
       "......#....."
     ]);
 
-    const drawBow = (ctx, w, h, c, style, withHalo = false) => {
+    const PIXEL_WINGS = outlinePixels([
+      ".####.......####.",
+      "######.....######",
+      "#######...#######",
+      ".#######.#######.",
+      "..######.######..",
+      "...##.##.##.##...",
+      "....#..#.#..#...."
+    ]);
+    const PIXEL_ENVELOPE = outlinePixels([
+      "#############",
+      "#o#########o#",
+      "##o#######o##",
+      "###o##a##o###",
+      "####o#a#o####",
+      "###o#o#o#o###",
+      "##o#######o##",
+      "#o#########o#",
+      "#############"
+    ]);
+    const PIXEL_CROWN = outlinePixels([
+      ".#...#...#.",
+      ".##.###.##.",
+      ".##a###a##.",
+      ".#########.",
+      ".#a##a##a#.",
+      ".#########."
+    ]);
+    const PIXEL_BOW = outlinePixels([
+      ".###.....###.",
+      "#####...#####",
+      "###h##a##h###",
+      "#####aaa#####",
+      "###h##a##h###",
+      ".###..#..###.",
+      ".....#.#.....",
+      "....##.##...."
+    ]);
+    const PIXEL_SAKURA = outlinePixels([
+      "....##.##....",
+      "...#######...",
+      ".###########.",
+      "#####aaa#####",
+      ".####aaa####.",
+      "..#########..",
+      "..####.####..",
+      "...##...##..."
+    ]);
+    const PIXEL_BOBA = outlinePixels([
+      "......##....",
+      ".....##.....",
+      "..########..",
+      ".#hhhhhhhh#.",
+      "############",
+      ".#hhhhhhhh#.",
+      ".#hhaaahhh#.",
+      ".#hhaaahhh#.",
+      ".#hhhaahhh#.",
+      "..##hhhh##..",
+      "..########..",
+      "...######..."
+    ]);
+    const PIXEL_GIFT = outlinePixels([
+      "..##...##..",
+      "...##.##...",
+      "####aaa####",
+      "####aaa####",
+      ".###aaa###.",
+      ".##h#a#h##.",
+      ".###aaa###.",
+      ".###aaa###.",
+      ".#########."
+    ]);
+    const PIXEL_CAKE = outlinePixels([
+      ".....aa.....",
+      "....aaaa....",
+      "...hhhhhh...",
+      "..hhhhhhhh..",
+      ".##hhhhhh##.",
+      ".##########.",
+      ".hhhhhhhhhh.",
+      ".##########.",
+      ".##########."
+    ]);
+    const PIXEL_GHOST = outlinePixels([
+      "...#####...",
+      "..#######..",
+      ".#########.",
+      ".###o#o###.",
+      ".##a###a##.",
+      ".#########.",
+      ".#########.",
+      ".##.###.##.",
+      "..#..#..#.."
+    ]);
+    const PIXEL_CAT = outlinePixels([
+      ".##.....##.",
+      ".###...###.",
+      ".#########.",
+      "###########",
+      "##o#####o##",
+      "#a###a###a#",
+      ".#########.",
+      "..##aaa##..",
+      "...##y##..."
+    ]);
+    const PIXEL_HEARTS = outlinePixels([
+      ".##.##.......",
+      "#hh###.......",
+      "#####..22.22.",
+      ".###..2hh2222",
+      "..#...2222222",
+      ".......22222.",
+      "........222..",
+      ".........2..."
+    ]);
+
+    const drawPixelSticker = (ctx, rows, w, h, c, map = null) => {
+      const palette = map || ((ch) => {
+        if (ch === "o") return c.cocoa;
+        if (ch === "h") return "#fffefb";
+        if (ch === "#") return c.pinkSoft;
+        if (ch === "2") return c.greenSoft;
+        if (ch === "a") return c.pink;
+        if (ch === "y") return c.accent;
+        return null;
+      });
+      drawPixelGrid(ctx, rows, w * 0.94, h * 0.94, palette);
+    };
+
+    const drawPixelBubble = (ctx, w, h, c, label, fillCol, textCol) => {
+      const p = Math.max(2, Math.round(h * 0.075));
+      const bw = Math.round((w * 0.9) / p) * p;
+      const bh = Math.round((h * 0.68) / p) * p;
+      const x0 = -bw / 2;
+      const y0 = -h * 0.44;
+      // Crisp stepped pixel-corner speech box
+      const fillBlock = (x, y, rw, rh, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y, rw, rh);
+      };
+      // Outer pixel border (1 pixel thick in soft cocoa/accent)
+      fillBlock(x0 + p, y0, bw - p * 2, p, c.cocoa);
+      fillBlock(x0 + p, y0 + bh - p, bw - p * 2, p, c.cocoa);
+      fillBlock(x0, y0 + p, p, bh - p * 2, c.cocoa);
+      fillBlock(x0 + bw - p, y0 + p, p, bh - p * 2, c.cocoa);
+      // Inner fill
+      fillBlock(x0 + p, y0 + p, bw - p * 2, bh - p * 2, fillCol);
+      // Top highlight pixel strip inside
+      fillBlock(x0 + p * 2, y0 + p, bw - p * 4, p * 0.7, "rgba(255,255,255,0.55)");
+      // Stepped pixel tail at bottom-left/center
+      const tx = -p * 2;
+      const ty = y0 + bh - p;
+      fillBlock(tx, ty, p * 3, p, fillCol);
+      fillBlock(tx - p, ty + p, p, p, c.cocoa);
+      fillBlock(tx, ty + p, p * 2, p, fillCol);
+      fillBlock(tx + p * 2, ty + p, p, p, c.cocoa);
+      fillBlock(tx - p, ty + p * 2, p * 2, p, c.cocoa);
+      // Crisp centered text
+      ctx.save();
+      ctx.fillStyle = textCol;
+      ctx.font = `700 ${Math.round(bh * 0.56)}px ${BEAD_FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, 0, y0 + bh * 0.52);
+      ctx.restore();
+    };
+
+    // Repeating tiny coquette bow print on cream paper (inspired by torn bow-print scraps)
+    const fillBowPrint = (ctx, w, h, base, bowCol, step) => {
+      ctx.fillStyle = base;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      let row = 0;
+      for (let y = -h; y <= h; y += step, row++) {
+        const off = row % 2 ? step * 0.5 : 0;
+        for (let x = -w + off; x <= w; x += step) {
+          const s = step * 0.24;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = bowCol;
+          [-1, 1].forEach((sx) => {
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(sx * s * 0.9, -s * 0.8, sx * s, 0);
+            ctx.quadraticCurveTo(sx * s * 0.9, s * 0.7, 0, s * 0.12);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(0, s * 0.1);
+            ctx.lineTo(sx * s * 0.72, s * 1.15);
+            ctx.lineTo(sx * s * 0.35, s * 0.82);
+            ctx.lineTo(sx * s * 0.15, s * 1.15);
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+    };
+
+    // Soft brushed pastel plaid fill (pink + matcha woven bands)
+    const fillSoftPlaid = (ctx, w, h, c, step) => {
+      ctx.fillStyle = c.cream;
+      ctx.fillRect(-w, -h, w * 2, h * 2);
+      for (let x = -w; x <= w; x += step * 2) {
+        ctx.fillStyle = hexToRgba(c.pink, 0.34);
+        ctx.fillRect(x, -h, step * 0.72, h * 2);
+        ctx.fillStyle = hexToRgba(c.greenMid, 0.36);
+        ctx.fillRect(x + step, -h, step * 0.72, h * 2);
+      }
+      for (let y = -h; y <= h; y += step * 2) {
+        ctx.fillStyle = hexToRgba(c.pink, 0.28);
+        ctx.fillRect(-w, y, w * 2, step * 0.72);
+        ctx.fillStyle = hexToRgba(c.greenMid, 0.3);
+        ctx.fillRect(-w, y + step, w * 2, step * 0.72);
+      }
+    };
+
+    // Puffy rounded 5-point star (soft rounded tips like kawaii gingham stickers)
+    const tracePuffyStar = (ctx, outer, inner, cx = 0, cy = 0) => {
+      const pts = starPoints(5, outer, inner, -Math.PI / 2, cx, cy);
+      ctx.beginPath();
+      const n = pts.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = pts[(i - 1 + n) % n];
+        const p1 = pts[i];
+        const p2 = pts[(i + 1) % n];
+        const mx0 = (p0[0] + p1[0]) / 2;
+        const my0 = (p0[1] + p1[1]) / 2;
+        const mx1 = (p1[0] + p2[0]) / 2;
+        const my1 = (p1[1] + p2[1]) / 2;
+        if (i === 0) ctx.moveTo(mx0, my0);
+        ctx.quadraticCurveTo(p1[0], p1[1], mx1, my1);
+      }
+      ctx.closePath();
+    };
+
+    const drawBow = (ctx, w, h, c, style) => {
       const outline = style === "accent" ? c.accent : c.pink;
       const paint = () => {
         if (style === "gingham") {
-          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.055));
+          fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, w * 0.058));
         } else if (style === "satin") {
           ctx.fillStyle = c.pinkMid;
           ctx.fillRect(-w, -h, w * 2, h * 2);
@@ -2348,31 +2588,41 @@ document.addEventListener("DOMContentLoaded", () => {
           fillPolka(ctx, w, h, c.pinkSoft, c.cream, Math.max(3, w * 0.08), Math.max(1, w * 0.02));
         }
       };
-      const lw = Math.max(1.1, w * 0.024);
+      const lw = Math.max(1.2, w * 0.026);
       const tail = (sx) => () => {
         ctx.beginPath();
         ctx.moveTo(sx * w * 0.02, h * 0.02);
-        ctx.bezierCurveTo(sx * w * 0.14, h * 0.18, sx * w * 0.28, h * 0.34, sx * w * 0.34, h * 0.48);
-        ctx.lineTo(sx * w * 0.2, h * 0.4);
+        ctx.bezierCurveTo(sx * w * 0.14, h * 0.18, sx * w * 0.28, h * 0.34, sx * w * 0.35, h * 0.48);
+        ctx.lineTo(sx * w * 0.2, h * 0.39);
         ctx.lineTo(sx * w * 0.12, h * 0.52);
         ctx.bezierCurveTo(sx * w * 0.07, h * 0.34, sx * w * 0.01, h * 0.18, -sx * w * 0.04, h * 0.06);
+        ctx.closePath();
+      };
+      // Outer folded back-loop lip (gives the lush double-pleated gingham bow silhouette!)
+      const backLip = (sx) => () => {
+        ctx.beginPath();
+        ctx.moveTo(sx * w * 0.34, -h * 0.38);
+        ctx.bezierCurveTo(sx * w * 0.52, -h * 0.4, sx * w * 0.55, h * 0.16, sx * w * 0.36, h * 0.2);
+        ctx.quadraticCurveTo(sx * w * 0.41, -h * 0.08, sx * w * 0.34, -h * 0.38);
         ctx.closePath();
       };
       const loop = (sx) => () => {
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.bezierCurveTo(sx * w * 0.12, -h * 0.56, sx * w * 0.54, -h * 0.5, sx * w * 0.49, -h * 0.04);
-        ctx.bezierCurveTo(sx * w * 0.46, h * 0.34, sx * w * 0.16, h * 0.22, 0, h * 0.04);
+        ctx.bezierCurveTo(sx * w * 0.11, -h * 0.56, sx * w * 0.48, -h * 0.48, sx * w * 0.45, -h * 0.05);
+        ctx.bezierCurveTo(sx * w * 0.42, h * 0.32, sx * w * 0.15, h * 0.21, 0, h * 0.04);
         ctx.closePath();
       };
-      const knot = () => roundRectPath(ctx, -w * 0.085, -h * 0.145, w * 0.17, h * 0.27, Math.max(2, w * 0.055));
+      const knot = () => roundRectPath(ctx, -w * 0.088, -h * 0.145, w * 0.176, h * 0.27, Math.max(2, w * 0.055));
 
-      if (withHalo) {
-        const pad = Math.max(1.6, w * 0.036);
-        [tail(-1), tail(1), loop(-1), loop(1), knot].forEach((tr) => dieCut(ctx, tr, pad, c));
-      }
-      const part = (trace) => {
-        withClip(ctx, trace, paint);
+      const part = (trace, tint = null) => {
+        withClip(ctx, trace, () => {
+          paint();
+          if (tint) {
+            ctx.fillStyle = tint;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+          }
+        });
         trace();
         ctx.lineWidth = lw;
         ctx.lineJoin = "round";
@@ -2382,20 +2632,16 @@ document.addEventListener("DOMContentLoaded", () => {
       };
       part(tail(-1));
       part(tail(1));
-      // Soft ribbon fold line on loops gives a coquette pleated look (flat, no drop shadow)
+      part(backLip(-1), hexToRgba(outline, 0.14));
+      part(backLip(1), hexToRgba(outline, 0.14));
       [-1, 1].forEach((sx) => {
         part(loop(sx));
         ctx.beginPath();
         ctx.moveTo(sx * w * 0.07, -h * 0.02);
-        ctx.quadraticCurveTo(sx * w * 0.24, -h * 0.14, sx * w * 0.34, -h * 0.05);
-        ink(ctx, hexToRgba(outline, 0.5), Math.max(0.8, lw * 0.6));
-        ctx.beginPath();
-        ctx.moveTo(sx * w * 0.08, h * 0.04);
-        ctx.quadraticCurveTo(sx * w * 0.22, h * 0.08, sx * w * 0.3, h * 0.03);
-        ink(ctx, hexToRgba("#ffffff", 0.6), Math.max(0.8, lw * 0.55));
+        ctx.quadraticCurveTo(sx * w * 0.22, -h * 0.14, sx * w * 0.32, -h * 0.05);
+        ink(ctx, hexToRgba(outline, 0.5), Math.max(0.8, lw * 0.58));
       });
       part(knot);
-      // Tiny highlight pill on the knot
       ctx.beginPath();
       ctx.ellipse(-w * 0.022, -h * 0.05, w * 0.022, h * 0.045, -0.3, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
@@ -2479,6 +2725,15 @@ document.addEventListener("DOMContentLoaded", () => {
       } else if (kind === "polka-scrap") {
         const torn = tornLine(-w / 2, -h / 2, w / 2, h * 0.2, rand, w * 0.012, 34, -w * 0.07, 2);
         pts = [...torn, [w / 2, h / 2], [-w / 2, h / 2]];
+      } else if (kind === "bow-scrap") {
+        const torn = tornLine(-w * 0.15, -h / 2, w / 2, h * 0.42, rand, w * 0.014, 34, w * 0.075, 2);
+        pts = [[-w / 2, -h / 2], ...torn, [w / 2, h / 2], [-w / 2, h / 2]];
+      } else if (kind === "cocoa-scrap") {
+        const torn = tornLine(-w * 0.45, -h / 2, w / 2, h * 0.35, rand, w * 0.013, 34, -w * 0.08, 3);
+        pts = [...torn, [w / 2, -h / 2]];
+      } else if (kind === "plaid-scrap") {
+        const torn = tornLine(-w * 0.1, -h / 2, w / 2, h * 0.18, rand, w * 0.012, 30, -w * 0.06, 2);
+        pts = [[-w / 2, -h / 2], ...torn, [w / 2, h / 2], [-w / 2, h / 2]];
       } else {
         pts = [[-w / 2, -h / 2], [w / 2, -h / 2], ...tornLine(w / 2, -h * 0.1, -w / 2, h / 2, rand, w * 0.012, 34, w * 0.07, 2)];
       }
@@ -2512,16 +2767,16 @@ document.addEventListener("DOMContentLoaded", () => {
           fillPolka(ctx, w, h, c.pinkSoft, c.cocoaSoft, m * 0.1, Math.max(1, m * 0.016));
         } else if (kind === "polka-scrap") {
           fillPolka(ctx, w, h, c.green, c.pinkSoft, m * 0.13, Math.max(1, m * 0.03));
+        } else if (kind === "bow-scrap") {
+          fillBowPrint(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), Math.max(10, m * 0.24));
+        } else if (kind === "cocoa-scrap") {
+          fillPolka(ctx, w, h, c.cocoaSoft, c.cream, m * 0.14, Math.max(1.2, m * 0.032));
+        } else if (kind === "plaid-scrap") {
+          fillSoftPlaid(ctx, w, h, c, Math.max(4, m * 0.13));
         } else {
           fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.36), hexToRgba(c.green, 0.32), Math.max(2, m * 0.07));
         }
       });
-      // White paper fibres along the torn edge — no dark outline
-      trace();
-      ctx.lineWidth = Math.max(1, m * 0.018);
-      ctx.lineJoin = "round";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.92)";
-      ctx.stroke();
     };
 
     const drawScallopStrip = (ctx, w, h, c) => {
@@ -2642,16 +2897,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.fill();
     };
     const drawCalligraphyStroke = (ctx, pts, maxHW, color, opts = {}) => {
-      const halo = opts.halo || 0;
+      if (color === "#fffefb") return; // No white sticker outlines on shapes
       const minFrac = opts.minFrac ?? 0.14;
       const profile = opts.profile || ((t) => Math.sin(t * Math.PI));
-      if (halo > 0) {
-        fillTaperedRibbon(ctx, pts, (t) => maxHW * (minFrac + (1 - minFrac) * profile(t)) + halo, "#fffefb");
-        const first = pts[0];
-        const last = pts[pts.length - 1];
-        fillDot(ctx, first[0], first[1], maxHW * minFrac + halo, "#fffefb");
-        fillDot(ctx, last[0], last[1], maxHW * minFrac + halo, "#fffefb");
-      }
       fillTaperedRibbon(ctx, pts, (t) => maxHW * (minFrac + (1 - minFrac) * profile(t)), color);
       if (opts.finialStart) fillDot(ctx, pts[0][0], pts[0][1], opts.finialStart, color);
       if (opts.finialEnd) fillDot(ctx, pts[pts.length - 1][0], pts[pts.length - 1][1], opts.finialEnd, color);
@@ -2745,26 +2993,25 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     };
-    // Die-cut word sticker: white border + soft glossy top + dainty calligraphy swash underline
+    // Word sticker: clean bubbly lettering + dainty calligraphy swash underline (no white halo)
     const drawWordSticker = (ctx, w, h, c, text, color) => {
       const size = h * 0.68;
       ctx.font = `700 ${Math.round(size)}px ${BEAD_FONT}`;
       const tw = ctx.measureText(text).width || 1;
-      const k = Math.min(1, (w * 0.8) / tw);
+      const k = Math.min(1, (w * 0.82) / tw);
       const y = -h * 0.05;
       const half = (tw * k) / 2;
-      // Tapered swash underline beneath the word
       const swashPts = sampleBezierChain([
         [-half * 0.85, h * 0.3, -half * 0.25, h * 0.44, half * 0.35, h * 0.24, half * 0.88, h * 0.32]
       ], 22);
-      drawCalligraphyStroke(ctx, swashPts, h * 0.045, hexToRgba(color, 0.82), { halo: h * 0.05 });
+      drawCalligraphyStroke(ctx, swashPts, h * 0.048, hexToRgba(color, 0.85));
       ctx.save();
       ctx.scale(k, k);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#fffefb";
-      ctx.lineWidth = size * 0.32;
+      ctx.strokeStyle = c.cocoa;
+      ctx.lineWidth = size * 0.09;
       ctx.strokeText(text, 0, y);
       ctx.fillStyle = color;
       ctx.fillText(text, 0, y);
@@ -2772,7 +3019,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.beginPath();
         ctx.rect(-tw, y - size, tw * 2, size * 0.78);
       }, () => {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+        ctx.fillStyle = "rgba(255, 255, 255, 0.26)";
         ctx.fillText(text, 0, y);
       });
       ctx.restore();
@@ -2822,30 +3069,9 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.closePath();
     };
 
-    // Sticker treatment shared by the newer shapes: white die-cut border (no shadow)
-    const dieCut = (ctx, trace, k, c) => {
-      ctx.save();
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      trace();
-      ctx.lineWidth = k * 2;
-      ctx.strokeStyle = "#fffefb";
-      ctx.stroke();
-      ctx.fillStyle = "#fffefb";
-      ctx.fill();
-      ctx.restore();
-    };
-    // Same idea for line doodles: a white ribbon under the stroke
-    const dieCutLine = (ctx, trace, lw, k, c) => {
-      ctx.save();
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      trace();
-      ctx.lineWidth = lw + k * 2;
-      ctx.strokeStyle = "#fffefb";
-      ctx.stroke();
-      ctx.restore();
-    };
+    // Flat clean shapes: no white die-cut outer outline
+    const dieCut = () => {};
+    const dieCutLine = () => {};
     const fillSparkle = (ctx, x, y, r, color) => {
       traceSparkle(ctx, x, y, r);
       ctx.fillStyle = color;
@@ -2992,13 +3218,118 @@ document.addEventListener("DOMContentLoaded", () => {
             ch === "o" ? c.pink : ch === "h" ? "#ffffff" : ch === "#" ? c.pinkMid : null
           )
       },
+      "gingham-star": {
+        name: "puffy gingham star", aspect: 1, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const trace = () => tracePuffyStar(ctx, w * 0.48, w * 0.27, 0, h * 0.02);
+          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.butter, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, w * 0.08)));
+          trace();
+          ink(ctx, c.pink, Math.max(1.4, w * 0.032));
+        }
+      },
+      "gingham-circle": {
+        name: "gingham dot badge", aspect: 1, size: 0.18,
+        draw: (ctx, w, h, c) => {
+          const trace = () => {
+            ctx.beginPath();
+            traceCircle(ctx, 0, 0, w * 0.45);
+          };
+          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, w * 0.08)));
+          trace();
+          ink(ctx, c.pink, Math.max(1.4, w * 0.032));
+        }
+      },
+      "twin-stars": {
+        name: "polka star duo", aspect: 1.25, size: 0.22,
+        draw: (ctx, w, h, c) => {
+          // Overlapping cocoa-polka & pink-polka stars (scrapbook collage style)
+          const big = starPoints(5, h * 0.42, h * 0.19, -Math.PI / 2 + 0.14, w * 0.14, h * 0.06);
+          withClip(ctx, () => tracePolygon(ctx, big), () => fillPolka(ctx, w, h, c.cocoa, c.cream, h * 0.11, Math.max(1, h * 0.02)));
+          const sm = starPoints(5, h * 0.36, h * 0.16, -Math.PI / 2 - 0.16, -w * 0.18, -h * 0.08);
+          withClip(ctx, () => tracePolygon(ctx, sm), () => fillPolka(ctx, w, h, c.pinkSoft, c.cocoa, h * 0.1, Math.max(1, h * 0.018)));
+          tracePolygon(ctx, sm);
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.45), Math.max(0.9, h * 0.014));
+        }
+      },
+      "gingham-folder": {
+        name: "gingham folder", aspect: 1.25, size: 0.24,
+        draw: (ctx, w, h, c) => {
+          const fw = w * 0.9;
+          const fh = h * 0.84;
+          const r = h * 0.08;
+          const tabW = fw * 0.36;
+          const tabH = fh * 0.16;
+          const x0 = -fw / 2;
+          const y0 = -fh / 2;
+          const trace = () => {
+            ctx.beginPath();
+            ctx.moveTo(x0 + r, y0);
+            ctx.lineTo(x0 + tabW - r * 0.6, y0);
+            ctx.quadraticCurveTo(x0 + tabW, y0, x0 + tabW + tabH * 0.4, y0 + tabH);
+            ctx.lineTo(x0 + fw - r, y0 + tabH);
+            ctx.arcTo(x0 + fw, y0 + tabH, x0 + fw, y0 + tabH + r, r);
+            ctx.lineTo(x0 + fw, y0 + fh - r);
+            ctx.arcTo(x0 + fw, y0 + fh, x0 + fw - r, y0 + fh, r);
+            ctx.lineTo(x0 + r, y0 + fh);
+            ctx.arcTo(x0, y0 + fh, x0, y0 + fh - r, r);
+            ctx.lineTo(x0, y0 + r);
+            ctx.arcTo(x0, y0, x0 + r, y0, r);
+            ctx.closePath();
+          };
+          withClip(ctx, trace, () => {
+            fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, w * 0.07));
+            ctx.fillStyle = hexToRgba(c.pinkSoft, 0.72);
+            ctx.fillRect(x0, y0, fw, tabH);
+          });
+          ctx.beginPath();
+          ctx.moveTo(x0, y0 + tabH);
+          ctx.lineTo(x0 + fw, y0 + tabH);
+          ink(ctx, c.pink, Math.max(1.1, w * 0.02));
+          trace();
+          ink(ctx, c.pink, Math.max(1.4, w * 0.026));
+        }
+      },
+      "bookmark-tag": {
+        name: "gingham bookmark", aspect: 0.9, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const bw = w * 0.86;
+          const bh = h * 0.88;
+          const r = w * 0.08;
+          const trace = () => {
+            ctx.beginPath();
+            ctx.moveTo(-bw / 2 + r, -bh / 2);
+            ctx.lineTo(bw / 2 - r, -bh / 2);
+            ctx.arcTo(bw / 2, -bh / 2, bw / 2, -bh / 2 + r, r);
+            ctx.lineTo(bw / 2, bh / 2);
+            ctx.lineTo(0, bh * 0.28);
+            ctx.lineTo(-bw / 2, bh / 2);
+            ctx.lineTo(-bw / 2, -bh / 2 + r);
+            ctx.arcTo(-bw / 2, -bh / 2, -bw / 2 + r, -bh / 2, r);
+            ctx.closePath();
+          };
+          withClip(ctx, trace, () => fillGingham(ctx, w, h, c.butter, hexToRgba(c.pink, 0.44), hexToRgba(c.pink, 0.32), Math.max(2, w * 0.09)));
+          trace();
+          ink(ctx, c.pink, Math.max(1.3, w * 0.032));
+        }
+      },
+      "gingham-banner": {
+        name: "gingham flag", aspect: 2.2, size: 0.28,
+        draw: (ctx, w, h, c) => {
+          const bw = w * 0.92;
+          const bh = h * 0.82;
+          const pts = [[-bw / 2, -bh / 2], [bw * 0.28, -bh / 2], [bw / 2, 0], [bw * 0.28, bh / 2], [-bw / 2, bh / 2]];
+          withClip(ctx, () => tracePolygon(ctx, pts), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, h * 0.14)));
+          tracePolygon(ctx, pts);
+          ink(ctx, c.pink, Math.max(1.3, h * 0.042));
+        }
+      },
       "gingham-bow": {
         name: "gingham bow", aspect: 1.35, size: 0.22,
-        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "gingham", true)
+        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "gingham")
       },
       "polka-bow": {
         name: "polka bow", aspect: 1.35, size: 0.22,
-        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "polka", true)
+        draw: (ctx, w, h, c) => drawBow(ctx, w * 0.94, h * 0.94, c, "polka")
       },
       "ribbon-tag": {
         name: "gingham ribbon", aspect: 0.34, size: 0.27,
@@ -3065,6 +3396,18 @@ document.addEventListener("DOMContentLoaded", () => {
       "torn-gingham-scrap": {
         name: "torn gingham scrap", aspect: 1, size: 0.26,
         draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "gingham-scrap", 404)
+      },
+      "torn-bow-scrap": {
+        name: "bow-print torn scrap", aspect: 0.92, size: 0.3,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "bow-scrap", 505)
+      },
+      "torn-cocoa-scrap": {
+        name: "cocoa polka scrap", aspect: 1.05, size: 0.28,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "cocoa-scrap", 606)
+      },
+      "torn-plaid-scrap": {
+        name: "cozy plaid scrap", aspect: 0.95, size: 0.28,
+        draw: (ctx, w, h, c) => drawTornPaper(ctx, w, h, c, "plaid-scrap", 707)
       },
       "scallop-strip": {
         name: "scalloped paper strip", aspect: 0.3, size: 0.3,
@@ -3318,31 +3661,72 @@ document.addEventListener("DOMContentLoaded", () => {
             [-w * 0.44, h * 0.1, -w * 0.25, -h * 0.3, -w * 0.05, h * 0.3, w * 0.14, -h * 0.08],
             [w * 0.14, -h * 0.08, w * 0.28, -h * 0.32, w * 0.42, h * 0.16, w * 0.46, -h * 0.06]
           ], 26);
-          const halo = Math.max(1.8, h * 0.06);
-          drawCalligraphyStroke(ctx, stem, h * 0.048, "#fffefb", { halo });
           const nodes = resampleByArcLength(stem, 9, false);
-          // White halo behind leaves & flowers first
+          drawCalligraphyStroke(ctx, stem, h * 0.052, c.green, { minFrac: 0.25, finialStart: h * 0.026, finialEnd: h * 0.026 });
           nodes.slice(1, -1).forEach(({ x, y, ang }, idx) => {
             const side = idx % 2 === 0 ? -1 : 1;
-            drawTeardrop(ctx, x, y, h * 0.27, h * 0.11, ang + side * 0.72, "#fffefb");
-            drawTeardrop(ctx, x, y, h * 0.21, h * 0.085, ang - side * 0.85, "#fffefb");
-          });
-          drawCalligraphyStroke(ctx, stem, h * 0.048, c.green, { minFrac: 0.25, finialStart: h * 0.024, finialEnd: h * 0.024 });
-          nodes.slice(1, -1).forEach(({ x, y, ang }, idx) => {
-            const side = idx % 2 === 0 ? -1 : 1;
-            drawTeardrop(ctx, x, y, h * 0.23, h * 0.082, ang + side * 0.72, idx % 3 === 0 ? c.green : c.greenMid);
-            drawTeardrop(ctx, x, y, h * 0.17, h * 0.065, ang - side * 0.85, c.greenSoft, hexToRgba(c.green, 0.55));
+            drawTeardrop(ctx, x, y, h * 0.24, h * 0.086, ang + side * 0.72, idx % 3 === 0 ? c.green : c.greenMid);
+            drawTeardrop(ctx, x, y, h * 0.18, h * 0.068, ang - side * 0.85, c.greenSoft, hexToRgba(c.green, 0.55));
             if (idx % 2 === 1) {
               const bx = x + Math.cos(ang + side * 1.3) * h * 0.14;
               const by = y + Math.sin(ang + side * 1.3) * h * 0.14;
-              fillDot(ctx, bx, by, h * 0.055, c.pink);
+              fillDot(ctx, bx, by, h * 0.058, c.pink);
               fillDot(ctx, bx - h * 0.016, by - h * 0.016, h * 0.018, "#ffffff");
-              fillDot(ctx, bx + h * 0.065, by + h * 0.025, h * 0.042, c.accent);
+              fillDot(ctx, bx + h * 0.065, by + h * 0.025, h * 0.044, c.accent);
             } else {
               const fx = x + Math.cos(ang - side * 1.35) * h * 0.15;
               const fy = y + Math.sin(ang - side * 1.35) * h * 0.15;
-              drawPearl(ctx, fx, fy, h * 0.046, c);
+              drawPearl(ctx, fx, fy, h * 0.048, c);
             }
+          });
+        }
+      },
+      "music-notes": {
+        name: "polka music notes", group: "swashes", aspect: 1.05, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const stems = () => tracePolygon(ctx, [
+            [-w * 0.15, h * 0.24],
+            [-w * 0.15, -h * 0.34],
+            [w * 0.35, -h * 0.43],
+            [w * 0.35, h * 0.14],
+            [w * 0.23, h * 0.14],
+            [w * 0.23, -h * 0.26],
+            [-w * 0.03, -h * 0.2],
+            [-w * 0.03, h * 0.24]
+          ]);
+          const heads = [[-w * 0.21, h * 0.27], [w * 0.17, h * 0.18]];
+          const headTrace = (cx, cy) => () => {
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, w * 0.18, h * 0.13, -0.35, 0, Math.PI * 2);
+          };
+          const paint = () => fillPolka(ctx, w, h, c.pinkMid, c.cream, w * 0.11, Math.max(1, w * 0.022));
+          // Outline first, then clipped polka fill so stems & note heads merge seamlessly
+          stems();
+          ink(ctx, c.pink, Math.max(2.2, w * 0.044));
+          heads.forEach(([cx, cy]) => {
+            headTrace(cx, cy)();
+            ink(ctx, c.pink, Math.max(2.2, w * 0.044));
+          });
+          withClip(ctx, stems, paint);
+          heads.forEach(([cx, cy]) => withClip(ctx, headTrace(cx, cy), paint));
+        }
+      },
+      "doodle-spiral": {
+        name: "vintage spiral", group: "swashes", aspect: 1, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const pts = [];
+          const turns = 3.1;
+          for (let i = 0; i <= 140; i++) {
+            const t = i / 140;
+            const a = t * turns * Math.PI * 2 - Math.PI / 2;
+            const r = w * 0.04 + t * w * 0.4;
+            pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+          }
+          drawCalligraphyStroke(ctx, pts, w * 0.048, c.cocoaSoft, {
+            minFrac: 0.35,
+            profile: (t) => 0.55 + 0.45 * Math.sin(t * Math.PI),
+            finialStart: w * 0.02,
+            finialEnd: w * 0.022
           });
         }
       },
@@ -3575,16 +3959,7 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => {
           const R = w * 0.39;
           const innerR = w * 0.295;
-          // Crisp white die-cut outer scallop rim
-          const haloRing = () => {
-            tracePlushScallopCircle(ctx, R + w * 0.018, 16, w * 0.085);
-            traceCircle(ctx, 0, 0, innerR);
-          };
-          withClip(ctx, haloRing, () => {
-            ctx.fillStyle = "#fffefb";
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
-          // Plush scalloped polka outer mat
+          // Plush scalloped polka outer mat (no white outer halo)
           const outer = () => {
             tracePlushScallopCircle(ctx, R, 16, w * 0.075);
             traceCircle(ctx, 0, 0, innerR);
@@ -3844,17 +4219,7 @@ document.addEventListener("DOMContentLoaded", () => {
             drawTeardrop(ctx, w * 0.15, -ryOut * 1.03, w * 0.09, w * 0.032, -0.35, c.greenMid);
             ctx.restore();
           }));
-          // White die-cut oval outer border + polka-dot pastel oval mat
-          const haloRing = () => {
-            ctx.beginPath();
-            ctx.ellipse(0, 0, rxOut + w * 0.028, ryOut + w * 0.028, 0, 0, Math.PI * 2);
-            ctx.moveTo(rxIn, 0);
-            ctx.ellipse(0, 0, rxIn, ryIn, 0, 0, Math.PI * 2);
-          };
-          withClip(ctx, haloRing, () => {
-            ctx.fillStyle = "#fffefb";
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          }, "evenodd");
+          // Polka-dot pastel oval mat (no white outer halo)
           const bodyRing = () => {
             ctx.beginPath();
             ctx.ellipse(0, 0, rxOut, ryOut, 0, 0, Math.PI * 2);
@@ -3908,10 +4273,7 @@ document.addEventListener("DOMContentLoaded", () => {
               traceRoundRect(ctx, fw / 2 - mx * 0.76, y, sw, sh, sw * 0.22);
             }
           };
-          // Crisp white sticker outline ONLY on the outer edge (keeps window + sprocket holes 100% see-through!)
-          ctx.beginPath();
-          traceRoundRect(ctx, -fw / 2, -fh / 2, fw, fh, w * 0.025);
-          ink(ctx, "#fffefb", Math.max(2.5, w * 0.036));
+          // Warm cocoa film base (window + sprocket holes 100% see-through, no white halo)
           withClip(ctx, traceFilm, () => {
             ctx.fillStyle = c.cocoa;
             ctx.fillRect(-w, -h, w * 2, h * 2);
@@ -4389,8 +4751,8 @@ document.addEventListener("DOMContentLoaded", () => {
       moon: {
         name: "crescent moon", group: "fillers", aspect: 1, size: 0.16,
         draw: (ctx, w, h, c) => {
-          const R = w * 0.4;
-          const off = [w * 0.2, -h * 0.12, R * 0.82];
+          const R = w * 0.42;
+          const off = [w * 0.21, -h * 0.12, R * 0.82];
           const crescent = (paint) => {
             ctx.save();
             ctx.beginPath();
@@ -4403,19 +4765,14 @@ document.addEventListener("DOMContentLoaded", () => {
             paint();
             ctx.restore();
           };
-          // die-cut: a slightly bigger crescent in white behind
-          ctx.save();
-          ctx.scale(1.08, 1.08);
           crescent(() => {
-            ctx.fillStyle = "#fffefb";
-            ctx.fillRect(-w, -h, w * 2, h * 2);
-          });
-          ctx.restore();
-          crescent(() => {
-            fillPolka(ctx, w, h, c.accentSoft, hexToRgba(c.accent, 0.35), w * 0.09, w * 0.02);
+            fillPolka(ctx, w, h, c.accentSoft, hexToRgba(c.accent, 0.38), w * 0.09, w * 0.02);
             ctx.beginPath();
             traceCircle(ctx, 0, 0, R);
             ink(ctx, c.accent, Math.max(1.5, w * 0.04));
+            ctx.beginPath();
+            traceCircle(ctx, off[0], off[1], off[2]);
+            ink(ctx, c.accent, Math.max(1.2, w * 0.032));
           });
           ctx.beginPath();
           ctx.ellipse(-R * 0.7, R * 0.15, R * 0.06, R * 0.03, 0, 0, Math.PI * 2);
@@ -4431,14 +4788,6 @@ document.addEventListener("DOMContentLoaded", () => {
           const cy = h * 0.3;
           const band = w * 0.06;
           const outerR = w * 0.4;
-          const n = 4;
-          const arch = () => {
-            ctx.beginPath();
-            ctx.arc(0, cy, outerR + band / 2, Math.PI, Math.PI * 2);
-            ctx.arc(0, cy, outerR - band * (n - 0.5), Math.PI * 2, Math.PI, true);
-            ctx.closePath();
-          };
-          dieCut(ctx, arch, w * 0.02, c);
           [c.pink, c.accent, c.accentSoft, c.greenMid].forEach((col, i) => {
             ctx.beginPath();
             ctx.arc(0, cy, outerR - band * i, Math.PI, Math.PI * 2);
@@ -4459,7 +4808,8 @@ document.addEventListener("DOMContentLoaded", () => {
               ctx.beginPath();
               puffs.forEach(([px, py, r]) => traceCircle(ctx, px, py, r));
             };
-            dieCut(ctx, trace, h * 0.03, c);
+            trace();
+            ink(ctx, hexToRgba(c.pink, 0.55), Math.max(1.2, h * 0.04));
             withClip(ctx, trace, () => fillPolka(ctx, w, h, "#fffefb", c.pinkSoft, h * 0.09, h * 0.016));
           });
           fillSparkle(ctx, 0, -h * 0.4, h * 0.1, c.accent);
@@ -4472,8 +4822,7 @@ document.addEventListener("DOMContentLoaded", () => {
             ctx.beginPath();
             traceCircle(ctx, 0, 0, r);
           };
-          dieCut(ctx, disc(w * 0.44), w * 0.03, c);
-          disc(w * 0.44)();
+          disc(w * 0.45)();
           ctx.fillStyle = c.accent;
           ctx.fill();
           disc(w * 0.39)();
@@ -4505,43 +4854,523 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       },
       strawberry: {
-        name: "strawberry", group: "fillers", aspect: 0.85, size: 0.15,
+        name: "strawberry", group: "fillers", aspect: 0.85, size: 0.16,
         draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.042);
           const body = () => {
             ctx.beginPath();
             ctx.moveTo(0, h * 0.44);
-            ctx.bezierCurveTo(-w * 0.6, h * 0.12, -w * 0.5, -h * 0.34, 0, -h * 0.25);
-            ctx.bezierCurveTo(w * 0.5, -h * 0.34, w * 0.6, h * 0.12, 0, h * 0.44);
+            ctx.bezierCurveTo(-w * 0.56, h * 0.14, -w * 0.48, -h * 0.32, 0, -h * 0.24);
+            ctx.bezierCurveTo(w * 0.48, -h * 0.32, w * 0.56, h * 0.14, 0, h * 0.44);
             ctx.closePath();
           };
-          const leaves = () => tracePolygon(ctx, starPoints(5, w * 0.28, w * 0.1, -Math.PI / 2, 0, -h * 0.26));
-          dieCut(ctx, body, w * 0.035, c);
-          dieCut(ctx, leaves, w * 0.03, c);
+          const leaves = () => tracePolygon(ctx, starPoints(5, w * 0.28, w * 0.11, -Math.PI / 2, 0, -h * 0.26));
           withClip(ctx, body, () => {
-            ctx.fillStyle = c.pink;
+            ctx.fillStyle = c.pinkMid;
             ctx.fillRect(-w, -h, w * 2, h * 2);
             ctx.fillStyle = "rgba(255, 246, 214, 0.95)";
             let row = 0;
-            for (let y = -h * 0.14; y < h * 0.45; y += h * 0.12, row++) {
-              for (let x = -w * 0.5 + (row % 2) * w * 0.09; x < w * 0.5; x += w * 0.18) {
+            for (let y = -h * 0.12; y < h * 0.42; y += h * 0.13, row++) {
+              for (let x = -w * 0.44 + (row % 2) * w * 0.09; x < w * 0.44; x += w * 0.18) {
                 ctx.beginPath();
-                ctx.ellipse(x, y, w * 0.02, w * 0.032, 0, 0, Math.PI * 2);
+                ctx.ellipse(x, y, w * 0.022, w * 0.034, 0, 0, Math.PI * 2);
                 ctx.fill();
               }
             }
             ctx.beginPath();
-            ctx.ellipse(-w * 0.2, -h * 0.06, w * 0.06, w * 0.13, 0.5, 0, Math.PI * 2);
-            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.ellipse(-w * 0.19, -h * 0.04, w * 0.055, w * 0.12, 0.45, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
             ctx.fill();
           });
+          body();
+          ink(ctx, c.cocoa, lw);
           leaves();
-          ctx.fillStyle = c.green;
+          ctx.fillStyle = c.greenMid;
           ctx.fill();
+          ink(ctx, c.cocoa, lw * 0.85);
           ctx.beginPath();
           ctx.moveTo(0, -h * 0.3);
-          ctx.quadraticCurveTo(w * 0.02, -h * 0.4, w * 0.1, -h * 0.45);
-          ink(ctx, c.green, Math.max(1, w * 0.05));
+          ctx.quadraticCurveTo(w * 0.02, -h * 0.4, w * 0.09, -h * 0.45);
+          ink(ctx, c.cocoa, lw * 0.9);
         }
+      },
+      shortcake: {
+        name: "strawberry shortcake", group: "fillers", aspect: 1.05, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          // Kawaii frosted cake on a saucer with scalloped icing & cherry on top
+          const lw = Math.max(1.3, w * 0.036);
+          // Saucer
+          ctx.beginPath();
+          ctx.ellipse(0, h * 0.32, w * 0.44, h * 0.12, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Cake sponge body
+          const sponge = () => {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.3, h * 0.28);
+            ctx.lineTo(-w * 0.28, -h * 0.04);
+            ctx.quadraticCurveTo(0, -h * 0.22, w * 0.28, -h * 0.04);
+            ctx.lineTo(w * 0.3, h * 0.28);
+            ctx.quadraticCurveTo(0, h * 0.36, -w * 0.3, h * 0.28);
+            ctx.closePath();
+          };
+          withClip(ctx, sponge, () => {
+            ctx.fillStyle = c.pinkSoft;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            ctx.fillStyle = c.butter;
+            ctx.fillRect(-w, h * 0.13, w * 2, h * 0.1);
+            ctx.fillStyle = c.pinkMid;
+            ctx.fillRect(-w, h * 0.21, w * 2, h * 0.14);
+          });
+          sponge();
+          ink(ctx, c.cocoa, lw);
+          // Scalloped cream frosting drip on top
+          const icing = () => {
+            ctx.beginPath();
+            ctx.moveTo(-w * 0.29, h * 0.04);
+            ctx.quadraticCurveTo(-w * 0.26, -h * 0.24, 0, -h * 0.24);
+            ctx.quadraticCurveTo(w * 0.26, -h * 0.24, w * 0.29, h * 0.04);
+            ctx.quadraticCurveTo(w * 0.2, h * 0.14, w * 0.12, h * 0.04);
+            ctx.quadraticCurveTo(0, h * 0.15, -w * 0.12, h * 0.04);
+            ctx.quadraticCurveTo(-w * 0.2, h * 0.14, -w * 0.29, h * 0.04);
+            ctx.closePath();
+          };
+          icing();
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          ink(ctx, c.cocoa, lw * 0.9);
+          // Cherry + stem on top
+          ctx.beginPath();
+          ctx.moveTo(0, -h * 0.34);
+          ctx.quadraticCurveTo(w * 0.03, -h * 0.44, w * 0.1, -h * 0.46);
+          ink(ctx, c.cocoa, lw * 0.85);
+          fillDot(ctx, 0, -h * 0.31, w * 0.1, c.pink);
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.31, w * 0.1);
+          ink(ctx, c.cocoa, lw * 0.85);
+          fillDot(ctx, -w * 0.03, -h * 0.34, w * 0.028, "#ffffff");
+          drawTallSparkle(ctx, w * 0.36, -h * 0.28, w * 0.055, w * 0.08, c.pinkMid);
+        }
+      },
+      "retro-camera": {
+        name: "pastel camera", group: "fillers", aspect: 1.25, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, h * 0.042);
+          // Top shutter button + viewfinder bump
+          roundRectPath(ctx, -w * 0.34, -h * 0.44, w * 0.18, h * 0.16, h * 0.05);
+          ctx.fillStyle = c.pinkMid;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          roundRectPath(ctx, -w * 0.1, -h * 0.44, w * 0.28, h * 0.18, h * 0.06);
+          ctx.fillStyle = c.pinkSoft;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Main camera body
+          const body = () => roundRectPath(ctx, -w * 0.44, -h * 0.32, w * 0.88, h * 0.72, h * 0.14);
+          withClip(ctx, body, () => {
+            ctx.fillStyle = c.pinkSoft;
+            ctx.fillRect(-w, -h, w * 2, h * 2);
+            ctx.fillStyle = c.pinkMid;
+            ctx.fillRect(-w, h * 0.06, w * 2, h * 0.5);
+            ctx.fillStyle = "#fffefb";
+            ctx.fillRect(-w, -h * 0.32, w * 2, h * 0.14);
+          });
+          body();
+          ink(ctx, c.cocoa, lw);
+          // Flash window + little heart
+          roundRectPath(ctx, -w * 0.35, -h * 0.22, w * 0.15, h * 0.13, h * 0.04);
+          ctx.fillStyle = c.butter;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw * 0.75);
+          fillDot(ctx, w * 0.31, -h * 0.16, h * 0.055, c.pink);
+          // Lens rings
+          fillDot(ctx, 0, h * 0.05, h * 0.24, "#fffefb");
+          ctx.beginPath();
+          traceCircle(ctx, 0, h * 0.05, h * 0.24);
+          ink(ctx, c.cocoa, lw);
+          fillDot(ctx, 0, h * 0.05, h * 0.15, c.pinkMid);
+          ctx.beginPath();
+          traceCircle(ctx, 0, h * 0.05, h * 0.15);
+          ink(ctx, c.cocoa, lw * 0.8);
+          fillDot(ctx, -h * 0.05, 0, h * 0.045, "#ffffff");
+        }
+      },
+      cherries: {
+        name: "sweet cherries", group: "fillers", aspect: 1.05, size: 0.17,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.038);
+          // Arched green stems meeting at top
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.2, h * 0.12);
+          ctx.quadraticCurveTo(-w * 0.12, -h * 0.24, 0, -h * 0.42);
+          ctx.quadraticCurveTo(w * 0.12, -h * 0.24, w * 0.2, h * 0.12);
+          ink(ctx, c.green, lw * 1.45);
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.2, h * 0.12);
+          ctx.quadraticCurveTo(-w * 0.12, -h * 0.24, 0, -h * 0.42);
+          ctx.quadraticCurveTo(w * 0.12, -h * 0.24, w * 0.2, h * 0.12);
+          ink(ctx, c.cocoa, lw * 0.65);
+          // Twin leaves near bottom/sides
+          drawTeardrop(ctx, -w * 0.04, -h * 0.36, w * 0.26, w * 0.1, -2.55, c.greenMid, c.cocoa);
+          drawTeardrop(ctx, w * 0.04, -h * 0.36, w * 0.26, w * 0.1, -0.55, c.greenMid, c.cocoa);
+          // Twin plump cherries
+          [[-w * 0.21, h * 0.2], [w * 0.21, h * 0.2]].forEach(([x, y]) => {
+            fillDot(ctx, x, y, w * 0.2, c.pink);
+            ctx.beginPath();
+            traceCircle(ctx, x, y, w * 0.2);
+            ink(ctx, c.cocoa, lw);
+            fillDot(ctx, x - w * 0.06, y - w * 0.06, w * 0.048, "rgba(255, 255, 255, 0.78)");
+          });
+        }
+      },
+      sakura: {
+        name: "sakura blossom", group: "fillers", aspect: 1, size: 0.17,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.1, w * 0.026);
+          for (let i = 0; i < 5; i++) {
+            ctx.save();
+            ctx.rotate((i * Math.PI * 2) / 5 - Math.PI / 2);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-w * 0.22, -w * 0.14, -w * 0.24, -w * 0.42, -w * 0.05, -w * 0.44);
+            ctx.lineTo(0, -w * 0.36);
+            ctx.lineTo(w * 0.05, -w * 0.44);
+            ctx.bezierCurveTo(w * 0.24, -w * 0.42, w * 0.22, -w * 0.14, 0, 0);
+            ctx.closePath();
+            ctx.fillStyle = c.pinkSoft;
+            ctx.fill();
+            ink(ctx, c.pink, lw);
+            ctx.restore();
+          }
+          // Buttery cream stamen center
+          fillDot(ctx, 0, 0, w * 0.11, c.butter);
+          ctx.beginPath();
+          traceCircle(ctx, 0, 0, w * 0.11);
+          ink(ctx, c.accent, lw * 0.85);
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+            fillDot(ctx, Math.cos(a) * w * 0.14, Math.sin(a) * w * 0.14, w * 0.022, c.pink);
+          }
+        }
+      },
+      "bunny-face": {
+        name: "kawaii bunny", group: "fillers", aspect: 0.95, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.038);
+          const outline = c.pink;
+          // Tall rounded bunny ears
+          [[-w * 0.2, -0.14], [w * 0.2, 0.14]].forEach(([ex, rot]) => {
+            ctx.save();
+            ctx.translate(ex, -h * 0.2);
+            ctx.rotate(rot);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, w * 0.13, h * 0.24, 0, 0, Math.PI * 2);
+            ctx.fillStyle = "#fffefb";
+            ctx.fill();
+            ink(ctx, outline, lw);
+            ctx.beginPath();
+            ctx.ellipse(0, h * 0.02, w * 0.065, h * 0.14, 0, 0, Math.PI * 2);
+            ctx.fillStyle = c.pinkSoft;
+            ctx.fill();
+            ctx.restore();
+          });
+          // Chubby cream head
+          ctx.beginPath();
+          ctx.ellipse(0, h * 0.13, w * 0.42, h * 0.31, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          ink(ctx, outline, lw);
+          // Cute tiny pink bow between the ears
+          ctx.save();
+          ctx.translate(0, -h * 0.12);
+          drawBow(ctx, w * 0.38, w * 0.38 / 1.4, c, "satin");
+          ctx.restore();
+          // Kawaii face: eyes, blush cheeks, tiny w mouth
+          [-1, 1].forEach((s) => {
+            fillDot(ctx, s * w * 0.15, h * 0.12, w * 0.038, c.cocoa);
+            ctx.beginPath();
+            ctx.ellipse(s * w * 0.24, h * 0.19, w * 0.07, h * 0.04, 0, 0, Math.PI * 2);
+            ctx.fillStyle = hexToRgba(c.pink, 0.42);
+            ctx.fill();
+          });
+          ctx.beginPath();
+          ctx.arc(-w * 0.04, h * 0.16, w * 0.04, 0.15, Math.PI - 0.15);
+          ctx.arc(w * 0.04, h * 0.16, w * 0.04, 0.15, Math.PI - 0.15);
+          ink(ctx, c.cocoa, Math.max(1, w * 0.024));
+        }
+      },
+      "bear-face": {
+        name: "cozy teddy bear", group: "fillers", aspect: 1.05, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.036);
+          // Round bear ears
+          [-1, 1].forEach((s) => {
+            fillDot(ctx, s * w * 0.29, -h * 0.24, w * 0.14, c.pinkSoft);
+            ctx.beginPath();
+            traceCircle(ctx, s * w * 0.29, -h * 0.24, w * 0.14);
+            ink(ctx, c.cocoa, lw);
+            fillDot(ctx, s * w * 0.29, -h * 0.24, w * 0.075, c.cream);
+          });
+          // Fluffy teddy face
+          ctx.beginPath();
+          ctx.ellipse(0, h * 0.06, w * 0.41, h * 0.34, 0, 0, Math.PI * 2);
+          ctx.fillStyle = c.pinkSoft;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Cream muzzle
+          ctx.beginPath();
+          ctx.ellipse(0, h * 0.14, w * 0.14, h * 0.1, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          // Eyes, rosy cheeks, nose + w smile
+          [-1, 1].forEach((s) => {
+            fillDot(ctx, s * w * 0.16, h * 0.04, w * 0.036, c.cocoa);
+            ctx.beginPath();
+            ctx.ellipse(s * w * 0.24, h * 0.13, w * 0.068, h * 0.04, 0, 0, Math.PI * 2);
+            ctx.fillStyle = hexToRgba(c.pink, 0.48);
+            ctx.fill();
+          });
+          fillDot(ctx, 0, h * 0.11, w * 0.03, c.cocoa);
+          ctx.beginPath();
+          ctx.arc(-w * 0.036, h * 0.16, w * 0.036, 0.15, Math.PI - 0.15);
+          ctx.arc(w * 0.036, h * 0.16, w * 0.036, 0.15, Math.PI - 0.15);
+          ink(ctx, c.cocoa, Math.max(1, w * 0.022));
+          // Tiny sakura flower perched on right ear
+          const fx = w * 0.27;
+          const fy = -h * 0.25;
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            fillDot(ctx, fx + Math.cos(a) * w * 0.055, fy + Math.sin(a) * w * 0.055, w * 0.042, c.pink);
+          }
+          fillDot(ctx, fx, fy, w * 0.03, c.butter);
+        }
+      },
+      cupcake: {
+        name: "berry cupcake", group: "fillers", aspect: 0.88, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.04);
+          // Polka-dot cupcake wrapper
+          const cup = () => tracePolygon(ctx, [[-w * 0.32, h * 0.02], [w * 0.32, h * 0.02], [w * 0.23, h * 0.44], [-w * 0.23, h * 0.44]]);
+          withClip(ctx, cup, () => fillPolka(ctx, w, h, c.pinkMid, c.cream, w * 0.14, Math.max(1, w * 0.028)));
+          cup();
+          ink(ctx, c.cocoa, lw);
+          // Swirled cream frosting puffs
+          const puffs = [[-w * 0.22, -h * 0.04, w * 0.17], [w * 0.22, -h * 0.04, w * 0.17], [0, -h * 0.14, w * 0.24]];
+          const frost = () => {
+            ctx.beginPath();
+            puffs.forEach(([x, y, r]) => traceCircle(ctx, x, y, r));
+          };
+          frost();
+          ink(ctx, c.cocoa, lw * 2);
+          frost();
+          ctx.fillStyle = "#fffefb";
+          ctx.fill();
+          // Cherry + little green leaf on top
+          drawTeardrop(ctx, w * 0.04, -h * 0.3, w * 0.2, w * 0.08, -0.45, c.greenMid, c.cocoa);
+          fillDot(ctx, 0, -h * 0.33, w * 0.11, c.pink);
+          ctx.beginPath();
+          traceCircle(ctx, 0, -h * 0.33, w * 0.11);
+          ink(ctx, c.cocoa, lw * 0.85);
+          fillDot(ctx, -w * 0.035, -h * 0.36, w * 0.028, "#ffffff");
+        }
+      },
+      "bow-flower": {
+        name: "ribbon tulip", group: "fillers", aspect: 0.82, size: 0.19,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.3, w * 0.038);
+          // Cute stem + twin leaves
+          ctx.beginPath();
+          ctx.moveTo(0, -h * 0.14);
+          ctx.lineTo(0, h * 0.42);
+          ink(ctx, c.green, lw * 1.6);
+          ctx.beginPath();
+          ctx.moveTo(0, -h * 0.14);
+          ctx.lineTo(0, h * 0.42);
+          ink(ctx, c.cocoa, lw * 0.7);
+          drawTeardrop(ctx, 0, h * 0.08, w * 0.24, w * 0.09, -2.6, c.greenMid, c.cocoa);
+          drawTeardrop(ctx, 0, h * 0.08, w * 0.24, w * 0.09, -0.5, c.greenMid, c.cocoa);
+          // Heart-shaped tulip bloom
+          traceHeart(ctx, w * 0.26, 0, -h * 0.24);
+          ctx.fillStyle = c.pinkMid;
+          ctx.fill();
+          ink(ctx, c.cocoa, lw);
+          // Coquette bow tied around the stem
+          ctx.save();
+          ctx.translate(0, h * 0.16);
+          drawBow(ctx, w * 0.84, w * 0.84 / 1.35, c, "satin");
+          ctx.restore();
+        }
+      },
+      "flower-button": {
+        name: "flower resin button", group: "fillers", aspect: 1, size: 0.16,
+        draw: (ctx, w, h, c) => {
+          // Plump 5-petal pastel resin flower button with glossy inner dish & stitch thread
+          const traceFlower = () => {
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+              traceCircle(ctx, Math.cos(a) * w * 0.22, Math.sin(a) * w * 0.22, w * 0.22);
+            }
+            traceCircle(ctx, 0, 0, w * 0.24);
+          };
+          traceFlower();
+          ink(ctx, c.pink, Math.max(1.2, w * 0.04));
+          traceFlower();
+          ctx.fillStyle = c.pinkSoft;
+          ctx.fill();
+          // Recessed center dish + soft highlight arc
+          fillDot(ctx, 0, 0, w * 0.19, hexToRgba(c.pink, 0.22));
+          ctx.beginPath();
+          ctx.arc(0, 0, w * 0.19, -2.5, -0.8);
+          ink(ctx, "rgba(255, 255, 255, 0.82)", Math.max(1, w * 0.032));
+          // Two buttonholes + stitched pastel thread
+          fillDot(ctx, -w * 0.065, 0, w * 0.038, "#fffefb");
+          fillDot(ctx, w * 0.065, 0, w * 0.038, "#fffefb");
+          ctx.beginPath();
+          ctx.moveTo(-w * 0.065, 0);
+          ctx.lineTo(w * 0.065, 0);
+          ink(ctx, c.pink, Math.max(1.3, w * 0.034));
+        }
+      },
+      "sewn-button": {
+        name: "scalloped sewn button", group: "fillers", aspect: 1, size: 0.16,
+        draw: (ctx, w, h, c) => {
+          // Cream scalloped vintage button with cocoa inner well & cross-stitch thread
+          tracePlushScallopCircle(ctx, w * 0.39, 10, w * 0.11);
+          ctx.fillStyle = c.cream;
+          ctx.fill();
+          ink(ctx, hexToRgba(c.cocoaSoft, 0.55), Math.max(1.1, w * 0.026));
+          fillDot(ctx, 0, 0, w * 0.26, c.cocoa);
+          fillDot(ctx, 0, 0, w * 0.21, c.cocoaSoft);
+          const off = w * 0.075;
+          [[-off, -off], [off, -off], [-off, off], [off, off]].forEach(([x, y]) => fillDot(ctx, x, y, w * 0.032, "#fffefb"));
+          ctx.beginPath();
+          ctx.moveTo(-off, -off);
+          ctx.lineTo(off, off);
+          ctx.moveTo(off, -off);
+          ctx.lineTo(-off, off);
+          ink(ctx, "#fffefb", Math.max(1.3, w * 0.032));
+        }
+      },
+      butterfly: {
+        name: "patchwork butterfly", group: "fillers", aspect: 1.2, size: 0.2,
+        draw: (ctx, w, h, c) => {
+          const lw = Math.max(1.2, w * 0.026);
+          const upper = (s) => () => {
+            ctx.beginPath();
+            ctx.moveTo(0, -h * 0.02);
+            ctx.bezierCurveTo(s * w * 0.16, -h * 0.52, s * w * 0.54, -h * 0.44, s * w * 0.45, -h * 0.02);
+            ctx.bezierCurveTo(s * w * 0.38, h * 0.16, s * w * 0.14, h * 0.12, 0, h * 0.04);
+            ctx.closePath();
+          };
+          const lower = (s) => () => {
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.04);
+            ctx.bezierCurveTo(s * w * 0.22, h * 0.04, s * w * 0.4, h * 0.26, s * w * 0.24, h * 0.42);
+            ctx.bezierCurveTo(s * w * 0.1, h * 0.48, s * w * 0.02, h * 0.28, 0, h * 0.14);
+            ctx.closePath();
+          };
+          [-1, 1].forEach((s) => {
+            withClip(ctx, lower(s), () => fillPolka(ctx, w, h, c.greenSoft, c.green, w * 0.1, Math.max(1, w * 0.02)));
+            lower(s)();
+            ink(ctx, c.cocoa, lw);
+            withClip(ctx, upper(s), () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.46), hexToRgba(c.pink, 0.34), Math.max(2, w * 0.065)));
+            upper(s)();
+            ink(ctx, c.cocoa, lw);
+            // Tiny antennae
+            ctx.beginPath();
+            ctx.moveTo(s * w * 0.02, -h * 0.16);
+            ctx.quadraticCurveTo(s * w * 0.09, -h * 0.36, s * w * 0.17, -h * 0.38);
+            ink(ctx, c.cocoa, Math.max(1, w * 0.02));
+            fillDot(ctx, s * w * 0.17, -h * 0.38, w * 0.024, c.cocoa);
+          });
+          // Cozy cocoa body
+          ctx.beginPath();
+          ctx.ellipse(0, h * 0.04, w * 0.048, h * 0.24, 0, 0, Math.PI * 2);
+          ctx.fillStyle = c.cocoa;
+          ctx.fill();
+        }
+      },
+
+      // ----- pixel cute (crisp kawaii pastel pixel stickers, no white outline) -----
+      "pixel-hearts": {
+        name: "pixel twin hearts", group: "pixel", aspect: 1.35, size: 0.18,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_HEARTS, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "h" ? "#ffffff" : ch === "#" ? c.pinkMid : ch === "2" ? c.greenSoft : null
+        )
+      },
+      "pixel-wings": {
+        name: "pixel angel wings", group: "pixel", aspect: 1.75, size: 0.25,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_WINGS, w, h, c, (ch) =>
+          ch === "o" ? c.pink : ch === "#" ? "#fffefb" : null
+        )
+      },
+      "pixel-envelope": {
+        name: "pixel love letter", group: "pixel", aspect: 1.35, size: 0.19,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_ENVELOPE, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? "#fffefb" : ch === "a" ? c.pink : null
+        )
+      },
+      "pixel-crown": {
+        name: "pixel crown", group: "pixel", aspect: 1.5, size: 0.18,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_CROWN, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? c.accentSoft : ch === "a" ? c.pink : null
+        )
+      },
+      "pixel-bow": {
+        name: "pixel ribbon bow", group: "pixel", aspect: 1.4, size: 0.19,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_BOW, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? c.pinkSoft : ch === "a" ? c.pink : ch === "h" ? "#ffffff" : null
+        )
+      },
+      "pixel-sakura": {
+        name: "pixel sakura", group: "pixel", aspect: 1.25, size: 0.17,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_SAKURA, w, h, c, (ch) =>
+          ch === "o" ? c.pink : ch === "#" ? c.pinkSoft : ch === "a" ? c.accent : null
+        )
+      },
+      "pixel-boba": {
+        name: "pixel iced drink", group: "pixel", aspect: 0.92, size: 0.19,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_BOBA, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "h" ? "#fffefb" : ch === "#" ? c.pinkSoft : ch === "a" ? c.pink : null
+        )
+      },
+      "pixel-gift": {
+        name: "pixel gift box", group: "pixel", aspect: 1.05, size: 0.18,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_GIFT, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? c.accentSoft : ch === "a" ? c.pink : ch === "h" ? "#ffffff" : null
+        )
+      },
+      "pixel-cake": {
+        name: "pixel cake slice", group: "pixel", aspect: 1.1, size: 0.18,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_CAKE, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "h" ? "#fffefb" : ch === "#" ? c.pinkSoft : ch === "a" ? c.pink : null
+        )
+      },
+      "pixel-ghost": {
+        name: "pixel cute ghost", group: "pixel", aspect: 1.05, size: 0.18,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_GHOST, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? "#fffefb" : ch === "a" ? c.pink : null
+        )
+      },
+      "pixel-cat": {
+        name: "pixel kitty", group: "pixel", aspect: 1.08, size: 0.19,
+        draw: (ctx, w, h, c) => drawPixelSticker(ctx, PIXEL_CAT, w, h, c, (ch) =>
+          ch === "o" ? c.cocoa : ch === "#" ? "#fffefb" : ch === "a" ? c.pink : ch === "y" ? c.accent : null
+        )
+      },
+      "pixel-speech-cute": {
+        name: "pixel CUTE bubble", group: "pixel", aspect: 1.5, size: 0.22,
+        draw: (ctx, w, h, c) => drawPixelBubble(ctx, w, h, c, "CUTE", c.cream, c.pink)
+      },
+      "pixel-speech-hi": {
+        name: "pixel Hi! bubble", group: "pixel", aspect: 1.45, size: 0.21,
+        draw: (ctx, w, h, c) => drawPixelBubble(ctx, w, h, c, "Hi!", c.pinkSoft, c.cocoa)
+      },
+      "pixel-speech-love": {
+        name: "pixel LOVE bubble", group: "pixel", aspect: 1.5, size: 0.22,
+        draw: (ctx, w, h, c) => drawPixelBubble(ctx, w, h, c, "LOVE", c.greenSoft, c.cocoa)
       },
 
       // ----- words & bubbles -----
@@ -4551,7 +5380,6 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.save();
           ctx.scale(0.92, 0.92);
           const trace = () => traceSpeechBox(ctx, -w * 0.46, -h * 0.44, w * 0.92, h * 0.66, h * 0.2, -w * 0.26, -w * 0.06, -w * 0.3, h * 0.46);
-          dieCut(ctx, trace, w * 0.03, c);
           withClip(ctx, trace, () => fillGingham(ctx, w, h, c.cream, hexToRgba(c.pink, 0.22), hexToRgba(c.pink, 0.16), w * 0.04));
           trace();
           ctx.lineWidth = Math.max(1.2, w * 0.022);
@@ -4572,7 +5400,6 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.save();
           ctx.scale(0.92, 0.92);
           const trace = () => traceSpeechOval(ctx, 0, -h * 0.08, w * 0.45, h * 0.35, Math.PI / 3, 0.2, w * 0.3, h * 0.46);
-          dieCut(ctx, trace, w * 0.03, c);
           withClip(ctx, trace, () => fillPolka(ctx, w, h, c.accentSoft, hexToRgba("#ffffff", 0.7), w * 0.07, w * 0.014));
           trace();
           ctx.lineWidth = Math.max(1.2, w * 0.022);
@@ -4583,9 +5410,6 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.lineJoin = "round";
-          ctx.lineWidth = h * 0.1;
-          ctx.strokeStyle = "#fffefb";
-          ctx.strokeText("yay!", 0, -h * 0.06);
           ctx.fillStyle = c.accent;
           ctx.fillText("yay!", 0, -h * 0.06);
           ctx.restore();
@@ -4616,13 +5440,15 @@ document.addEventListener("DOMContentLoaded", () => {
       ["paper", "washi & paper"],
       ["swashes", "swashes & doodles"],
       ["frames", "frames & clips"],
+      ["fillers", "kawaii & cute fillers"],
+      ["pixel", "pixel cute"],
       ["christmas", "christmas"],
-      ["fillers", "cute fillers"],
       ["words", "words & bubbles"]
     ];
-    ["gingham-washi", "polka-washi", "clear-washi", "clear-washi-green", "torn-notebook", "torn-polka-page", "torn-polka-scrap", "torn-gingham-scrap", "scallop-strip"]
+    ["gingham-washi", "polka-washi", "clear-washi", "clear-washi-green", "torn-notebook", "torn-polka-page", "torn-polka-scrap", "torn-gingham-scrap", "torn-bow-scrap", "torn-cocoa-scrap", "torn-plaid-scrap", "scallop-strip"]
       .forEach((k) => (SCRAP_SHAPES[k].group = "paper"));
     ["glitch-arrow-left", "glitch-arrow-right"].forEach((k) => (SCRAP_SHAPES[k].group = "swashes"));
+    ["pixel-heart"].forEach((k) => (SCRAP_SHAPES[k].group = "pixel"));
 
     // Alphabet beads: flat white "marshmallow" bead, one soft rim, letter in theme accent
     const BEAD_ASPECT = 1.08;

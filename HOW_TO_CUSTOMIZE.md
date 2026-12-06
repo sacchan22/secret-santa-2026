@@ -68,8 +68,8 @@ the download button still gives the full-size `assets/prizes/maze-dunmeshi.png`.
 
 All shapes live in `SCRAP_SHAPES` in `script.js` and are drawn in code, so they recolor with
 the palette. Each has a `group` that sets its section in the wallpaper tray (stars, hearts &
-bows / washi & paper / swashes & doodles / frames & clips / christmas / cute fillers / words &
-bubbles). Frames (polaroid, scalloped, lace doily, postage stamp, coquette heart, vintage cameo
+bows / washi & paper / swashes & doodles / frames & clips / kawaii & cute fillers / pixel cute /
+christmas / words & bubbles). Frames (polaroid, scalloped, lace doily, postage stamp, coquette heart, vintage cameo
 oval, retro filmstrip, vintage ticket, kawaii memo window) have a see-through window: tapping
 inside it grabs the sticker underneath without lifting it over the frame, and you move the frame
 itself by its border.
