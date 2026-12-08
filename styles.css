@@ -3431,11 +3431,10 @@ body {
 .maze-map-btn {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  padding: 4px 11px;
+  /* sits just under the board, so it never hides any tiles */
+  display: block;
+  margin: 10px auto 0;
+  padding: 4px 14px;
   border-radius: 999px;
   border: 2.5px solid var(--cocoa);
   background: var(--cream);
@@ -3458,7 +3457,7 @@ body {
 .maze-toast {
   position: absolute;
   left: 50%;
-  bottom: 26px;
+  bottom: 74px;
   transform: translate(-50%, 6px);
   max-width: calc(100% - 40px);
   padding: 6px 14px;
