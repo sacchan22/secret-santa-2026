@@ -1,5 +1,5 @@
-﻿/* =========================================================
-   EASY CUSTOMIZATION CONFIG â€” EDIT EVERYTHING RIGHT HERE!
+/* =========================================================
+   EASY CUSTOMIZATION CONFIG — EDIT EVERYTHING RIGHT HERE!
    Drop any extra sketches or PNGs into assets/ and update
    the file paths below.
    ========================================================= */
@@ -8,15 +8,15 @@
 const FANDOM_GROUPS = [
   { id: "dunmeshi", label: "Dungeon Meshi", short: "dunmeshi" },
   { id: "frieren", label: "Frieren: Beyond Journey's End", short: "frieren" },
-  { id: "86", label: "86 â€” Eighty-Six", short: "86" },
+  { id: "86", label: "86 — Eighty-Six", short: "86" },
   { id: "miku", label: "Hatsune Miku", short: "miku" },
   { id: "fire-emblem", label: "Fire Emblem: Three Houses", short: "fire emblem" },
   { id: "fruits-basket", label: "Fruits Basket", short: "fruits basket" }
 ];
 
 // Fruits Basket zodiac: each Sohma + the animal they turn into.
-// Used for the Memory Match pairs AND the â˜… stickers tab.
-// Note: Animal forms are excluded from the ðŸ“… wallpaper studio!
+// Used for the Memory Match pairs AND the ★ stickers tab.
+// Note: Animal forms are excluded from the 📅 wallpaper studio!
 const SOHMA_ZODIAC = [
   ["yuki", "Yuki", "Rat"],
   ["hatsuharu", "Hatsuharu", "Ox"],
@@ -39,8 +39,8 @@ const SOHMA_ZODIAC = [
   animalImg: `assets/memory/${id}-${animal.toLowerCase()}.png`
 }));
 
-// Human Sohma characters unlocked for â˜… stickers & ðŸ“… wallpaper when Memory Match is cleared.
-// (Animal forms stay in Memory Match only â€” never added to stickers or wallpaper!)
+// Human Sohma characters unlocked for ★ stickers & 📅 wallpaper when Memory Match is cleared.
+// (Animal forms stay in Memory Match only — never added to stickers or wallpaper!)
 const SOHMA_STICKERS = SOHMA_ZODIAC.map((c, i) => ({
   id: `sohma-${c.id}`,
   name: `${c.name} Sohma`,
@@ -52,22 +52,22 @@ const SOHMA_STICKERS = SOHMA_ZODIAC.map((c, i) => ({
   isWhitePaperSketch: false,
   isPolaroid: false,
   tilt: i % 2 ? "2deg" : "-2deg",
-  caption: `${c.name} Sohma â€” the ${c.animal} of the zodiac â™¡ Fruits Basket (official art)`
+  caption: `${c.name} Sohma — the ${c.animal} of the zodiac ♡ Fruits Basket (official art)`
 }));
 
 // Gothic art pieces that unlock together with the werewolf (secret Blood Moon mode).
-// No source credit needed, so they stay out of the ðŸŽ¨ art credits list.
+// No source credit needed, so they stay out of the 🎨 art credits list.
 const GOTHIC_STICKERS = [
-  ["goth-10-werewolf-moon", "Moonlit Werewolf", "crouched on the rocks under the full moon ðŸºâ˜¾"],
-  ["goth-04-wolf", "Snarling Wolf", "a snarling wolf under the blood moon ðŸº"],
-  ["goth-08-moon", "Full Moon", "the full moon is out tonight â˜¾"],
-  ["goth-02-candles", "Candelabra", "candles burning low â™°"],
-  ["goth-03-skulls", "Hanging Skulls", "hanging skulls, very spooky â˜ "],
-  ["goth-06-mirror", "Bone Mirror", "a gilded mirror with ribs inside â™±"],
-  ["goth-07-potion", "Potion Bottle", "a little potion... drink at your own risk âœ§"],
-  ["goth-09-clouds", "Storm Clouds", "dark clouds rolling in â˜"],
-  ["goth-01-claws", "Claws", "reaching claws âœ¦"],
-  ["goth-05-claws-green", "Green Claws", "reaching claws, ghoul green âœ¦"]
+  ["goth-10-werewolf-moon", "Moonlit Werewolf", "crouched on the rocks under the full moon 🐺☾"],
+  ["goth-04-wolf", "Snarling Wolf", "a snarling wolf under the blood moon 🐺"],
+  ["goth-08-moon", "Full Moon", "the full moon is out tonight ☾"],
+  ["goth-02-candles", "Candelabra", "candles burning low ♰"],
+  ["goth-03-skulls", "Hanging Skulls", "hanging skulls, very spooky ☠"],
+  ["goth-06-mirror", "Bone Mirror", "a gilded mirror with ribs inside ♱"],
+  ["goth-07-potion", "Potion Bottle", "a little potion... drink at your own risk ✧"],
+  ["goth-09-clouds", "Storm Clouds", "dark clouds rolling in ☁"],
+  ["goth-01-claws", "Claws", "reaching claws ✦"],
+  ["goth-05-claws-green", "Green Claws", "reaching claws, ghoul green ✦"]
 ].map(([file, name, caption], i) => ({
   id: `secret-${file}`,
   name,
@@ -78,7 +78,7 @@ const GOTHIC_STICKERS = [
   isWhitePaperSketch: false,
   isPolaroid: false,
   tilt: i % 2 ? "2deg" : "-2deg",
-  caption: `${caption} â€” part of the secret blood moon set â˜¾`,
+  caption: `${caption} — part of the secret blood moon set ☾`,
   isDefault: true,
   isReward: false
 }));
@@ -98,7 +98,7 @@ const STARTER_ART_IDS = new Set([
   "fern"
 ]);
 
-// Complete character artwork catalog â€” drives Portraits, â˜… Stickers, ðŸ“… Wallpaper, and ðŸŽ¨ Art Credits!
+// Complete character artwork catalog — drives Portraits, ★ Stickers, 📅 Wallpaper, and 🎨 Art Credits!
 const CHARACTER_ARTWORK = [
   // Profile icon (no source credit needed)
   {
@@ -109,7 +109,7 @@ const CHARACTER_ARTWORK = [
     credit: "",
     isPolaroid: false,
     crop: false,
-    caption: "Jackjack â™¡ the star of the show!"
+    caption: "Jackjack ♡ the star of the show!"
   },
 
   // --- Dungeon Meshi ---
@@ -121,7 +121,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @road94",
     isPolaroid: false,
     crop: false,
-    caption: "Falin â€” Dungeon Meshi â™¡ (art by @road94)"
+    caption: "Falin — Dungeon Meshi ♡ (art by @road94)"
   },
   {
     id: "laios-pan",
@@ -131,7 +131,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Laios â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios — Dungeon Meshi ★ (official art)"
   },
   {
     id: "falin-pizza",
@@ -141,17 +141,17 @@ const CHARACTER_ARTWORK = [
     credit: "art by sasakura34",
     isPolaroid: true,
     crop: true,
-    caption: "Falin enjoying pizza â€” Dungeon Meshi â™¡ (art by sasakura34)"
+    caption: "Falin enjoying pizza — Dungeon Meshi ♡ (art by sasakura34)"
   },
   {
     id: "laios-portrait",
     name: "Laios (Portrait)",
     fandom: "dunmeshi",
     image: "assets/characters/laios-portrait.jpg",
-    credit: "art by Trafalgar D Raw (å°çº¢ä¹¦)",
+    credit: "art by Trafalgar D Raw (小红书)",
     isPolaroid: true,
     crop: true,
-    caption: "Laios â€” Dungeon Meshi â˜… (art by Trafalgar D Raw / å°çº¢ä¹¦)"
+    caption: "Laios — Dungeon Meshi ★ (art by Trafalgar D Raw / 小红书)"
   },
   {
     id: "falin-sketch",
@@ -161,7 +161,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Falin â€” Dungeon Meshi â™¡ (official art)"
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
   },
   {
     id: "falin-dragon",
@@ -171,7 +171,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @uh_5yj",
     isPolaroid: false,
     crop: true,
-    caption: "Falin in a dragon onesie â€” Dungeon Meshi â™¡ (art by @uh_5yj)"
+    caption: "Falin in a dragon onesie — Dungeon Meshi ♡ (art by @uh_5yj)"
   },
   {
     id: "falin-hat",
@@ -181,7 +181,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @savaralyn2",
     isPolaroid: false,
     crop: true,
-    caption: "Falin bug-catching â€” Dungeon Meshi â™¡ (art by @savaralyn2)"
+    caption: "Falin bug-catching — Dungeon Meshi ♡ (art by @savaralyn2)"
   },
   {
     id: "falin-wave",
@@ -191,7 +191,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Falin waving â€” Dungeon Meshi â™¡ (official art)"
+    caption: "Falin waving — Dungeon Meshi ♡ (official art)"
   },
   {
     id: "falin-cabbage",
@@ -201,7 +201,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Falin â€” Dungeon Meshi â™¡ (official art)"
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
   },
   {
     id: "falin-blush",
@@ -211,7 +211,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: true,
     crop: true,
-    caption: "Falin â€” Dungeon Meshi â™¡ (official art)"
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
   },
   {
     id: "falin-pink-spoon",
@@ -221,7 +221,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: true,
     crop: true,
-    caption: "Falin â€” Dungeon Meshi â™¡ (official art)"
+    caption: "Falin — Dungeon Meshi ♡ (official art)"
   },
   {
     id: "laios-ladle",
@@ -231,7 +231,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: false,
-    caption: "Laios in a soup ladle â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios in a soup ladle — Dungeon Meshi ★ (official art)"
   },
   {
     id: "laios-party",
@@ -241,7 +241,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @miba",
     isPolaroid: false,
     crop: false,
-    caption: "Laios & party in monster suits â€” Dungeon Meshi â˜… (art by @miba)"
+    caption: "Laios & party in monster suits — Dungeon Meshi ★ (art by @miba)"
   },
   {
     id: "laios-flex",
@@ -251,7 +251,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by NGreentail",
     isPolaroid: false,
     crop: true,
-    caption: "Laios flexing â€” Dungeon Meshi â˜… (art by NGreentail)"
+    caption: "Laios flexing — Dungeon Meshi ★ (art by NGreentail)"
   },
   {
     id: "laios-cloak-color",
@@ -261,7 +261,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Laios â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios — Dungeon Meshi ★ (official art)"
   },
   {
     id: "laios-sword",
@@ -271,7 +271,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Laios with Kensuke â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios with Kensuke — Dungeon Meshi ★ (official art)"
   },
   {
     id: "laios-cloak-manga",
@@ -281,7 +281,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Laios â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios — Dungeon Meshi ★ (official art)"
   },
   {
     id: "laios-pan-full",
@@ -291,7 +291,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Laios ready to cook â€” Dungeon Meshi â˜… (official art)"
+    caption: "Laios ready to cook — Dungeon Meshi ★ (official art)"
   },
   {
     id: "laios-manga-panel",
@@ -301,7 +301,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: true,
     crop: true,
-    caption: "\"It's Laios.\" â€” Dungeon Meshi â˜… (official art)"
+    caption: "\"It's Laios.\" — Dungeon Meshi ★ (official art)"
   },
   {
     id: "dunmeshi-mushroom",
@@ -311,7 +311,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: false,
-    caption: "Walking Mushroom â€” Dungeon Meshi â˜… (official art)"
+    caption: "Walking Mushroom — Dungeon Meshi ★ (official art)"
   },
 
   // --- Frieren: Beyond Journey's End ---
@@ -323,7 +323,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @kmtakpk",
     isPolaroid: false,
     crop: false,
-    caption: "Fern & Stark â€” Frieren â™¡ (art by @kmtakpk)"
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
   },
   {
     id: "fern-stark-dding13",
@@ -333,7 +333,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @dding__13",
     isPolaroid: false,
     crop: false,
-    caption: "Fern & Stark cheek squish â€” Frieren â™¡ (art by @dding__13)"
+    caption: "Fern & Stark cheek squish — Frieren ♡ (art by @dding__13)"
   },
   {
     id: "fern-stark-kmtakpk-01",
@@ -343,7 +343,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @kmtakpk",
     isPolaroid: false,
     crop: false,
-    caption: "Fern & Stark â€” Frieren â™¡ (art by @kmtakpk)"
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
   },
   {
     id: "fern-stark-kmtakpk-02",
@@ -353,7 +353,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @kmtakpk",
     isPolaroid: false,
     crop: false,
-    caption: "Fern & Stark â€” Frieren â™¡ (art by @kmtakpk)"
+    caption: "Fern & Stark — Frieren ♡ (art by @kmtakpk)"
   },
   {
     id: "fern",
@@ -363,7 +363,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Fern â€” Frieren â™¡ (official art)"
+    caption: "Fern — Frieren ♡ (official art)"
   },
   {
     id: "fern-01",
@@ -373,7 +373,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Fern â€” Frieren â™¡ (official art)"
+    caption: "Fern — Frieren ♡ (official art)"
   },
   {
     id: "fern-02",
@@ -383,7 +383,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: false,
-    caption: "Chibi Fern â€” Frieren â™¡ (official art)"
+    caption: "Chibi Fern — Frieren ♡ (official art)"
   },
   {
     id: "fern-03",
@@ -393,7 +393,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Pouting Fern â€” Frieren â™¡ (official art)"
+    caption: "Pouting Fern — Frieren ♡ (official art)"
   },
   {
     id: "fern-nendo",
@@ -403,7 +403,7 @@ const CHARACTER_ARTWORK = [
     credit: "Good Smile Nendoroid",
     isPolaroid: false,
     crop: false,
-    caption: "Fern Nendoroid â€” Frieren â™¡ (Good Smile Nendoroid)"
+    caption: "Fern Nendoroid — Frieren ♡ (Good Smile Nendoroid)"
   },
   {
     id: "stark-01",
@@ -413,7 +413,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Stark â€” Frieren â˜… (official art)"
+    caption: "Stark — Frieren ★ (official art)"
   },
   {
     id: "stark-02",
@@ -423,7 +423,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: false,
-    caption: "Chibi Stark â€” Frieren â˜… (official art)"
+    caption: "Chibi Stark — Frieren ★ (official art)"
   },
   {
     id: "stark-03",
@@ -433,7 +433,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: true,
     crop: true,
-    caption: "Stark â€” Frieren â˜… (official art)"
+    caption: "Stark — Frieren ★ (official art)"
   },
   {
     id: "stark-nendo",
@@ -443,39 +443,39 @@ const CHARACTER_ARTWORK = [
     credit: "Good Smile Nendoroid",
     isPolaroid: false,
     crop: false,
-    caption: "Stark Nendoroid â€” Frieren â˜… (Good Smile Nendoroid)"
+    caption: "Stark Nendoroid — Frieren ★ (Good Smile Nendoroid)"
   },
 
-  // --- 86 â€” Eighty-Six ---
+  // --- 86 — Eighty-Six ---
   {
     id: "shin-lena-shirabi",
     name: "Shin & Lena",
     fandom: "86",
     image: "assets/characters/shin-lena-shirabi.png",
-    credit: "art by ã—ã‚‰ã³",
+    credit: "art by しらび",
     isPolaroid: false,
     crop: true,
-    caption: "Shinei Nouzen & Vladilena Milize â€” 86 â™¡ (art by ã—ã‚‰ã³)"
+    caption: "Shinei Nouzen & Vladilena Milize — 86 ♡ (art by しらび)"
   },
   {
     id: "shin-lena-minoha",
     name: "Shin & Lena (Chibi)",
     fandom: "86",
     image: "assets/characters/shin-lena-minoha.png",
-    credit: "art by ã¿ã®ã¯",
+    credit: "art by みのは",
     isPolaroid: false,
     crop: false,
-    caption: "Shin & Lena â€” 86 â™¡ (art by ã¿ã®ã¯)"
+    caption: "Shin & Lena — 86 ♡ (art by みのは)"
   },
   {
     id: "shin-lena-hareum",
     name: "Shin & Lena (Cat)",
     fandom: "86",
     image: "assets/characters/shin-lena-hareum.png",
-    credit: "art by í•˜ë¦„",
+    credit: "art by 하름",
     isPolaroid: false,
     crop: false,
-    caption: "Bunny Lena & cat Shin â€” 86 â™¡ (art by í•˜ë¦„)"
+    caption: "Bunny Lena & cat Shin — 86 ♡ (art by 하름)"
   },
   {
     id: "shin-01",
@@ -485,7 +485,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Shinei Nouzen â€” 86 â˜… (official art)"
+    caption: "Shinei Nouzen — 86 ★ (official art)"
   },
   {
     id: "shin-02",
@@ -495,27 +495,27 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Shinei Nouzen â€” 86 â˜… (official art)"
+    caption: "Shinei Nouzen — 86 ★ (official art)"
   },
   {
     id: "shin-02-shirabi",
     name: "Shin (Jacket)",
     fandom: "86",
     image: "assets/characters/shin-02-shirabi.png",
-    credit: "art by ã—ã‚‰ã³",
+    credit: "art by しらび",
     isPolaroid: false,
     crop: true,
-    caption: "Shinei Nouzen â€” 86 â˜… (art by ã—ã‚‰ã³)"
+    caption: "Shinei Nouzen — 86 ★ (art by しらび)"
   },
   {
     id: "shin-03-shirabi",
     name: "Shin (Portrait)",
     fandom: "86",
     image: "assets/characters/shin-03-shirabi.png",
-    credit: "art by ã—ã‚‰ã³",
+    credit: "art by しらび",
     isPolaroid: false,
     crop: true,
-    caption: "Shinei Nouzen â€” 86 â˜… (art by ã—ã‚‰ã³)"
+    caption: "Shinei Nouzen — 86 ★ (art by しらび)"
   },
   {
     id: "lena-01",
@@ -525,7 +525,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Vladilena Milize â€” 86 â™¡ (official art)"
+    caption: "Vladilena Milize — 86 ♡ (official art)"
   },
   {
     id: "lena-02",
@@ -535,7 +535,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Vladilena Milize â€” 86 â™¡ (official art)"
+    caption: "Vladilena Milize — 86 ♡ (official art)"
   },
   {
     id: "lena-01-lim",
@@ -545,7 +545,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by lim",
     isPolaroid: false,
     crop: false,
-    caption: "Chibi Lena â€” 86 â™¡ (art by lim)"
+    caption: "Chibi Lena — 86 ♡ (art by lim)"
   },
 
   // --- Hatsune Miku ---
@@ -557,7 +557,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @miratsu169",
     isPolaroid: false,
     crop: false,
-    caption: "Hatsune Miku â™ª (art by @miratsu169)"
+    caption: "Hatsune Miku ♪ (art by @miratsu169)"
   },
   {
     id: "miku-channelcaststation",
@@ -567,7 +567,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @channelcaststation",
     isPolaroid: false,
     crop: false,
-    caption: "Hatsune Miku â™ª (art by @channelcaststation)"
+    caption: "Hatsune Miku ♪ (art by @channelcaststation)"
   },
   {
     id: "miku-nendo",
@@ -577,7 +577,7 @@ const CHARACTER_ARTWORK = [
     credit: "Good Smile Nendoroid",
     isPolaroid: false,
     crop: false,
-    caption: "Hatsune Miku Nendoroid â™ª (Good Smile Nendoroid)"
+    caption: "Hatsune Miku Nendoroid ♪ (Good Smile Nendoroid)"
   },
   {
     id: "miku-kayoy",
@@ -587,17 +587,17 @@ const CHARACTER_ARTWORK = [
     credit: "art by I-Am-Kayoy (DeviantArt)",
     isPolaroid: false,
     crop: false,
-    caption: "Hatsune Miku â™ª (art by I-Am-Kayoy / DeviantArt)"
+    caption: "Hatsune Miku ♪ (art by I-Am-Kayoy / DeviantArt)"
   },
   {
     id: "miku-sasapan",
     name: "Miku (Pigtails)",
     fandom: "miku",
     image: "assets/characters/miku-sasapan.png",
-    credit: "art by @ã•ã•ã±ã‚“",
+    credit: "art by @ささぱん",
     isPolaroid: false,
     crop: true,
-    caption: "Hatsune Miku â™ª (art by @ã•ã•ã±ã‚“)"
+    caption: "Hatsune Miku ♪ (art by @ささぱん)"
   },
 
   // --- Fire Emblem: Three Houses ---
@@ -609,7 +609,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Dimitri â€” Fire Emblem: Three Houses â˜… (official art)"
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (official art)"
   },
   {
     id: "dimitri-02",
@@ -619,7 +619,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: true,
-    caption: "Dimitri Blaiddyd â€” Fire Emblem: Three Houses â˜… (official art)"
+    caption: "Dimitri Blaiddyd — Fire Emblem: Three Houses ★ (official art)"
   },
   {
     id: "dimitri-03",
@@ -629,7 +629,7 @@ const CHARACTER_ARTWORK = [
     credit: "official art",
     isPolaroid: false,
     crop: false,
-    caption: "Chibi Dimitri â€” Fire Emblem: Three Houses â˜… (official art)"
+    caption: "Chibi Dimitri — Fire Emblem: Three Houses ★ (official art)"
   },
   {
     id: "dimitri-kyudred",
@@ -639,7 +639,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by Kyudred Art",
     isPolaroid: false,
     crop: true,
-    caption: "Dimitri â€” Fire Emblem: Three Houses â˜… (art by Kyudred Art)"
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (art by Kyudred Art)"
   },
   {
     id: "dimitri-zatsu7wy",
@@ -649,7 +649,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @zatsu7wy",
     isPolaroid: false,
     crop: true,
-    caption: "Dimitri â€” Fire Emblem: Three Houses â˜… (art by @zatsu7wy)"
+    caption: "Dimitri — Fire Emblem: Three Houses ★ (art by @zatsu7wy)"
   },
 
   // --- Fruits Basket ---
@@ -661,7 +661,7 @@ const CHARACTER_ARTWORK = [
     credit: "art by @optipessimistic",
     isPolaroid: true,
     crop: true,
-    caption: "Tohru, Yuki & Kyo â€” Fruits Basket â™¡ (art by @optipessimistic)"
+    caption: "Tohru, Yuki & Kyo — Fruits Basket ♡ (art by @optipessimistic)"
   }
 ];
 
@@ -673,9 +673,9 @@ const GIFT_CONFIG = {
   // Names & labels
   friendName: "Jackjack",
   playerDisplay: "Jackjack",
-  senderName: "from your secret santa macchan â™¡",
-  faveSummary: "cozy & warm â™¡",
-  statusTag: "SECRET SANTA VIP â˜…",
+  senderName: "from your secret santa macchan ♡",
+  faveSummary: "cozy & warm ♡",
+  statusTag: "SECRET SANTA VIP ★",
   moodText: "winter 2026",
   addressBarText: "merry-christmas/jackjack",
   dateLabel: "dec 21, 2026",
@@ -702,11 +702,11 @@ const GIFT_CONFIG = {
   })),
 
   // Main Letter tab text (replace these paragraphs with your own message!)
-  // Letter greeting â€” {name} is swapped for the player name
+  // Letter greeting — {name} is swapped for the player name
   letterGreeting: "Merry Christmas, {name}!",
   letterSignoffLine: "Warm holiday wishes,",
   letterParagraphs: [
-    "I hope you have a wonderful Christmas with your friends and loved ones â™¡",
+    "I hope you have a wonderful Christmas with your friends and loved ones ♡",
     "I haven't been active in the serv this year and haven't had the chance to chat with you yet, but I hope we get to talk more and become friends, and I'm looking forward to chatting more with everyone too!",
     "Feel free to check out the mini games and the other tabs too. There are a few little surprises waiting for you!"
   ],
@@ -746,7 +746,7 @@ const GIFT_CONFIG = {
     },
     {
       id: "track-crier",
-      title: "Crier (ã‚¯ãƒ©ã‚¤ãƒ¤)",
+      title: "Crier (クライヤ)",
       subtitle: "feat. Hatsune Miku",
       tag: "Vocaloid",
       youtubeId: "3QYmLnOBi94",
@@ -833,28 +833,28 @@ const GIFT_CONFIG = {
 
   // Tab 2: Mini Games Prizes!
   mazePrize: {
-    title: "Ice Cream Picnic â™¡",
+    title: "Ice Cream Picnic ♡",
     image: "assets/prizes/maze-dunmeshi.png",
     credit: "art by me, macchan",
     downloadName: "jackjack-dunmeshi-picnic.png",
-    message: "You helped Laios rescue Falin! Now she's treating him to ice cream â™¡ Your secret drawing is saved in the Prize Gallery."
+    message: "You helped Laios rescue Falin! Now she's treating him to ice cream ♡ Your secret drawing is saved in the Prize Gallery."
   },
   gamePrizes: {
     memory: {
-      ribbon: "â˜… MEMORY MATCH CLEAR! â˜…",
-      title: "Fruits Basket Character Pack â™¡",
-      stickerName: "Fruits Basket Pack â™¡",
+      ribbon: "★ MEMORY MATCH CLEAR! ★",
+      title: "Fruits Basket Character Pack ♡",
+      stickerName: "Fruits Basket Pack ♡",
       customImage: "",
       downloadName: "jackjack-fruits-basket-pack.png",
-      message: "You matched the zodiac pairs! All 13 Fruits Basket characters are now unlocked in â˜… stickers & ðŸ“… wallpaper!"
+      message: "You matched the zodiac pairs! All 13 Fruits Basket characters are now unlocked in ★ stickers & 📅 wallpaper!"
     },
     puzzle: {
-      ribbon: "â˜… SLIDING PUZZLE CLEAR! â˜…",
-      title: "Bonus Character Pack â˜…",
-      stickerName: "Bonus Character Pack â˜…",
+      ribbon: "★ SLIDING PUZZLE CLEAR! ★",
+      title: "Bonus Character Pack ★",
+      stickerName: "Bonus Character Pack ★",
       customImage: "",
       downloadName: "jackjack-bonus-character-pack.png",
-      message: "You unscrambled the picture! All 45 bonus character artworks are now unlocked in â˜… stickers & ðŸ“… wallpaper!"
+      message: "You unscrambled the picture! All 45 bonus character artworks are now unlocked in ★ stickers & 📅 wallpaper!"
     }
   }
 };
@@ -863,33 +863,33 @@ const GIFT_CONFIG = {
 const THEMES = {
   "strawberry-matcha": {
     label: "strawberry matcha",
-    fruit: "ðŸ“",
-    editionText: "strawberry Ã— matcha edition",
-    footerText: "made with love, strawberries & matcha â™¡",
+    fruit: "🍓",
+    editionText: "strawberry × matcha edition",
+    footerText: "made with love, strawberries & matcha ♡",
     snow: ["#ffffff", "#fffdf6", "#ffe3ec", "#e5f4d6"],
     seed: { main: "#eb7896", secondary: "#8fb86e", accent: "#ff9eb5" }
   },
   "citrus-sherbet": {
     label: "citrus sherbet",
-    fruit: "ðŸŠ",
-    editionText: "orange Ã— lime Ã— pink edition",
-    footerText: "made with love, oranges & sherbet â™¡",
+    fruit: "🍊",
+    editionText: "orange × lime × pink edition",
+    footerText: "made with love, oranges & sherbet ♡",
     snow: ["#ffffff", "#fff4e6", "#ffe1e4", "#effad0"],
     seed: { main: "#e87234", secondary: "#a8d848", accent: "#f06d88" }
   },
   "blood-moon": {
     label: "blood moon",
-    fruit: "ðŸº",
-    editionText: "werewolf Ã— gothic edition",
-    footerText: "made with love, roses & starlight â˜¾",
+    fruit: "🐺",
+    editionText: "werewolf × gothic edition",
+    footerText: "made with love, roses & starlight ☾",
     snow: ["#f486a0", "#d9ad68", "#d94b6b", "#b89ce6"],
     seed: { main: "#b8324f", secondary: "#7e60b0", accent: "#d9ad68" }
   },
   custom: {
     label: "custom",
-    fruit: "â˜…",
+    fruit: "★",
     editionText: "custom color edition",
-    footerText: "made with love & custom colors â™¡",
+    footerText: "made with love & custom colors ♡",
     snow: ["#ffffff", "#fffdf6", "#ffe9f0", "#eef9d8"],
     seed: { main: "#e87234", secondary: "#a8d848", accent: "#f06d88" }
   }
@@ -1129,7 +1129,7 @@ class CozyAudioEngine {
     }
 
     const status = document.getElementById("dock-status");
-    if (status) status.textContent = "loading â™ª";
+    if (status) status.textContent = "loading ♪";
 
     this.ensureYouTubePlayer(track.youtubeId)
       .then((player) => {
@@ -1140,7 +1140,7 @@ class CozyAudioEngine {
           videoId: track.youtubeId,
           startSeconds: track.startSeconds || 0
         });
-        if (status) status.textContent = "playing â™ª";
+        if (status) status.textContent = "playing ♪";
       })
       .catch(() => {
         if (status) status.textContent = "couldn't load YouTube";
@@ -1326,7 +1326,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("start-eyebrow").textContent = GIFT_CONFIG.startEyebrow;
   document.getElementById("start-title").textContent = GIFT_CONFIG.startTitle;
   document.getElementById("start-subtitle").textContent = GIFT_CONFIG.startSubtitle;
-  document.getElementById("hero-tag").textContent = `to: ${GIFT_CONFIG.friendName} â™¡`;
+  document.getElementById("hero-tag").textContent = `to: ${GIFT_CONFIG.friendName} ♡`;
   document.getElementById("start-year").textContent = GIFT_CONFIG.yearLabel;
   document.getElementById("address-text").textContent = GIFT_CONFIG.addressBarText;
   document.getElementById("status-tag").textContent = GIFT_CONFIG.statusTag;
@@ -1388,12 +1388,12 @@ document.addEventListener("DOMContentLoaded", () => {
       if (el) el.textContent = text;
     };
     setText("letter-greeting", (GIFT_CONFIG.letterGreeting || "Dear {name},").split("{name}").join(name));
-    setText("hero-tag", `to: ${name} â™¡`);
+    setText("hero-tag", `to: ${name} ♡`);
     const isGothicNow = document.documentElement.dataset.theme === "blood-moon";
     setText("address-text", isGothicNow ? `blood-moon/${getPlayerSlug()}` : withPlayerSlug(GIFT_CONFIG.addressBarText));
-    setText("footer-right", isGothicNow ? `howl at the moon, ${name.toLowerCase()}! ðŸº` : `merry christmas ${name.toLowerCase()}!`);
-    setText("sticker-sheet-title", `â˜… ${name.toLowerCase()}'s fave sticker sheet â˜…`);
-    document.title = `Merry Christmas ${name}! â˜… Cozy Gift`;
+    setText("footer-right", isGothicNow ? `howl at the moon, ${name.toLowerCase()}! 🐺` : `merry christmas ${name.toLowerCase()}!`);
+    setText("sticker-sheet-title", `★ ${name.toLowerCase()}'s fave sticker sheet ★`);
+    document.title = `Merry Christmas ${name}! ★ Cozy Gift`;
 
     const letterBody = document.getElementById("letter-body");
     if (letterBody) {
@@ -1410,7 +1410,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const getAllPortraits = () => {
     const list = GIFT_CONFIG.portraits.filter(isItemUnlocked).map((p) => ({ ...p }));
     if (isBloodMoonUnlocked()) {
-      list.push({ name: "Blood Moon Werewolf ðŸº", image: "assets/characters/werewolf.png", isWhitePaperSketch: false, crop: false });
+      list.push({ name: "Blood Moon Werewolf 🐺", image: "assets/characters/werewolf.png", isWhitePaperSketch: false, crop: false });
     }
     if (profileState.customAvatar) {
       list.push({ name: profileState.player || "My Avatar", image: profileState.customAvatar, crop: true, isCustom: true });
@@ -1438,7 +1438,7 @@ document.addEventListener("DOMContentLoaded", () => {
       profileImg.src = item.image;
       profileImg.alt = item.name;
       profileImg.classList.toggle("portrait-img--crop", Boolean(item.crop));
-      portraitCaption.textContent = `â˜… ${item.name} â˜…`;
+      portraitCaption.textContent = `★ ${item.name} ★`;
       if (portraitCredit) {
         const creditText = item.credit || "";
         portraitCredit.textContent = creditText;
@@ -1459,7 +1459,7 @@ document.addEventListener("DOMContentLoaded", () => {
     statPlayerEl.textContent = activePlayer;
     statFaveEl.textContent = profileState.mood || defaultProfile.mood;
     statMoodEl.textContent = profileState.season || defaultProfile.season;
-    if (heroTagEl) heroTagEl.textContent = `to: ${activePlayer} â™¡`;
+    if (heroTagEl) heroTagEl.textContent = `to: ${activePlayer} ♡`;
     applyPlayerName();
   };
 
@@ -1495,7 +1495,7 @@ document.addEventListener("DOMContentLoaded", () => {
     profMoodInput.value = profileState.mood;
     profSeasonInput.value = profileState.season;
     profAvatarClear.hidden = !profileState.customAvatar;
-    profileModalNote.textContent = "saved right in your browser â™¡";
+    profileModalNote.textContent = "saved right in your browser ♡";
     profileModal.hidden = false;
   };
 
@@ -1548,7 +1548,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderProfileCard();
         profAvatarClear.hidden = false;
         audio.playBoop();
-        profileModalNote.textContent = "added your custom avatar â˜…";
+        profileModalNote.textContent = "added your custom avatar ★";
       };
       img.src = reader.result;
     };
@@ -1577,7 +1577,7 @@ document.addEventListener("DOMContentLoaded", () => {
     profSeasonInput.value = profileState.season;
     saveProfileState();
     renderProfileCard();
-    profileModalNote.textContent = "restored default profile â˜…";
+    profileModalNote.textContent = "restored default profile ★";
   });
 
   // Letter paragraphs are rendered by applyPlayerName() so the name stays in sync
@@ -1610,7 +1610,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ...(isBloodMoonUnlocked()
       ? [{
           id: "secret-werewolf-stk",
-          name: "Werewolf ðŸº",
+          name: "Werewolf 🐺",
           fandom: "blood-moon",
           image: "assets/characters/werewolf.png",
           credit: "",
@@ -1618,7 +1618,7 @@ document.addEventListener("DOMContentLoaded", () => {
           isWhitePaperSketch: false,
           isPolaroid: false,
           tilt: "-2deg",
-          caption: "Blood Moon guardian ðŸºâ˜¾ â€” part of the secret blood moon set â˜¾",
+          caption: "Blood Moon guardian 🐺☾ — part of the secret blood moon set ☾",
           isDefault: true,
           isReward: false
         }, ...GOTHIC_STICKERS]
@@ -1642,8 +1642,8 @@ document.addEventListener("DOMContentLoaded", () => {
         id: g.id,
         label: g.short
       })),
-      ...(all.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "â˜¾ blood moon" }] : []),
-      ...(hasSpecial ? [{ id: "special", label: "â˜… won / custom" }] : [])
+      ...(all.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "☾ blood moon" }] : []),
+      ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
     ];
     if (!pills.some((p) => p.id === activeStickerFilter)) {
       activeStickerFilter = "all";
@@ -1681,7 +1681,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn.className = "sticker-item";
       btn.style.position = "relative";
       btn.style.setProperty("--tilt", item.tilt || "0deg");
-      if (item.credit) btn.title = `${item.name} â€” ${item.credit}`;
+      if (item.credit) btn.title = `${item.name} — ${item.credit}`;
       const imgClass = item.isPolaroid
         ? "polaroid-photo"
         : item.isWhitePaperSketch
@@ -1702,7 +1702,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (item.isReward) {
         const badge = document.createElement("span");
         badge.className = "sticker-reward-tag";
-        badge.textContent = "â˜… won!";
+        badge.textContent = "★ won!";
         btn.appendChild(badge);
       }
 
@@ -1711,7 +1711,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.classList.remove("is-booping");
         void btn.offsetWidth;
         btn.classList.add("is-booping");
-        captionText.textContent = item.caption || `${item.name} â˜…`;
+        captionText.textContent = item.caption || `${item.name} ★`;
       });
 
       if (item.isDefault) {
@@ -1723,7 +1723,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.className = "sticker-remove-badge";
-        delBtn.textContent = "Ã—";
+        delBtn.textContent = "×";
         delBtn.title = `Remove ${item.name}`;
         delBtn.setAttribute("aria-label", `Remove ${item.name}`);
         delBtn.addEventListener("click", (e) => {
@@ -1745,13 +1745,13 @@ document.addEventListener("DOMContentLoaded", () => {
       const needMem = !unlockedPrizes.memory;
       const needPuz = !unlockedPrizes.puzzle;
       if (needMem && needPuz) {
-        stickerUnlockHint.textContent = "ðŸ”’ beat Memory Match (+13 Fruits Basket characters) & Sliding Puzzle (+45 bonus characters) in ðŸŽ® mini games to unlock more stickers for here & ðŸ“… wallpaper!";
+        stickerUnlockHint.textContent = "🔒 beat Memory Match (+13 Fruits Basket characters) & Sliding Puzzle (+45 bonus characters) in 🎮 mini games to unlock more stickers for here & 📅 wallpaper!";
         stickerUnlockHint.hidden = false;
       } else if (needMem) {
-        stickerUnlockHint.textContent = "ðŸ”’ beat Memory Match in ðŸŽ® mini games to unlock all 13 Fruits Basket characters for here & ðŸ“… wallpaper!";
+        stickerUnlockHint.textContent = "🔒 beat Memory Match in 🎮 mini games to unlock all 13 Fruits Basket characters for here & 📅 wallpaper!";
         stickerUnlockHint.hidden = false;
       } else if (needPuz) {
-        stickerUnlockHint.textContent = "ðŸ”’ beat Sliding Puzzle in ðŸŽ® mini games to unlock 45 more character stickers for here & ðŸ“… wallpaper!";
+        stickerUnlockHint.textContent = "🔒 beat Sliding Puzzle in 🎮 mini games to unlock 45 more character stickers for here & 📅 wallpaper!";
         stickerUnlockHint.hidden = false;
       } else {
         stickerUnlockHint.hidden = true;
@@ -1931,13 +1931,13 @@ document.addEventListener("DOMContentLoaded", () => {
             isWhitePaperSketch: false,
             isPolaroid: false,
             tilt,
-            caption: `${niceName} â€” custom sticker â˜…`
+            caption: `${niceName} — custom sticker ★`
           });
           saveCustomStickers();
           renderStickerSheet();
           if (typeof onStickersUpdated === "function") onStickersUpdated();
           audio.playGiftChime();
-          captionText.textContent = `added "${niceName}" to your stickers & wallpaper tray â˜…`;
+          captionText.textContent = `added "${niceName}" to your stickers & wallpaper tray ★`;
           stickerUploadInput.value = "";
         };
         img.src = reader.result;
@@ -2013,15 +2013,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const updateDockDisplay = (track, isPlaying) => {
     if (!track) {
       dockTitleEl.textContent = "No songs yet";
-      dockSubEl.textContent = "paste a YouTube link to add one â™ª";
+      dockSubEl.textContent = "paste a YouTube link to add one ♪";
       dockStatusEl.textContent = "ready";
-      dockPlayBtn.textContent = "â–¶ play";
+      dockPlayBtn.textContent = "▶ play";
       return;
     }
     dockTitleEl.textContent = track.title || "YouTube Track";
     dockSubEl.textContent = track.subtitle || "YouTube";
-    dockStatusEl.textContent = isPlaying ? "playing â™ª" : "ready to play";
-    dockPlayBtn.textContent = isPlaying ? "â–  stop" : "â–¶ play";
+    dockStatusEl.textContent = isPlaying ? "playing ♪" : "ready to play";
+    dockPlayBtn.textContent = isPlaying ? "■ stop" : "▶ play";
   };
 
   const syncPlaylistUI = (activeId) => {
@@ -2031,7 +2031,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const isPlaying = id === activeId;
       card.classList.toggle("is-playing", isPlaying);
       if (!playBtn.disabled) {
-        playBtn.textContent = isPlaying ? "â–  stop" : "â–¶ play";
+        playBtn.textContent = isPlaying ? "■ stop" : "▶ play";
       }
     });
 
@@ -2106,7 +2106,7 @@ document.addEventListener("DOMContentLoaded", () => {
       playBtn.type = "button";
       playBtn.className = "track-play-btn";
       playBtn.disabled = !hasLink;
-      playBtn.textContent = hasLink ? "â–¶ play" : "soon â™ª";
+      playBtn.textContent = hasLink ? "▶ play" : "soon ♪";
       if (hasLink) {
         playBtn.addEventListener("click", () => triggerTrack(track));
       }
@@ -2119,7 +2119,7 @@ document.addEventListener("DOMContentLoaded", () => {
         removeBtn.className = "track-remove-btn";
         removeBtn.title = "Remove added song";
         removeBtn.setAttribute("aria-label", `Remove ${track.title || "song"}`);
-        removeBtn.textContent = "Ã—";
+        removeBtn.textContent = "×";
         removeBtn.addEventListener("click", () => {
           audio.playClick();
           if (audio.activeTrackId === track.id) {
@@ -2186,7 +2186,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const newTrack = {
         id: `custom-${Date.now()}`,
         title: customTitle || "YouTube Track (press play)",
-        subtitle: customTitle ? "added by you â™ª" : "title fills automatically on play â™ª",
+        subtitle: customTitle ? "added by you ♪" : "title fills automatically on play ♪",
         tag: "Added",
         youtubeId: videoId,
         startSeconds: 0,
@@ -2198,7 +2198,7 @@ document.addEventListener("DOMContentLoaded", () => {
       renderPlaylist();
       plUrlInput.value = "";
       plTitleInput.value = "";
-      if (plFeedback) plFeedback.textContent = "added to playlist â™ª";
+      if (plFeedback) plFeedback.textContent = "added to playlist ♪";
     });
   }
 
@@ -2211,7 +2211,7 @@ document.addEventListener("DOMContentLoaded", () => {
       selectedTrackIndex = 0;
       saveCustomTracks();
       renderPlaylist();
-      if (plFeedback) plFeedback.textContent = "cleared added songs â˜…";
+      if (plFeedback) plFeedback.textContent = "cleared added songs ★";
     });
   }
 
@@ -2330,7 +2330,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (widgetMusicTitle) {
       widgetMusicTitle.textContent = currentTrack ? currentTrack.title : "playlist";
     }
-    musicStatusText.textContent = isPlaying ? "playing â™ª" : "paused";
+    musicStatusText.textContent = isPlaying ? "playing ♪" : "paused";
     if (!isPlaying) dockStatusEl.textContent = "ready to play";
   };
 
@@ -2348,7 +2348,7 @@ document.addEventListener("DOMContentLoaded", () => {
     mainSnowBtn.classList.toggle("is-on", isOn);
   };
 
-  // Top â™ª button & Letter sidebar player: play/pause the current playlist track!
+  // Top ♪ button & Letter sidebar player: play/pause the current playlist track!
   const handleTopMusicToggle = () => {
     if (audio.activeTrackId) {
       audio.playClick();
@@ -2523,8 +2523,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    if (startBadge) startBadge.textContent = isGothic ? "â˜¾ SECRET AFTER-HOURS EDITION â˜¾" : "â˜… SECRET SANTA SPECIAL â˜…";
-    if (startEyebrow) startEyebrow.textContent = isGothic ? "you found the secret mode! â™¡" : GIFT_CONFIG.startEyebrow;
+    if (startBadge) startBadge.textContent = isGothic ? "☾ SECRET AFTER-HOURS EDITION ☾" : "★ SECRET SANTA SPECIAL ★";
+    if (startEyebrow) startEyebrow.textContent = isGothic ? "you found the secret mode! ♡" : GIFT_CONFIG.startEyebrow;
     if (startTitle) startTitle.textContent = GIFT_CONFIG.startTitle;
     if (startSubtitle) {
       startSubtitle.textContent = isGothic
@@ -2533,15 +2533,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (startBtnLabel) startBtnLabel.textContent = "PRESS START";
     if (addressEl) addressEl.textContent = isGothic ? `blood-moon/${getPlayerSlug()}` : withPlayerSlug(GIFT_CONFIG.addressBarText);
-    if (footerRight) footerRight.textContent = isGothic ? `howl at the moon, ${getPlayerName().toLowerCase()}! ðŸº` : `merry christmas ${getPlayerName().toLowerCase()}!`;
+    if (footerRight) footerRight.textContent = isGothic ? `howl at the moon, ${getPlayerName().toLowerCase()}! 🐺` : `merry christmas ${getPlayerName().toLowerCase()}!`;
     if (themeColorMeta) themeColorMeta.setAttribute("content", isGothic ? "#120b16" : "#e4e3ad");
 
     if (secretMoonBtn) {
       secretMoonBtn.setAttribute("aria-pressed", String(isGothic));
-      secretMoonBtn.title = isGothic ? "Back to cozy mode â˜€" : "psstâ€¦ click for a surprise â˜¾";
+      secretMoonBtn.title = isGothic ? "Back to cozy mode ☀" : "psst… click for a surprise ☾";
       secretMoonBtn.setAttribute("aria-label", isGothic ? "Back to cozy mode" : "Unlock secret werewolf mode");
       const glyph = secretMoonBtn.querySelector(".secret-moon-btn__glyph");
-      if (glyph) glyph.textContent = isGothic ? "ðŸº" : "â˜¾";
+      if (glyph) glyph.textContent = isGothic ? "🐺" : "☾";
     }
   };
 
@@ -2551,11 +2551,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 2 permanent default themes (+ secret Blood Moon once discovered!)
     const defaults = [
-      { key: "citrus-sherbet", label: "ðŸŠ Citrus Sherbet" },
-      { key: "strawberry-matcha", label: "ðŸ“ Strawberry Matcha" }
+      { key: "citrus-sherbet", label: "🍊 Citrus Sherbet" },
+      { key: "strawberry-matcha", label: "🍓 Strawberry Matcha" }
     ];
     if (bloodMoonUnlocked || activeThemeKey === "blood-moon") {
-      defaults.push({ key: "blood-moon", label: "ðŸº Blood Moon (Gothic)" });
+      defaults.push({ key: "blood-moon", label: "🐺 Blood Moon (Gothic)" });
     }
     defaults.forEach((item) => {
       const btn = document.createElement("button");
@@ -2570,7 +2570,7 @@ document.addEventListener("DOMContentLoaded", () => {
       themePresetsWrap.appendChild(btn);
     });
 
-    // User-saved custom themes (removable with Ã—!)
+    // User-saved custom themes (removable with ×!)
     savedThemes.forEach((t) => {
       const wrap = document.createElement("div");
       wrap.className = `theme-pill-wrap${activeThemeKey === t.id ? " is-active" : ""}`;
@@ -2602,7 +2602,7 @@ document.addEventListener("DOMContentLoaded", () => {
       removeBtn.className = "theme-pill-remove";
       removeBtn.title = `Remove ${t.name}`;
       removeBtn.setAttribute("aria-label", `Remove ${t.name}`);
-      removeBtn.textContent = "Ã—";
+      removeBtn.textContent = "×";
       removeBtn.addEventListener("click", () => {
         audio.playClick();
         savedThemes = savedThemes.filter((item) => item.id !== t.id);
@@ -2639,7 +2639,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     let label = "";
-    let fruit = "â˜…";
+    let fruit = "★";
     let editionText = "";
     let footerText = "";
     let snowColors = [];
@@ -2661,9 +2661,9 @@ document.addEventListener("DOMContentLoaded", () => {
       applyCustomCssVars(cols);
       syncPickers(cols);
       label = savedMatch ? savedMatch.name : "custom";
-      fruit = "â˜…";
+      fruit = "★";
       editionText = `${label} edition`;
-      footerText = `made with love & ${label} â™¡`;
+      footerText = `made with love & ${label} ♡`;
       snowColors = [
         "#ffffff",
         mixWithWhite(cols.main, 0.8),
@@ -2709,13 +2709,13 @@ document.addEventListener("DOMContentLoaded", () => {
         applyTheme("blood-moon");
         showMoonToast(
           firstTime
-            ? "ðŸº secret mode unlocked! check wallpaper & stickers too"
-            : "ðŸº werewolf mode on!"
+            ? "🐺 secret mode unlocked! check wallpaper & stickers too"
+            : "🐺 werewolf mode on!"
         );
       } else {
         audio.playStartChime();
         applyTheme(lastDaylightTheme || GIFT_CONFIG.defaultTheme);
-        showMoonToast("â˜€ back to cozy mode");
+        showMoonToast("☀ back to cozy mode");
       }
     });
   }
@@ -2778,7 +2778,7 @@ document.addEventListener("DOMContentLoaded", () => {
       themeNameInput.value = "";
       applyTheme(newTheme.id);
       if (themeModalNote) {
-        themeModalNote.textContent = `saved "${name}"! also ready in ðŸ“… wallpaper â˜…`;
+        themeModalNote.textContent = `saved "${name}"! also ready in 📅 wallpaper ★`;
       }
     });
   }
@@ -2807,7 +2807,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const item = artFilters[index] || artFilters[0];
     document.documentElement.dataset.artFilter = item.key;
     if (artFilterBtn) {
-      artFilterBtn.textContent = `âœ¨ art look: ${item.label}`;
+      artFilterBtn.textContent = `✨ art look: ${item.label}`;
     }
   };
 
@@ -3007,7 +3007,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cream: "#fffcf3",
         cocoa: "#6b4232",
         cocoaSoft: "#9a6c55",
-        badgeText: "ORANGE Ã— LIME Ã— PINK â˜…"
+        badgeText: "ORANGE × LIME × PINK ★"
       },
       "strawberry-matcha": {
         bg: "#fff8f2",
@@ -3025,7 +3025,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cream: "#fffdf6",
         cocoa: "#6b4e3d",
         cocoaSoft: "#967764",
-        badgeText: "STRAWBERRY Ã— MATCHA â˜…"
+        badgeText: "STRAWBERRY × MATCHA ★"
       },
       "blood-moon": {
         bg: "#160d1c",
@@ -3044,7 +3044,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cream: "#f8ede3",
         cocoa: "#381829",
         cocoaSoft: "#73425a",
-        badgeText: "BLOOD MOON Ã— WEREWOLF â˜¾"
+        badgeText: "BLOOD MOON × WEREWOLF ☾"
       }
     };
 
@@ -3086,7 +3086,7 @@ document.addEventListener("DOMContentLoaded", () => {
         parent.appendChild(opt);
       };
 
-      addOpt(wpCharEl, "jackjack", "Jackjack â™¡");
+      addOpt(wpCharEl, "jackjack", "Jackjack ♡");
       FANDOM_GROUPS.forEach((grp) => {
         const items = [
           ...CHARACTER_ARTWORK.filter(
@@ -3102,12 +3102,12 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       const specialGroup = document.createElement("optgroup");
       specialGroup.label = "Special";
-      addOpt(specialGroup, "chibi-collage", "Chibi Collage â˜…");
+      addOpt(specialGroup, "chibi-collage", "Chibi Collage ★");
       if (existingWolfOpt) {
         existingWolfOpt.hidden = !(bloodMoonUnlocked || activeThemeKey === "blood-moon");
         specialGroup.appendChild(existingWolfOpt);
       } else {
-        addOpt(specialGroup, "werewolf", "ðŸº Blood Moon Werewolf", {
+        addOpt(specialGroup, "werewolf", "🐺 Blood Moon Werewolf", {
           id: "wp-char-werewolf-opt",
           hidden: !(bloodMoonUnlocked || activeThemeKey === "blood-moon")
         });
@@ -3190,7 +3190,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (pad >= ih) pad = 0;
       } catch (e) {
-        pad = 0; // tainted canvas (file://) â€” just draw as-is
+        pad = 0; // tainted canvas (file://) — just draw as-is
       }
       bottomPadCache.set(img, pad);
       return pad;
@@ -3215,7 +3215,7 @@ document.addEventListener("DOMContentLoaded", () => {
     /* ---------- Scrapbook vector shapes + alphabet beads ----------
        Every shape is drawn live from the current wallpaper palette, so shapes
        already placed on the wallpaper recolor when the theme changes. Shapes are
-       flat paper â€” no drop shadow. */
+       flat paper — no drop shadow. */
     const seededRandom = (seed) => {
       let s = seed >>> 0;
       return () => {
@@ -4020,7 +4020,7 @@ document.addEventListener("DOMContentLoaded", () => {
       ];
       return sampleBezierChain(segs, steps);
     };
-    // Plush rounded scallop ring (exact tangent circular arcs â€” zero cusp overlap!)
+    // Plush rounded scallop ring (exact tangent circular arcs — zero cusp overlap!)
     const tracePlushScallopCircle = (ctx, r, n, petalR) => {
       ctx.beginPath();
       const step = (Math.PI * 2) / n;
@@ -4590,7 +4590,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "bow-divider": {
         name: "coquette bow divider", group: "swashes", aspect: 3.3, size: 0.42,
         draw: (ctx, w, h, c) => {
-          // Classic Pinterest â‹†ï½¡Â°âœ© â”€â”€ ðŸŽ€ â”€â”€ âœ©Â°ï½¡â‹† scrapbook divider
+          // Classic Pinterest ⋆｡°✩ ── 🎀 ── ✩°｡⋆ scrapbook divider
           const arm = sampleBezierChain([
             [w * 0.11, h * 0.02, w * 0.2, -h * 0.14, w * 0.32, h * 0.18, w * 0.42, -h * 0.02],
             [w * 0.42, -h * 0.02, w * 0.47, -h * 0.12, w * 0.44, -h * 0.26, w * 0.39, -h * 0.18]
@@ -4999,7 +4999,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
           ctx.fillStyle = c.cocoa;
-          ctx.fillText("memories â™¡", -w * 0.38, h * 0.385);
+          ctx.fillText("memories ♡", -w * 0.38, h * 0.385);
           ctx.restore();
           // Mini puffy heart + sparkle stickers tucked into the bottom-right corner
           dieCut(ctx, () => traceHeart(ctx, w * 0.06, w * 0.24, h * 0.385), w * 0.018, c);
@@ -5173,10 +5173,10 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.font = `700 ${Math.max(6, Math.round(w * 0.068))}px ${BEAD_FONT}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("â˜… AIR MAIL â˜…", 0, -h / 2 + my * 0.69);
+          ctx.fillText("★ AIR MAIL ★", 0, -h / 2 + my * 0.69);
           ctx.fillStyle = c.cocoa;
           ctx.font = `700 ${Math.max(6, Math.round(w * 0.064))}px ${BEAD_FONT}`;
-          ctx.fillText("DEC 25 â€¢ 25Â¢", 0, h / 2 - my * 0.68);
+          ctx.fillText("DEC 25 • 25¢", 0, h / 2 - my * 0.68);
           ctx.restore();
           // Authentic tilted vintage circular postmark cancellation over top-right corner
           ctx.save();
@@ -5193,7 +5193,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.font = `700 ${Math.max(5, Math.round(w * 0.052))}px ${BEAD_FONT}`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText("â˜…25", 0, 0);
+          ctx.fillText("★25", 0, 0);
           for (let k = -1.5; k <= 1.5; k += 1) {
             const pts = [];
             for (let i = 0; i <= 22; i++) pts.push([-w * 0.36 + w * 0.21 * (i / 22), k * w * 0.042 + Math.sin(i * 0.85) * w * 0.013]);
@@ -5359,12 +5359,12 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.font = `700 ${Math.max(6, Math.round(w * 0.062))}px ${BEAD_FONT}`;
           ctx.textBaseline = "middle";
           ctx.textAlign = "left";
-          ctx.fillText("â—€ 25A", -fw / 2 + mx, -fh / 2 + my * 0.52);
+          ctx.fillText("◀ 25A", -fw / 2 + mx, -fh / 2 + my * 0.52);
           ctx.textAlign = "right";
-          ctx.fillText("COZY FILM â™¡", fw / 2 - mx, -fh / 2 + my * 0.52);
+          ctx.fillText("COZY FILM ♡", fw / 2 - mx, -fh / 2 + my * 0.52);
           ctx.textAlign = "center";
           ctx.fillStyle = c.pinkSoft;
-          ctx.fillText("â˜…  12 â€¢ 25  â˜…", 0, fh / 2 - my * 0.52);
+          ctx.fillText("★  12 • 25  ★", 0, fh / 2 - my * 0.52);
           ctx.restore();
           // Mini translucent washi tape tab at top-left
           ctx.save();
@@ -5434,7 +5434,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.fillText("ADMIT ONE", 0, -th * 0.055);
           ctx.fillStyle = c.pink;
           ctx.font = `700 ${Math.max(5, Math.round(th * 0.095))}px ${BEAD_FONT}`;
-          ctx.fillText("â˜… 1225 â˜…", 0, th * 0.065);
+          ctx.fillText("★ 1225 ★", 0, th * 0.065);
           ctx.restore();
           // Tiny heart stamp on bottom-left corner
           traceHeart(ctx, th * 0.065, -tw * 0.44, th * 0.34);
@@ -5505,7 +5505,7 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => {
           ctx.save();
           ctx.scale(0.86, 0.86);
-          // Crisp 90Â° top & left edges with scalloped diagonal pocket edge
+          // Crisp 90° top & left edges with scalloped diagonal pocket edge
           const nScallops = 5;
           const inset = w * 0.09;
           const x0 = w / 2 - inset;
@@ -5657,7 +5657,7 @@ document.addEventListener("DOMContentLoaded", () => {
         draw: (ctx, w, h, c) => drawPixelBubble(ctx, w, h, c, "LOVE", c.greenSoft, c.cocoa)
       },
 
-      // ----- secret gothic / werewolf / romantasy shapes (unlocked via Blood Moon â˜¾) -----
+      // ----- secret gothic / werewolf / romantasy shapes (unlocked via Blood Moon ☾) -----
       "wolf-moon": {
         name: "werewolf & blood moon", group: "gothic", aspect: 1, size: 0.26,
         draw: (ctx, w, h, c) => {
@@ -6007,7 +6007,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Tray sections (shapes without a group default to "cute basics")
     const SHAPE_GROUPS = [
-      ["gothic", "moonlit romantasy â˜¾"],
+      ["gothic", "moonlit romantasy ☾"],
       ["basics", "stars, hearts & bows"],
       ["paper", "washi & paper"],
       ["swashes", "swashes & doodles"],
@@ -6137,7 +6137,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         knob(g.corner.x, g.corner.y);
 
-        // Remove (Ã—) button on the top-left corner
+        // Remove (×) button on the top-left corner
         ctx.beginPath();
         ctx.arc(g.close.x, g.close.y, g.r * 1.15, 0, Math.PI * 2);
         ctx.fillStyle = pal.cocoa || "#6b4e3d";
@@ -6159,11 +6159,11 @@ document.addEventListener("DOMContentLoaded", () => {
       ctx.restore();
     };
 
-    const MARK_GLYPHS = { heart: "â™¥", star: "â˜…", flower: "âœ¿", dot: "â—" };
+    const MARK_GLYPHS = { heart: "♥", star: "★", flower: "✿", dot: "●" };
     const markColor = (icon, pal) =>
       icon === "heart" ? pal.pink : icon === "flower" ? pal.limeDeep : pal.accent;
 
-    // The card adapts as it shrinks: full card â†’ medium (no sub-labels / footer) â†’ compact mini grid
+    // The card adapts as it shrinks: full card → medium (no sub-labels / footer) → compact mini grid
     const drawCalendarCard = (ctx, x, y, w, h, year, monthIdx, pal, s = 1, forExport = false) => {
       const k = s;
       const tier = s >= 0.8 ? "full" : s >= 0.6 ? "medium" : "compact";
@@ -6299,7 +6299,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const label = mark && mark.label ? mark.label : isHoliday ? (monthIdx === 11 ? "â˜… XMAS" : "â˜… NEW YR") : "";
+          const label = mark && mark.label ? mark.label : isHoliday ? (monthIdx === 11 ? "★ XMAS" : "★ NEW YR") : "";
           const showLabel = tier === "full" && label;
           ctx.fillStyle = isHoliday ? pal.pink : pal.cocoa;
           ctx.font = `700 ${Math.round(w * (tier === "full" ? 0.036 : 0.042))}px "Gaegu", sans-serif`;
@@ -6355,7 +6355,7 @@ document.addEventListener("DOMContentLoaded", () => {
         ctx.font = `700 ${Math.round(w * 0.022)}px "Pixelify Sans", sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(`${getPlayerName()} â™¡  â€¢  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
+        ctx.fillText(`${getPlayerName()} ♡  •  ${pal.badgeText}`, x + w / 2, footY + footerH / 2);
       }
 
       ctx.restore();
@@ -6382,7 +6382,7 @@ document.addEventListener("DOMContentLoaded", () => {
       cream: "#fffdf6",
       cocoa: "#6b4e3d",
       cocoaSoft: "#967764",
-      badgeText: `${(labelText || "CUSTOM").toUpperCase()} â˜…`
+      badgeText: `${(labelText || "CUSTOM").toUpperCase()} ★`
     });
 
     const getWallpaperPalette = (key) => {
@@ -6398,7 +6398,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openPaletteMaker = () => {
       openThemeModal();
       if (themeModalNote) {
-        themeModalNote.textContent = "mix colors, then '+ save theme': it recolors the site and joins the wallpaper palette list â˜…";
+        themeModalNote.textContent = "mix colors, then '+ save theme': it recolors the site and joins the wallpaper palette list ★";
       }
     };
     const wpPaletteMakeBtn = document.getElementById("wp-palette-make");
@@ -6420,11 +6420,11 @@ document.addEventListener("DOMContentLoaded", () => {
       wpThemeEl.innerHTML = "";
 
       const baseOpts = [
-        { value: "citrus-sherbet", text: "Citrus Sherbet (Orange Ã— Lime Ã— Pink)" },
-        { value: "strawberry-matcha", text: "Strawberry Matcha (Pink Ã— Matcha)" }
+        { value: "citrus-sherbet", text: "Citrus Sherbet (Orange × Lime × Pink)" },
+        { value: "strawberry-matcha", text: "Strawberry Matcha (Pink × Matcha)" }
       ];
       if (bloodMoonUnlocked || activeThemeKey === "blood-moon") {
-        baseOpts.push({ value: "blood-moon", text: "ðŸº Blood Moon (Gothic Ã— Romantasy)" });
+        baseOpts.push({ value: "blood-moon", text: "🐺 Blood Moon (Gothic × Romantasy)" });
       }
       baseOpts.forEach((o) => {
         const opt = document.createElement("option");
@@ -6436,21 +6436,21 @@ document.addEventListener("DOMContentLoaded", () => {
       savedThemes.forEach((t) => {
         const opt = document.createElement("option");
         opt.value = t.id;
-        opt.textContent = `â˜… ${t.name}`;
+        opt.textContent = `★ ${t.name}`;
         wpThemeEl.appendChild(opt);
       });
 
       if (activeThemeKey === "custom") {
         const opt = document.createElement("option");
         opt.value = "custom";
-        opt.textContent = "âœ¨ Unsaved Custom Mix";
+        opt.textContent = "✨ Unsaved Custom Mix";
         wpThemeEl.appendChild(opt);
       }
 
       // Shortcut into the theme studio: themes made there recolor the site and show up here
       const makeOpt = document.createElement("option");
       makeOpt.value = "__make";
-      makeOpt.textContent = "ðŸŽ¨ + make my own paletteâ€¦";
+      makeOpt.textContent = "🎨 + make my own palette…";
       wpThemeEl.appendChild(makeOpt);
 
       const validValues = Array.from(wpThemeEl.options).map((o) => o.value);
@@ -6577,7 +6577,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // `bottom` is the lowest point of each frame (as a fraction of r). The art's
         // bottom edge is pushed slightly past it so the frame clips the art and it
-        // sits flush on the rim â€” no cream gap under Dimitri / Laios.
+        // sits flush on the rim — no cream gap under Dimitri / Laios.
         const SHAPE_FIT = {
           circle: { scale: 1.0,  yShift: 0.0,   bottom: 1.0,  spread: 0.37, uploadPad: 1.02 },
           heart:  { scale: 0.86, yShift: -0.08, bottom: 0.92, spread: 0.34, uploadPad: 1.02 },
@@ -6709,7 +6709,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const { cx: fcx, cy: fcy, r: fr, pillH, pillGap } = lastFrame;
         drawCharsInCircle(fcx, fcy, fr);
         if (!pillH) return;
-        const tagText = `â˜… ${getPlayerName()} â™¡ â˜…`;
+        const tagText = `★ ${getPlayerName()} ♡ ★`;
         wpCtx.font = `700 ${Math.round(pillH * 0.48)}px "Pixelify Sans", sans-serif`;
         const tagW = Math.min(fr * 1.85, wpCtx.measureText(tagText).width + 54 * frameScale);
         const tagX = fcx - tagW / 2;
@@ -6727,7 +6727,7 @@ document.addEventListener("DOMContentLoaded", () => {
         wpCtx.fillText(tagText, fcx, tagY + pillH / 2 + 1);
       };
 
-      // Draw every layer bottom â†’ top: stickers, calendar and frame share one stacking order
+      // Draw every layer bottom → top: stickers, calendar and frame share one stacking order
       layerStack().forEach((entry) => {
         if (entry.type === "sticker") {
           drawPlacedSticker(wpCtx, entry.stk, w, h, pal, entry.stk.id === selectedStickerId, forExport);
@@ -6799,8 +6799,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (wpStatusEl) {
         const stkCount = placedStickers.length;
-        const suffix = stkCount > 0 ? ` â€¢ ${stkCount} sticker${stkCount > 1 ? "s" : ""}` : "";
-        wpStatusEl.textContent = `ready at ${w} Ã— ${h} px${suffix} â˜…`;
+        const suffix = stkCount > 0 ? ` • ${stkCount} sticker${stkCount > 1 ? "s" : ""}` : "";
+        wpStatusEl.textContent = `ready at ${w} × ${h} px${suffix} ★`;
       }
     };
 
@@ -6904,8 +6904,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const pills = [
         { id: "all", label: "all" },
         ...activeFandoms.map((g) => ({ id: g.id, label: g.short })),
-        ...(wallStickers.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "â˜¾ blood moon" }] : []),
-        ...(hasSpecial ? [{ id: "special", label: "â˜… won / custom" }] : [])
+        ...(wallStickers.some((s) => s.fandom === "blood-moon") ? [{ id: "blood-moon", label: "☾ blood moon" }] : []),
+        ...(hasSpecial ? [{ id: "special", label: "★ won / custom" }] : [])
       ];
       if (!pills.some((p) => p.id === activeWpStickerFilter)) {
         activeWpStickerFilter = "all";
@@ -7099,7 +7099,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return wpCtx.isPointInPath(cx, cy);
     };
 
-    // Bottom â†’ top drawing order of every layer
+    // Bottom → top drawing order of every layer
     const layerStack = () => {
       const n = placedStickers.length;
       calZ = clampVal(calZ, 0, n);
@@ -7651,7 +7651,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // ðŸ” zoom: enlarge the preview canvas (editing still works while zoomed)
+    // 🔍 zoom: enlarge the preview canvas (editing still works while zoomed)
     const wpZoomBtn = document.getElementById("wp-zoom-btn");
     if (wpZoomBtn) {
       wpZoomBtn.addEventListener("click", () => {
@@ -7661,7 +7661,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const on = !stage.classList.contains("is-zoomed");
         stage.classList.toggle("is-zoomed", on);
         wpZoomBtn.setAttribute("aria-pressed", String(on));
-        wpZoomBtn.textContent = on ? "ðŸ” fit" : "ðŸ” zoom";
+        wpZoomBtn.textContent = on ? "🔍 fit" : "🔍 zoom";
         requestAnimationFrame(() => {
           paintWallpaperSync(false);
           stage.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -7836,7 +7836,7 @@ document.addEventListener("DOMContentLoaded", () => {
             uploadedCharImg = img;
             if (wpUploadedOpt) {
               wpUploadedOpt.hidden = false;
-              wpUploadedOpt.textContent = `âœ¨ Uploaded: ${file.name.slice(0, 18)}`;
+              wpUploadedOpt.textContent = `✨ Uploaded: ${file.name.slice(0, 18)}`;
             }
             if (wpUploadClear) wpUploadClear.hidden = false;
             wpCharEl.value = "uploaded";
@@ -7877,7 +7877,7 @@ document.addEventListener("DOMContentLoaded", () => {
       link.click();
       paintWallpaperSync(false);
       if (wpStatusEl) {
-        wpStatusEl.textContent = `saved ${filename} â™¡`;
+        wpStatusEl.textContent = `saved ${filename} ♡`;
       }
     });
 
@@ -8004,7 +8004,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     if (key === "memory") {
-      // Pastel Strawberry Ã— Cream Preview Badge for the 13 Fruits Basket Sohma Characters!
+      // Pastel Strawberry × Cream Preview Badge for the 13 Fruits Basket Sohma Characters!
       const cx = 180;
       const cy = 166;
       const r = 136;
@@ -8046,9 +8046,9 @@ document.addEventListener("DOMContentLoaded", () => {
       drawSparkle(68, 66, 16, "#ff9eb5");
       drawSparkle(296, 74, 14, "#a8d848");
       drawSparkle(282, 244, 12, "#f06d88");
-      drawRibbonBanner("13 SOHMA PACK â™¡", "#eb7896", "#6b4232");
+      drawRibbonBanner("13 SOHMA PACK ♡", "#eb7896", "#6b4232");
     } else {
-      // Pastel Sherbet Ã— Matcha Preview Badge for the 45 Bonus Character Artworks!
+      // Pastel Sherbet × Matcha Preview Badge for the 45 Bonus Character Artworks!
       const cx = 180;
       const cy = 166;
       const r = 136;
@@ -8090,7 +8090,7 @@ document.addEventListener("DOMContentLoaded", () => {
       drawSparkle(74, 68, 16, "#e87234");
       drawSparkle(290, 74, 15, "#f06d88");
       drawSparkle(80, 240, 12, "#7eb01e");
-      drawRibbonBanner("45 BONUS ART â˜…", "#e87234", "#6b4232");
+      drawRibbonBanner("45 BONUS ART ★", "#e87234", "#6b4232");
     }
 
     const url = c.toDataURL("image/png");
@@ -8105,12 +8105,12 @@ document.addEventListener("DOMContentLoaded", () => {
       const m = GIFT_CONFIG.mazePrize || {};
       return {
         key: "maze",
-        ribbon: "â˜… YOU FOUND FALIN! â˜…",
-        badge: "ðŸ—º Maze Prize",
-        title: m.title || "Secret Prize Drawing â™¡",
+        ribbon: "★ YOU FOUND FALIN! ★",
+        badge: "🗺 Maze Prize",
+        title: m.title || "Secret Prize Drawing ♡",
         image: m.image || "assets/prizes/maze-dunmeshi.png",
         downloadName: withPlayerSlug(m.downloadName || "jackjack-secret-prize.png"),
-        message: m.message || "You rescued Falin! Saved to your Prize Gallery â™¡",
+        message: m.message || "You rescued Falin! Saved to your Prize Gallery ♡",
         lockedHint: "Beat the Dungeon Maze to unlock your secret downloadable drawing!"
       };
     }
@@ -8118,17 +8118,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const imgUrl = await buildRewardStickerUrl(key);
     return {
       key,
-      ribbon: cfg.ribbon || "â˜… STICKER PACK UNLOCKED! â˜…",
-      badge: key === "memory" ? "ðŸƒ Fruits Basket Pack" : "ðŸ§© Bonus Art Pack",
-      title: cfg.title || "Sticker Pack Unlocked â˜…",
+      ribbon: cfg.ribbon || "★ STICKER PACK UNLOCKED! ★",
+      badge: key === "memory" ? "🃏 Fruits Basket Pack" : "🧩 Bonus Art Pack",
+      title: cfg.title || "Sticker Pack Unlocked ★",
       stickerName: cfg.stickerName || "Sticker Pack",
       image: imgUrl,
       downloadName: withPlayerSlug(cfg.downloadName || `jackjack-${key}-pack.png`),
-      message: cfg.message || "Unlocked & ready to use in â˜… stickers & ðŸ“… wallpaper!",
+      message: cfg.message || "Unlocked & ready to use in ★ stickers & 📅 wallpaper!",
       lockedHint:
         key === "memory"
-          ? "Match every Sohma to their zodiac animal in Memory Match to unlock all 13 Fruits Basket characters for â˜… stickers & ðŸ“… wallpaper!"
-          : "Solve the 3Ã—3 Sliding Puzzle to unlock all 45 bonus character artworks for â˜… stickers & ðŸ“… wallpaper!"
+          ? "Match every Sohma to their zodiac animal in Memory Match to unlock all 13 Fruits Basket characters for ★ stickers & 📅 wallpaper!"
+          : "Solve the 3×3 Sliding Puzzle to unlock all 45 bonus character artworks for ★ stickers & 📅 wallpaper!"
     };
   };
 
@@ -8151,7 +8151,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (prizeImgEl) prizeImgEl.src = meta.image;
     if (prizeMsgEl) prizeMsgEl.textContent = meta.message;
     if (prizeDownloadBtn) {
-      prizeDownloadBtn.textContent = meta.key === "maze" ? "â¬‡ DOWNLOAD" : "â˜… VIEW STICKERS";
+      prizeDownloadBtn.textContent = meta.key === "maze" ? "⬇ DOWNLOAD" : "★ VIEW STICKERS";
     }
     prizeModal.hidden = false;
   };
@@ -8202,7 +8202,7 @@ document.addEventListener("DOMContentLoaded", () => {
       mazePrizeBtn.hidden = !unlockedPrizes.maze;
     }
 
-    // 2. Sync Maze drawing into â˜… stickers + ðŸ“… wallpaper, and refresh unlocked character packs!
+    // 2. Sync Maze drawing into ★ stickers + 📅 wallpaper, and refresh unlocked character packs!
     const nextRewards = [];
     if (unlockedPrizes.maze) {
       nextRewards.push({
@@ -8213,7 +8213,7 @@ document.addEventListener("DOMContentLoaded", () => {
         isWhitePaperSketch: false,
         isPolaroid: true,
         tilt: "2deg",
-        caption: "Falin & Laios's ice cream picnic â€” won in the Dungeon Maze â˜… (art by me, macchan)"
+        caption: "Falin & Laios's ice cream picnic — won in the Dungeon Maze ★ (art by me, macchan)"
       });
     }
     unlockedRewardStickers = nextRewards;
@@ -8233,7 +8233,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const badge = document.createElement("span");
       badge.className = "gallery-badge";
-      badge.textContent = isUnlocked ? `${meta.badge} âœ“` : `${meta.badge} â€¢ locked`;
+      badge.textContent = isUnlocked ? `${meta.badge} ✓` : `${meta.badge} • locked`;
 
       const artBox = document.createElement("div");
       artBox.className = "gallery-art-box";
@@ -8245,7 +8245,7 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         const lock = document.createElement("span");
         lock.className = "gallery-lock-icon";
-        lock.textContent = "ðŸ”’ ?";
+        lock.textContent = "🔒 ?";
         artBox.appendChild(lock);
       }
 
@@ -8257,10 +8257,10 @@ document.addEventListener("DOMContentLoaded", () => {
       desc.className = "gallery-desc";
       desc.textContent = isUnlocked
         ? meta.key === "maze"
-          ? "Saved forever in your gallery â€” download anytime â™¡"
+          ? "Saved forever in your gallery — download anytime ♡"
           : meta.key === "memory"
-            ? "All 13 Fruits Basket characters are unlocked in â˜… stickers & ðŸ“… wallpaper!"
-            : "All 45 bonus character artworks are unlocked in â˜… stickers & ðŸ“… wallpaper!"
+            ? "All 13 Fruits Basket characters are unlocked in ★ stickers & 📅 wallpaper!"
+            : "All 45 bonus character artworks are unlocked in ★ stickers & 📅 wallpaper!"
         : meta.lockedHint;
 
       const actions = document.createElement("div");
@@ -8270,14 +8270,14 @@ document.addEventListener("DOMContentLoaded", () => {
           const dlBtn = document.createElement("button");
           dlBtn.type = "button";
           dlBtn.className = "dock-btn dock-btn--primary";
-          dlBtn.textContent = "â¬‡ download";
+          dlBtn.textContent = "⬇ download";
           dlBtn.addEventListener("click", () => triggerDownloadUrl(meta.image, meta.downloadName));
           actions.appendChild(dlBtn);
         } else {
           const stkBtn = document.createElement("button");
           stkBtn.type = "button";
           stkBtn.className = "dock-btn dock-btn--primary";
-          stkBtn.textContent = "â˜… stickers";
+          stkBtn.textContent = "★ stickers";
           stkBtn.addEventListener("click", () => {
             const tab = document.getElementById("tab-stickers");
             if (tab) tab.click();
@@ -8285,7 +8285,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const wpBtn = document.createElement("button");
           wpBtn.type = "button";
           wpBtn.className = "dock-btn";
-          wpBtn.textContent = "ðŸ“… wallpaper";
+          wpBtn.textContent = "📅 wallpaper";
           wpBtn.addEventListener("click", () => {
             const tab = document.getElementById("tab-wallpaper");
             if (tab) tab.click();
@@ -8296,7 +8296,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const playBtn = document.createElement("button");
         playBtn.type = "button";
         playBtn.className = "dock-btn";
-        playBtn.textContent = "â–¶ play game";
+        playBtn.textContent = "▶ play game";
         playBtn.addEventListener("click", () => {
           audio.playClick();
           switchSubgame(meta.key);
@@ -8325,9 +8325,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const VIEW = 15; // Scrolling camera shows only 15x15 cells at a time
     const CELL = mazeCanvas.width / VIEW;
     const MAZE_LEVELS = {
-      1: { grid: 31, light: 4.5, bias: 0.6, compass: true, name: "Floor 1 â€” Dim Corridors" },
-      2: { grid: 41, light: 3.4, bias: 0.5, compass: true, name: "Floor 2 â€” Lantern Light" },
-      3: { grid: 51, light: 2.5, bias: 0.4, compass: false, name: "Floor 3 â€” Pitch Dark" }
+      1: { grid: 31, light: 4.5, bias: 0.6, compass: true, name: "Floor 1 — Dim Corridors" },
+      2: { grid: 41, light: 3.4, bias: 0.5, compass: true, name: "Floor 2 — Lantern Light" },
+      3: { grid: 51, light: 2.5, bias: 0.4, compass: false, name: "Floor 3 — Pitch Dark" }
     };
 
     let floorsCleared = 0;
@@ -8377,7 +8377,7 @@ document.addEventListener("DOMContentLoaded", () => {
           const base = MAZE_LEVELS[lv].name;
           opt.disabled = lv > floorsCleared + 1;
           opt.textContent =
-            lv <= floorsCleared ? `${base} âœ“` : lv > floorsCleared + 1 ? `ðŸ”’ ${base}` : base;
+            lv <= floorsCleared ? `${base} ✓` : lv > floorsCleared + 1 ? `🔒 ${base}` : base;
         });
         mazeDiffEl.value = String(mazeLevel);
       }
@@ -8457,7 +8457,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Camera: follows Laios; it holds still (panCam) only while he is being dragged.
     let panCam = null;
-    let overview = false; // ðŸ—º map: zoomed out to the whole floor
+    let overview = false; // 🗺 map: zoomed out to the whole floor
     let holdCam = false; // true while Laios is being dragged, so the view doesn't slide under the finger
     const followCamera = () => {
       const half = Math.floor(VIEW / 2);
@@ -8470,7 +8470,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const mazePrompt = () => (mazeLevel < 3 ? "find the stairs..." : "find falin...");
 
-    // ðŸ—º map: the whole floor shrunk to fit â€” lit cells drawn, the rest stays dark
+    // 🗺 map: the whole floor shrunk to fit — lit cells drawn, the rest stays dark
     const drawOverview = (pal) => {
       const W = mazeCanvas.width;
       const S = W / GRID;
@@ -8535,7 +8535,7 @@ document.addEventListener("DOMContentLoaded", () => {
       overview = Boolean(on);
       if (mazeMapBtn) {
         mazeMapBtn.setAttribute("aria-pressed", String(overview));
-        mazeMapBtn.textContent = overview ? "âœ• close" : "ðŸ—º map";
+        mazeMapBtn.textContent = overview ? "✕ close" : "🗺 map";
       }
       if (!quiet) drawMaze();
     };
@@ -8544,7 +8544,7 @@ document.addEventListener("DOMContentLoaded", () => {
         audio.playClick();
         cancelAutoWalk();
         setOverview(!overview);
-        if (overview) showMazeToast("tap a lit tile to walk there â™¡");
+        if (overview) showMazeToast("tap a lit tile to walk there ♡");
       });
     }
 
@@ -8649,7 +8649,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       }
 
-      // 3. Goal: stairs on floors 1â€“2, Falin on floor 3 (only once discovered!)
+      // 3. Goal: stairs on floors 1–2, Falin on floor 3 (only once discovered!)
       const gvx = goal.x - camX;
       const gvy = goal.y - camY;
       const goalInView = gvx > -1 && gvy > -1 && gvx < VIEW && gvy < VIEW;
@@ -8730,7 +8730,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       mCtx.restore();
 
-      // 6. Heart compass on floors 1â€“2 only (points the general direction â€” walls still get in the way!)
+      // 6. Heart compass on floors 1–2 only (points the general direction — walls still get in the way!)
       if (cfg.compass && !panCam && !(goalInView && goalSeen)) {
         const ang = Math.atan2(goal.y - player.y, goal.x - player.x);
         const rr = W / 2 - 22;
@@ -8759,7 +8759,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mCtx.font = '700 14px "Pixelify Sans", sans-serif';
         mCtx.textAlign = "center";
         mCtx.textBaseline = "middle";
-        mCtx.fillText("â™¡", cx, cy + 1);
+        mCtx.fillText("♡", cx, cy + 1);
         mCtx.restore();
       }
     };
@@ -8864,14 +8864,14 @@ document.addEventListener("DOMContentLoaded", () => {
           saveFloors();
         }
         if (mazeLevel < 3) {
-          if (mazeStatusEl) mazeStatusEl.textContent = `floor ${mazeLevel} cleared! â˜…`;
+          if (mazeStatusEl) mazeStatusEl.textContent = `floor ${mazeLevel} cleared! ★`;
           syncLevelSelect();
           advanceTimer = setTimeout(() => {
             mazeLevel += 1;
             resetMaze();
           }, 1500);
         } else {
-          if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! â˜…";
+          if (mazeStatusEl) mazeStatusEl.textContent = "rescued falin! ★";
           syncLevelSelect();
           setTimeout(() => unlockPrize("maze"), 260);
         }
@@ -8922,7 +8922,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const path = findPathTo(tx, ty);
       if (!path) {
         audio.playClick();
-        showMazeToast("can't reach there yet â€” explore first! â™¡");
+        showMazeToast("can't reach there yet — explore first! ♡");
         return;
       }
       if (path.length === 0) {
@@ -9094,7 +9094,7 @@ document.addEventListener("DOMContentLoaded", () => {
     mazeCanvas.addEventListener("touchstart", stopPageScroll, { passive: false });
     mazeCanvas.addEventListener("touchmove", stopPageScroll, { passive: false });
 
-    // Drag Laios = walk him; tap = walk there (ðŸ—º map button shows the whole explored floor)
+    // Drag Laios = walk him; tap = walk there (🗺 map button shows the whole explored floor)
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();
       const rect = mazeCanvas.getBoundingClientRect();
@@ -9161,12 +9161,12 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       if (!seenCells.has(`${target.x},${target.y}`)) {
         audio.playClick();
-        showMazeToast("too dark! explore closer first â˜…");
+        showMazeToast("too dark! explore closer first ★");
         return;
       }
       if (!canWalk(target.x, target.y)) {
         audio.playClick();
-        showMazeToast("that's a wall! tap an open path â™¡");
+        showMazeToast("that's a wall! tap an open path ♡");
         return;
       }
       if (overview) setOverview(false, true);
@@ -9237,8 +9237,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const picked = shuffle([...SOHMA_ZODIAC]).slice(0, pairCount);
       const deck = shuffle(
         picked.flatMap((c) => [
-          { id: c.id, img: c.img, label: c.name, alt: c.name, kind: "person", pairLabel: `${c.name} Â· ${c.animal}` },
-          { id: c.id, img: c.animalImg, label: c.animal, alt: `${c.name}'s zodiac animal, the ${c.animal.toLowerCase()}`, kind: "animal", pairLabel: `${c.name} Â· ${c.animal}` }
+          { id: c.id, img: c.img, label: c.name, alt: c.name, kind: "person", pairLabel: `${c.name} · ${c.animal}` },
+          { id: c.id, img: c.animalImg, label: c.animal, alt: `${c.name}'s zodiac animal, the ${c.animal.toLowerCase()}`, kind: "animal", pairLabel: `${c.name} · ${c.animal}` }
         ])
       );
       flippedCards = [];
@@ -9259,7 +9259,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         btn.innerHTML = `
           <span class="mem-card__inner">
-            <span class="mem-card__face mem-card__back" aria-hidden="true">â˜…</span>
+            <span class="mem-card__face mem-card__back" aria-hidden="true">★</span>
             <span class="mem-card__face mem-card__front">
               <img src="${card.img}" alt="${card.alt}" loading="lazy" />
               <span class="mem-card__label">${card.label}</span>
@@ -9353,7 +9353,7 @@ document.addEventListener("DOMContentLoaded", () => {
       "laios-portrait": {
         src: "assets/characters/laios-portrait.jpg",
         fullBg: true,
-        credit: "art by Trafalgar D Raw (å°çº¢ä¹¦)"
+        credit: "art by Trafalgar D Raw (小红书)"
       }
     };
 
@@ -9438,7 +9438,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (isPuzzleSolved()) {
         puzSolved = true;
-        if (puzStatusText) puzStatusText.textContent = "picture complete! â˜…";
+        if (puzStatusText) puzStatusText.textContent = "picture complete! ★";
         renderPuzzleBoard();
         audio.playGiftChime();
         setTimeout(() => unlockPrize("puzzle"), 300);
@@ -9483,7 +9483,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const dx = e.clientX - puzSwipe.x;
       const dy = e.clientY - puzSwipe.y;
       puzSwipe = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; // a tap â€” the click handler does it
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; // a tap — the click handler does it
       // It was a swipe: make sure the click that follows doesn't also count as a tap
       suppressTileClick = true;
       if (Math.abs(dx) > Math.abs(dy)) {
