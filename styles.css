@@ -2826,7 +2826,7 @@ body {
   border: 3.5px solid var(--cocoa);
   background: var(--cream);
   touch-action: none;
-  cursor: grab;
+  cursor: pointer;
   box-shadow: 0 8px 20px rgba(107, 78, 61, 0.14);
 }
 
@@ -3416,6 +3416,35 @@ body {
    ========================================================= */
 .maze-board-wrap {
   position: relative;
+}
+.maze-canvas-holder {
+  position: relative;
+  width: 100%;
+  max-width: 490px;
+}
+.maze-map-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 2.5px solid var(--cocoa);
+  background: var(--cream);
+  color: var(--cocoa);
+  box-shadow: 0 3px 0 var(--cocoa);
+  font-family: var(--font-hand);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.maze-map-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--cocoa);
+}
+.maze-map-btn[aria-pressed="true"] {
+  background: var(--cocoa);
+  color: var(--cream);
 }
 
 .maze-toast {

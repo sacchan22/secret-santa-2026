@@ -8439,14 +8439,7 @@ document.addEventListener("DOMContentLoaded", () => {
           if (Math.hypot(dx, dy) > r) continue;
           const x = player.x + dx;
           const y = player.y + dy;
-          if (x >= 0 && y >= 0 && x < GRID && y < GRID) {
-            seenCells.add(`${x},${y}`);
-            if (!seenBox) seenBox = { minX: x, maxX: x, minY: y, maxY: y };
-            seenBox.minX = Math.min(seenBox.minX, x);
-            seenBox.maxX = Math.max(seenBox.maxX, x);
-            seenBox.minY = Math.min(seenBox.minY, y);
-            seenBox.maxY = Math.max(seenBox.maxY, y);
-          }
+          if (x >= 0 && y >= 0 && x < GRID && y < GRID) seenCells.add(`${x},${y}`);
         }
       }
     };
@@ -8462,11 +8455,10 @@ document.addEventListener("DOMContentLoaded", () => {
       mCtx.closePath();
     };
 
-    // Camera: follows Laios, unless the player is dragging the view around.
-    // Dragging is limited to the explored area (plus one cell), so it can't peek into the dark.
+    // Camera: follows Laios; it holds still (panCam) only while he is being dragged.
     let panCam = null;
+    let overview = false; // 🗺 map: zoomed out to the whole floor
     let holdCam = false; // true while Laios is being dragged, so the view doesn't slide under the finger
-    let seenBox = null;
     const followCamera = () => {
       const half = Math.floor(VIEW / 2);
       return {
@@ -8475,19 +8467,86 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     };
     const getCamera = () => (panCam ? { camX: panCam.x, camY: panCam.y } : followCamera());
-    const clampPan = (x, y) => {
-      const f = followCamera();
-      const max = GRID - VIEW;
-      const b = seenBox || { minX: player.x, maxX: player.x, minY: player.y, maxY: player.y };
-      const lo = (a, m) => Math.max(0, Math.min(a, m - 1));
-      const hi = (a, m) => Math.min(max, Math.max(a, m + 2 - VIEW));
-      return {
-        x: Math.max(lo(f.camX, b.minX), Math.min(hi(f.camX, b.maxX), x)),
-        y: Math.max(lo(f.camY, b.minY), Math.min(hi(f.camY, b.maxY), y))
-      };
-    };
 
     const mazePrompt = () => (mazeLevel < 3 ? "find the stairs..." : "find falin...");
+
+    // 🗺 map: the whole floor shrunk to fit — lit cells drawn, the rest stays dark
+    const drawOverview = (pal) => {
+      const W = mazeCanvas.width;
+      const S = W / GRID;
+      const activeSet = new Set(activePath.map((p) => `${p.x},${p.y}`));
+      mCtx.fillStyle = pal.cream;
+      mCtx.fillRect(0, 0, W, W);
+      for (let y = 0; y < GRID; y++) {
+        for (let x = 0; x < GRID; x++) {
+          const key = `${x},${y}`;
+          const px = x * S;
+          const py = y * S;
+          if (!seenCells.has(key)) {
+            mCtx.fillStyle = "rgba(48, 33, 27, 0.95)";
+            mCtx.fillRect(px, py, S + 0.5, S + 0.5);
+            continue;
+          }
+          if (mazeGrid[y][x] === 1) {
+            drawMazeRoundedRect(px + S * 0.08, py + S * 0.08, S * 0.84, S * 0.84, S * 0.25);
+            mCtx.fillStyle = pal.lime;
+            mCtx.fill();
+            mCtx.lineWidth = Math.max(0.8, S * 0.09);
+            mCtx.strokeStyle = pal.cocoa;
+            mCtx.stroke();
+          } else if (visitedTrail.has(key)) {
+            mCtx.fillStyle = activeSet.has(key) ? pal.pink : "rgba(107, 78, 61, 0.35)";
+            mCtx.beginPath();
+            mCtx.arc(px + S / 2, py + S / 2, S * (activeSet.has(key) ? 0.2 : 0.14), 0, Math.PI * 2);
+            mCtx.fill();
+          }
+        }
+      }
+      if (seenCells.has(`${goal.x},${goal.y}`)) {
+        mCtx.fillStyle = pal.pinkSoft;
+        mCtx.strokeStyle = pal.pink;
+        mCtx.lineWidth = 2;
+        mCtx.beginPath();
+        mCtx.arc(goal.x * S + S / 2, goal.y * S + S / 2, S * 0.9, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.stroke();
+      }
+      // Laios: a bigger marker so he's easy to spot on the small map
+      const lx = player.x * S + S / 2;
+      const ly = player.y * S + S / 2;
+      const R = Math.max(S * 1.1, 13);
+      mCtx.save();
+      mCtx.fillStyle = pal.bg;
+      mCtx.strokeStyle = pal.accent;
+      mCtx.lineWidth = 2.5;
+      mCtx.beginPath();
+      mCtx.arc(lx, ly, R, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.stroke();
+      if (laiosSprite.complete && laiosSprite.naturalWidth > 0) {
+        const sc = Math.min((R * 2.2) / laiosSprite.width, (R * 2.2) / laiosSprite.height);
+        mCtx.drawImage(laiosSprite, lx - (laiosSprite.width * sc) / 2, ly - (laiosSprite.height * sc) / 2, laiosSprite.width * sc, laiosSprite.height * sc);
+      }
+      mCtx.restore();
+    };
+
+    const mazeMapBtn = document.getElementById("maze-map-btn");
+    const setOverview = (on, quiet = false) => {
+      overview = Boolean(on);
+      if (mazeMapBtn) {
+        mazeMapBtn.setAttribute("aria-pressed", String(overview));
+        mazeMapBtn.textContent = overview ? "✕ close" : "🗺 map";
+      }
+      if (!quiet) drawMaze();
+    };
+    if (mazeMapBtn) {
+      mazeMapBtn.addEventListener("click", () => {
+        audio.playClick();
+        cancelAutoWalk();
+        setOverview(!overview);
+        if (overview) showMazeToast("tap a lit tile to walk there ♡");
+      });
+    }
 
     const drawMaze = () => {
       if (!mazeGrid.length) return;
@@ -8499,6 +8558,10 @@ document.addEventListener("DOMContentLoaded", () => {
           };
       const cfg = MAZE_LEVELS[mazeLevel];
       const W = mazeCanvas.width;
+      if (overview) {
+        drawOverview(pal);
+        return;
+      }
       const { camX, camY } = getCamera();
       const activePathSet = new Set(activePath.map((p) => `${p.x},${p.y}`));
 
@@ -8742,9 +8805,9 @@ document.addEventListener("DOMContentLoaded", () => {
       visitedTrail = new Set(["1,1"]);
       activePath = [{ x: 1, y: 1 }];
       seenCells = new Set();
-      seenBox = null;
       panCam = null;
       holdCam = false;
+      setOverview(false, true);
       revealAround();
       steps = 0;
       wonCurrent = false;
@@ -8764,6 +8827,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const delta = MAZE_DELTAS[dir];
       if (!delta) return false;
       if (!holdCam) panCam = null; // any move snaps the view back to Laios
+      if (overview) setOverview(false, true);
       if (dir === "left") player.facingLeft = true;
       if (dir === "right") player.facingLeft = false;
 
@@ -9006,6 +9070,10 @@ document.addEventListener("DOMContentLoaded", () => {
       const px = ((e.clientX - rect.left - bl) / innerW) * mazeCanvas.width;
       const py = ((e.clientY - rect.top - bt) / innerH) * mazeCanvas.height;
       if (px < 0 || py < 0 || px >= mazeCanvas.width || py >= mazeCanvas.height) return null;
+      if (overview) {
+        const S = mazeCanvas.width / GRID;
+        return { x: Math.floor(px / S), y: Math.floor(py / S) };
+      }
       const { camX, camY } = getCamera();
       return {
         x: Math.floor(camX + px / CELL),
@@ -9013,13 +9081,13 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     };
 
-    // Drag Laios = walk him; drag anywhere else = look around the explored map; tap = walk there
+    // Drag Laios = walk him; tap = walk there (🗺 map button shows the whole explored floor)
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();
       const rect = mazeCanvas.getBoundingClientRect();
       const cam = getCamera();
       swipeStart = {
-        onPlayer: !wonCurrent && isOnPlayer(e),
+        onPlayer: !wonCurrent && !overview && isOnPlayer(e),
         x: e.clientX,
         y: e.clientY,
         id: e.pointerId,
@@ -9037,31 +9105,18 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!swipeStart || swipeStart.id !== e.pointerId) return;
       const dx = e.clientX - swipeStart.x;
       const dy = e.clientY - swipeStart.y;
-      if (!swipeStart.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      // Grabbing Laios starts quickly; elsewhere a wobbly tap still counts as a tap
+      if (!swipeStart.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < (swipeStart.onPlayer ? 10 : 18)) return;
       swipeStart.dragging = true;
-      mazeCanvas.classList.add("is-panning");
       if (swipeStart.onPlayer) {
+        mazeCanvas.classList.add("is-panning");
         if (!holdCam) {
           holdCam = true;
           panCam = { x: swipeStart.camX, y: swipeStart.camY };
         }
         dragPlayerTo(e);
-        return;
       }
-      const k = swipeStart.scale / CELL;
-      const next = clampPan(swipeStart.camX - dx * k, swipeStart.camY - dy * k);
-      // The explored box can have dark corners (L-shaped routes): don't move onto a view that's nearly all dark
-      let lit = 0;
-      const nx0 = Math.floor(next.x);
-      const ny0 = Math.floor(next.y);
-      for (let y = ny0; y < ny0 + VIEW && lit < 12; y++) {
-        for (let x = nx0; x < nx0 + VIEW && lit < 12; x++) {
-          if (seenCells.has(`${x},${y}`)) lit++;
-        }
-      }
-      if (lit < 12) return;
-      panCam = next;
-      drawMaze();
+      // A drag that doesn't start on Laios does nothing (no more accidental map shifts)
     });
 
     mazeCanvas.addEventListener("pointerup", (e) => {
@@ -9083,22 +9138,12 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (err) {}
 
       if (wasPlayerDrag) return;
-      if (wasDrag) {
-        // Dropped back roughly where the camera follows Laios: resume following
-        const f = followCamera();
-        if (panCam && Math.abs(panCam.x - f.camX) < 0.35 && Math.abs(panCam.y - f.camY) < 0.35) {
-          panCam = null;
-          drawMaze();
-        }
-        return;
-      }
+      if (wasDrag) return;
       // Tap a revealed floor tile: find a route and walk there automatically.
       const target = canvasCellAt(e);
       if (!target) return;
-      if (panCam && target.x === player.x && target.y === player.y) {
-        // Tapping Laios while looking around brings the view back to him
-        panCam = null;
-        drawMaze();
+      if (overview && target.x === player.x && target.y === player.y) {
+        setOverview(false);
         return;
       }
       if (!seenCells.has(`${target.x},${target.y}`)) {
@@ -9111,6 +9156,7 @@ document.addEventListener("DOMContentLoaded", () => {
         showMazeToast("that's a wall! tap an open path ♡");
         return;
       }
+      if (overview) setOverview(false, true);
       autoWalkTo(target.x, target.y);
     });
 

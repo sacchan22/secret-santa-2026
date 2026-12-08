@@ -397,7 +397,10 @@
             <p class="subgame-blurb">guide laios down all 3 dark dungeon floors to rescue falin &amp; unlock your downloadable prize drawing!</p>
             <div class="maze-layout">
               <div class="maze-board-wrap">
-                <canvas id="maze-canvas" width="525" height="525" aria-label="Laios and Falin dungeon maze game"></canvas>
+                <div class="maze-canvas-holder">
+                  <canvas id="maze-canvas" width="525" height="525" aria-label="Laios and Falin dungeon maze game"></canvas>
+                  <button type="button" class="maze-map-btn" id="maze-map-btn" aria-pressed="false" aria-label="Show the whole explored map">🗺 map</button>
+                </div>
                 <div class="maze-toast" id="maze-toast" role="status" aria-live="polite" hidden></div>
               </div>
 
@@ -434,7 +437,7 @@
                   <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move down">▼</button>
                 </div>
 
-                <p class="maze-hint">find the stairs on floors 1 &amp; 2, then rescue falin in the dark on floor 3! arrow keys / WASD / D-pad, tap an explored tile to auto-walk, drag Laios to walk him, or drag the map to look around where you've already been. pink dots = your current route, grey dots = steps already explored.</p>
+                <p class="maze-hint">find the stairs on floors 1 &amp; 2, then rescue falin in the dark on floor 3! arrow keys / WASD / D-pad, tap an explored tile to auto-walk, or drag Laios to walk him. tap 🗺 map to see everywhere you've lit up. pink dots = your current route, grey dots = steps already explored.</p>
 
                 <div class="maze-actions">
                   <button type="button" class="dock-btn" id="maze-reset-btn">new maze ↻</button>
