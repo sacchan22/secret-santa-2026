@@ -9081,6 +9081,14 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     };
 
+    // Some phone browsers still start scrolling the page before touch-action kicks in,
+    // so touches that begin on the maze never scroll or zoom the page.
+    const stopPageScroll = (e) => {
+      if (e.cancelable) e.preventDefault();
+    };
+    mazeCanvas.addEventListener("touchstart", stopPageScroll, { passive: false });
+    mazeCanvas.addEventListener("touchmove", stopPageScroll, { passive: false });
+
     // Drag Laios = walk him; tap = walk there (🗺 map button shows the whole explored floor)
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();

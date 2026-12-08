@@ -2827,6 +2827,12 @@ body {
   background: var(--cream);
   touch-action: none;
   cursor: pointer;
+  /* no grey/blue flash on tap, no long-press menu or text selection on phones */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: contain;
   box-shadow: 0 8px 20px rgba(107, 78, 61, 0.14);
 }
 
@@ -3423,6 +3429,8 @@ body {
   max-width: 490px;
 }
 .maze-map-btn {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
   position: absolute;
   top: 10px;
   right: 10px;
