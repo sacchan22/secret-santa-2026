@@ -8465,6 +8465,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Camera: follows Laios, unless the player is dragging the view around.
     // Dragging is limited to the explored area (plus one cell), so it can't peek into the dark.
     let panCam = null;
+    let holdCam = false; // true while Laios is being dragged, so the view doesn't slide under the finger
     let seenBox = null;
     const followCamera = () => {
       const half = Math.floor(VIEW / 2);
@@ -8743,6 +8744,7 @@ document.addEventListener("DOMContentLoaded", () => {
       seenCells = new Set();
       seenBox = null;
       panCam = null;
+      holdCam = false;
       revealAround();
       steps = 0;
       wonCurrent = false;
@@ -8761,7 +8763,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (wonCurrent) return false;
       const delta = MAZE_DELTAS[dir];
       if (!delta) return false;
-      panCam = null; // any move snaps the view back to Laios
+      if (!holdCam) panCam = null; // any move snaps the view back to Laios
       if (dir === "left") player.facingLeft = true;
       if (dir === "right") player.facingLeft = false;
 
@@ -8949,6 +8951,47 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let swipeStart = null;
 
+    const canvasPointAt = (e) => {
+      const rect = mazeCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
+      const style = getComputedStyle(mazeCanvas);
+      const bl = parseFloat(style.borderLeftWidth) || 0;
+      const bt = parseFloat(style.borderTopWidth) || 0;
+      const innerW = rect.width - bl - (parseFloat(style.borderRightWidth) || 0);
+      const innerH = rect.height - bt - (parseFloat(style.borderBottomWidth) || 0);
+      if (innerW <= 0 || innerH <= 0) return null;
+      return {
+        px: ((e.clientX - rect.left - bl) / innerW) * mazeCanvas.width,
+        py: ((e.clientY - rect.top - bt) / innerH) * mazeCanvas.height
+      };
+    };
+
+    // Did this press land on Laios? (a little generous, so it's easy to grab on a phone)
+    const isOnPlayer = (e) => {
+      const pt = canvasPointAt(e);
+      if (!pt) return false;
+      const { camX, camY } = getCamera();
+      const lx = (player.x - camX) * CELL + CELL / 2;
+      const ly = (player.y - camY) * CELL + CELL / 2;
+      return Math.hypot(pt.px - lx, pt.py - ly) <= CELL * 0.8;
+    };
+
+    // Dragging Laios: he walks after the finger, but only through lit corridors
+    const dragPlayerTo = (e) => {
+      const target = canvasCellAt(e);
+      if (!target || wonCurrent) return;
+      if (target.x === player.x && target.y === player.y) return;
+      if (!canWalk(target.x, target.y) || !seenCells.has(`${target.x},${target.y}`)) return;
+      const path = findPathTo(target.x, target.y);
+      if (!path || !path.length) return;
+      for (let i = 0; i < path.length && !wonCurrent; i++) {
+        const dx = path[i].x - player.x;
+        const dy = path[i].y - player.y;
+        const dir = Object.keys(MAZE_DELTAS).find((k) => MAZE_DELTAS[k][0] === dx && MAZE_DELTAS[k][1] === dy);
+        if (!dir || !movePlayer(dir, true, i > 0)) break;
+      }
+    };
+
     const canvasCellAt = (e) => {
       const rect = mazeCanvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return null;
@@ -8970,12 +9013,13 @@ document.addEventListener("DOMContentLoaded", () => {
       };
     };
 
-    // Drag = look around the explored map; tap = walk there
+    // Drag Laios = walk him; drag anywhere else = look around the explored map; tap = walk there
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();
       const rect = mazeCanvas.getBoundingClientRect();
       const cam = getCamera();
       swipeStart = {
+        onPlayer: !wonCurrent && isOnPlayer(e),
         x: e.clientX,
         y: e.clientY,
         id: e.pointerId,
@@ -8996,6 +9040,14 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!swipeStart.dragging && Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
       swipeStart.dragging = true;
       mazeCanvas.classList.add("is-panning");
+      if (swipeStart.onPlayer) {
+        if (!holdCam) {
+          holdCam = true;
+          panCam = { x: swipeStart.camX, y: swipeStart.camY };
+        }
+        dragPlayerTo(e);
+        return;
+      }
       const k = swipeStart.scale / CELL;
       const next = clampPan(swipeStart.camX - dx * k, swipeStart.camY - dy * k);
       // The explored box can have dark corners (L-shaped routes): don't move onto a view that's nearly all dark
@@ -9015,14 +9067,22 @@ document.addEventListener("DOMContentLoaded", () => {
     mazeCanvas.addEventListener("pointerup", (e) => {
       if (!swipeStart || swipeStart.id !== e.pointerId) return;
       const wasDrag = swipeStart.dragging;
+      const wasPlayerDrag = swipeStart.onPlayer && wasDrag;
       swipeStart = null;
       mazeCanvas.classList.remove("is-panning");
+      if (holdCam) {
+        // Let go of Laios: the camera catches back up to him
+        holdCam = false;
+        panCam = null;
+        drawMaze();
+      }
       try {
         if (mazeCanvas.hasPointerCapture && mazeCanvas.hasPointerCapture(e.pointerId)) {
           mazeCanvas.releasePointerCapture(e.pointerId);
         }
       } catch (err) {}
 
+      if (wasPlayerDrag) return;
       if (wasDrag) {
         // Dropped back roughly where the camera follows Laios: resume following
         const f = followCamera();
@@ -9057,6 +9117,11 @@ document.addEventListener("DOMContentLoaded", () => {
     mazeCanvas.addEventListener("pointercancel", () => {
       swipeStart = null;
       mazeCanvas.classList.remove("is-panning");
+      if (holdCam) {
+        holdCam = false;
+        panCam = null;
+        drawMaze();
+      }
     });
 
     if (mazeDiffEl) {
