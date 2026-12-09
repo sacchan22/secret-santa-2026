@@ -9040,25 +9040,39 @@ document.addEventListener("DOMContentLoaded", () => {
       return Math.hypot(pt.px - lx, pt.py - ly) <= CELL * 0.8;
     };
 
-    // Dragging Laios: he steps one open tile at a time toward the finger, so he follows it
-    // along corridors and stops at walls. (No pathfinding here: routing around a wall in a
-    // single frame looked like he'd jumped straight through it.)
+    // Dragging Laios: he walks one open tile at a time toward the finger at the same pace as
+    // holding a D-pad arrow, following corridors and stopping at walls. (No pathfinding here:
+    // routing around a wall in one go looked like he'd jumped straight through it.)
+    const DRAG_STEP_MS = 115;
+    let dragTarget = null;
+    let dragWalkTimer = null;
+    const stopDragWalk = () => {
+      if (dragWalkTimer) clearTimeout(dragWalkTimer);
+      dragWalkTimer = null;
+      dragTarget = null;
+    };
+    const dragStep = () => {
+      dragWalkTimer = null;
+      if (!dragTarget || wonCurrent) return;
+      const ox = dragTarget.x - player.x;
+      const oy = dragTarget.y - player.y;
+      if (!ox && !oy) return;
+      const lit = (x, y) => canWalk(x, y) && seenCells.has(`${x},${y}`);
+      // Try the axis the finger is furthest along first, then the other one
+      const tries = Math.abs(ox) >= Math.abs(oy)
+        ? [[Math.sign(ox), 0], [0, Math.sign(oy)]]
+        : [[0, Math.sign(oy)], [Math.sign(ox), 0]];
+      const step = tries.find(([dx, dy]) => (dx || dy) && lit(player.x + dx, player.y + dy));
+      if (!step) return;
+      const dir = Object.keys(MAZE_DELTAS).find((k) => MAZE_DELTAS[k][0] === step[0] && MAZE_DELTAS[k][1] === step[1]);
+      if (!movePlayer(dir, true)) return;
+      dragWalkTimer = setTimeout(dragStep, DRAG_STEP_MS);
+    };
     const dragPlayerTo = (e) => {
       const target = canvasCellAt(e);
       if (!target || wonCurrent) return;
-      const lit = (x, y) => canWalk(x, y) && seenCells.has(`${x},${y}`);
-      const dirFor = (dx, dy) => Object.keys(MAZE_DELTAS).find((k) => MAZE_DELTAS[k][0] === dx && MAZE_DELTAS[k][1] === dy);
-      for (let guard = 0; guard < 40 && !wonCurrent; guard++) {
-        const ox = target.x - player.x;
-        const oy = target.y - player.y;
-        if (!ox && !oy) break;
-        // Try the axis the finger is furthest along first, then the other one
-        const tries = Math.abs(ox) >= Math.abs(oy)
-          ? [[Math.sign(ox), 0], [0, Math.sign(oy)]]
-          : [[0, Math.sign(oy)], [Math.sign(ox), 0]];
-        const step = tries.find(([dx, dy]) => (dx || dy) && lit(player.x + dx, player.y + dy));
-        if (!step || !movePlayer(dirFor(step[0], step[1]), true, guard > 0)) break;
-      }
+      dragTarget = target;
+      if (!dragWalkTimer) dragStep();
     };
 
     const canvasCellAt = (e) => {
@@ -9097,6 +9111,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Drag Laios = walk him; tap = walk there (🗺 map button shows the whole explored floor)
     mazeCanvas.addEventListener("pointerdown", (e) => {
       cancelAutoWalk();
+      stopDragWalk();
       const rect = mazeCanvas.getBoundingClientRect();
       const cam = getCamera();
       swipeStart = {
@@ -9137,6 +9152,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const wasDrag = swipeStart.dragging;
       const wasPlayerDrag = swipeStart.onPlayer && wasDrag;
       swipeStart = null;
+      stopDragWalk();
       mazeCanvas.classList.remove("is-panning");
       if (holdCam) {
         // Let go of Laios: the camera catches back up to him
@@ -9175,6 +9191,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     mazeCanvas.addEventListener("pointercancel", () => {
       swipeStart = null;
+      stopDragWalk();
       mazeCanvas.classList.remove("is-panning");
       if (holdCam) {
         holdCam = false;
